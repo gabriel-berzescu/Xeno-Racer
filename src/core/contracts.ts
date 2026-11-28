@@ -1188,7 +1188,8 @@ export type UIIntent =
   | { type: 'split'; action: 'join' | 'cancel' | 'swap' | 'unbind' }
   /**
    * A seat takes the next (`step` 1) or the previous (-1) device of the list: keyboard left side, keyboard right side, each
-   * controller that is connected, off. A device the other seat holds is taken from it, and the other seat gets what this one had.
+   * controller that is connected, off. A device the other seat holds is taken from it, and the other seat gets what this one had
+   * (a seat that has nothing to give for it passes over what the other holds).
    */
   | { type: 'split'; action: 'device'; seat: Seat; step: -1 | 1 }
   /** Skip to the next song of the race music (the pause menu's "Next track"). */

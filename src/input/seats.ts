@@ -44,19 +44,27 @@ export function seatOptions(pads: readonly number[]): SeatPick[] {
 
 /**
  * A seat takes the next (`step` 1) or the previous (-1) device of the list, round and round. A device the other seat holds is
- * taken from it and the other seat gets what this one had, so the two never hold the same one; both may be off. A seat whose
- * controller was unplugged (it is not in the list any more) steps on from the end of the list it leaves by.
+ * taken from it and the other seat gets what this one had: the two swap, and never hold the same one. A seat that has nothing to
+ * give for it (it is off, or its controller was unplugged) passes over what the other holds, so that stepping on from "off"
+ * never turns the other player off. Both may be off. A seat whose controller was unplugged (it is not in the list any more)
+ * steps on from the end of the list it leaves by.
  */
 export function stepSeatPick(picks: readonly [SeatPick, SeatPick], pads: readonly number[], seat: Seat, step: -1 | 1): [SeatPick, SeatPick] {
   const opts = seatOptions(pads);
   const other: Seat = seat === 0 ? 1 : 0;
   const cur = picks[seat];
   let i = opts.findIndex((o) => sameSource(o, cur));
+  const give: SeatPick = i >= 0 ? cur : null;
   if (i < 0) i = step > 0 ? -1 : opts.length;
-  const next = opts[(i + step + opts.length) % opts.length];
+  let next: SeatPick = null;
+  for (let n = 0; n < opts.length; n++) {
+    i = (i + step + opts.length) % opts.length;
+    next = opts[i];
+    if (next === null || give !== null || !sameSource(next, picks[other])) break;
+  }
   const out: [SeatPick, SeatPick] = [picks[0], picks[1]];
   out[seat] = next;
-  if (next !== null && sameSource(next, picks[other])) out[other] = cur;
+  if (next !== null && sameSource(next, picks[other])) out[other] = give;
   return out;
 }
 

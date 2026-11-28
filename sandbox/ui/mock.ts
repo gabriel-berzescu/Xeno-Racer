@@ -425,8 +425,15 @@ export class MockPlayers {
   private step(seat: Seat, dir: -1 | 1): void {
     const list: MockSeat[] = ['left', 'right', ...this.pads.map((_, i) => i), 'off'];
     const cur = this.seats[seat] ?? 'off';
-    const next = list[(list.indexOf(cur) + dir + list.length) % list.length];
     const other = (seat === 0 ? 1 : 0) as Seat;
+    // (as src/input/seats.ts stepSeatPick: a seat that is off has nothing to give, and passes over what the other holds)
+    let at = list.indexOf(cur);
+    let next: MockSeat = 'off';
+    for (let n = 0; n < list.length; n++) {
+      at = (at + dir + list.length) % list.length;
+      next = list[at];
+      if (next === 'off' || cur !== 'off' || this.seats[other] !== next) break;
+    }
     if (next !== 'off' && this.seats[other] === next) {
       this.seats[other] = cur;
       this.dealt[other] = false;

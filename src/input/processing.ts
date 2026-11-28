@@ -118,6 +118,16 @@ export class RepeatEdge {
     this.time = 0;
     this.next = 0;
   }
+
+  /**
+   * Whatever is down at the next update was down already: it is no new press, and its auto-repeat starts over from the delay.
+   * (After `reset()` a key that is still down fires at once, as a press does.)
+   */
+  settle(): void {
+    this.held = true;
+    this.time = 0;
+    this.next = this.delay;
+  }
 }
 
 /**

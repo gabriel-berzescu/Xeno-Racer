@@ -1367,7 +1367,7 @@ export class Game {
       if (p === null) return { kind: 'off' };
       const other = picks[seat === 0 ? 1 : 0];
       if (p.kind === 'keyboard') return { kind: 'keyboard', half: p.half, whole: other === null || other.kind !== 'keyboard' };
-      return { kind: 'pad', name: input.deviceName(p) ?? 'Controller', present: pads.includes(p.index) };
+      return { kind: 'pad', name: input.deviceName(p) ?? 'Controller', present: pads.includes(p.index), index: p.index };
     };
     const name = (seat: Seat): string | null => {
       const p = picks[seat];

@@ -128,7 +128,7 @@ is everything that belongs to a view.
 - **Who sits where** is the game's (`Game.seatPicks`): what each seat was given in the players step of a two-player setup, a
   half of the keyboard, a controller, or nothing. `src/input/seats.ts` has the rules, pure: the list a seat steps through
   (`stepSeatPick`: keyboard left, keyboard right, the controllers, off; a device the other seat holds is taken from it and the
-  two swap), what the seats start with (`startingPicks`: player 1 what the menus were last driven with, player 2 a controller
+  two swap, and a seat with nothing to give passes over it), what the seats start with (`startingPicks`: player 1 what the menus were last driven with, player 2 a controller
   nobody holds or a half of the keyboard) and the seat a controller takes when A is pressed on it while the step is on show
   (`seatForNewPad`, through `beginJoin` / `takeJoiner`). Both seats picked, the input is bound to them and the race is a split
   screen. One picked, the race is that player's alone, every device drives them as in any one-player race, and if it is player 2

@@ -343,6 +343,27 @@ describe('two players on the keyboard', () => {
     expect(input.players[1].throttle).toBe(1);
   });
 
+  it('a direction held while the seats are bound, bound again or unbound is not a new press, and repeats after its delay', () => {
+    const { input, target } = twoOnKeyboard();
+    key(target, 'keydown', R.steerRight);
+    expect(input.poll(1 / 60).nav.right).toBe(true);
+    // the press stepped a seat's device: the game binds again, or unbinds, with the key still down
+    input.bindPlayers(KEYBOARD_RIGHT, KEYBOARD_LEFT);
+    expect(input.poll(1 / 60).nav.right).toBe(false);
+    input.unbindPlayers();
+    expect(input.poll(1 / 60).nav.right).toBe(false);
+    input.bindPlayers(KEYBOARD_LEFT, KEYBOARD_RIGHT);
+    let fired = 0;
+    for (let i = 0; i < 12; i++) if (input.poll(1 / 60).nav.right) fired++;
+    expect(fired).toBe(0); // 0.2 s: still inside the delay
+    for (let i = 0; i < 8; i++) if (input.poll(1 / 60).nav.right) fired++;
+    expect(fired).toBe(1); // and then it repeats, as a held direction does
+    key(target, 'keyup', R.steerRight);
+    input.poll(1 / 60);
+    key(target, 'keydown', R.steerRight);
+    expect(input.poll(1 / 60).nav.right).toBe(true); // a new press is a press
+  });
+
   it('a value held on one half does not jump to the other seat when the seats change', () => {
     const { input, target } = twoOnKeyboard();
     key(target, 'keydown', L.steerLeft);
@@ -462,8 +483,14 @@ describe('the list a seat steps through', () => {
     expect(stepSeatPick([PAD0, KEYBOARD_LEFT], [0], 1, -1)).toEqual([PAD0, null]);
     // off is nobody's: both may be off
     expect(stepSeatPick([PAD0, null], [0], 0, 1)).toEqual([null, null]);
-    // a seat that was off and takes the other's leaves the other off
-    expect(stepSeatPick([null, KEYBOARD_LEFT], [], 0, 1)).toEqual([KEYBOARD_LEFT, null]);
+  });
+
+  it('a seat with nothing to give passes over what the other holds: stepping on from off never turns the other player off', () => {
+    expect(stepSeatPick([null, KEYBOARD_LEFT], [], 0, 1)).toEqual([KEYBOARD_RIGHT, KEYBOARD_LEFT]);
+    expect(stepSeatPick([null, KEYBOARD_RIGHT], [], 0, -1)).toEqual([KEYBOARD_LEFT, KEYBOARD_RIGHT]);
+    expect(stepSeatPick([PAD0, null], [0], 1, -1)).toEqual([PAD0, KEYBOARD_RIGHT]);
+    // a controller that was unplugged is nothing to give either
+    expect(stepSeatPick([{ kind: 'pad', index: 3 }, KEYBOARD_LEFT], [0], 0, 1)).toEqual([KEYBOARD_RIGHT, KEYBOARD_LEFT]);
   });
 
   it('a seat whose controller was unplugged steps on from the end of the list', () => {

@@ -227,6 +227,10 @@ class KeyNav {
   reset(): void {
     this.up.reset(); this.down.reset(); this.left.reset(); this.right.reset();
   }
+
+  settle(): void {
+    this.up.settle(); this.down.settle(); this.left.settle(); this.right.settle();
+  }
 }
 
 function typingTarget(t: EventTarget | null): boolean {
@@ -371,6 +375,10 @@ class PadReader {
 
   resetRepeats(): void {
     for (let i = 0; i < 4; i++) this.rep[i].reset();
+  }
+
+  settleRepeats(): void {
+    for (let i = 0; i < 4; i++) this.rep[i].settle();
   }
 
   /** Normalizes the pad into standard-layout button states + axes (so the rest of the code is layout-agnostic). */
@@ -674,11 +682,15 @@ class InputImpl implements XenoInputSystem {
     return false;
   }
 
-  /** Binding or unbinding changes who navigates what: nothing held at that moment may fire as a new press. */
+  /**
+   * Binding or unbinding changes who navigates what: nothing held at that moment may fire as a new press. (The players step
+   * binds again at every step of a seat's device, with the direction that asked for it still down: it must not ask again a frame
+   * later, and a frame after that.)
+   */
   private freshMenuState(): void {
-    this.rUp.reset(); this.rDown.reset(); this.rLeft.reset(); this.rRight.reset();
-    this.kbAll.reset(); this.kbHalf[0].reset(); this.kbHalf[1].reset();
-    for (const r of this.readerList) r.resetRepeats();
+    this.rUp.settle(); this.rDown.settle(); this.rLeft.settle(); this.rRight.settle();
+    this.kbAll.settle(); this.kbHalf[0].settle(); this.kbHalf[1].settle();
+    for (const r of this.readerList) r.settleRepeats();
   }
 
   // ── keyboard events ────────────────────────────────────────────────────────
