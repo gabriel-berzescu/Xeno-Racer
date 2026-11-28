@@ -4,7 +4,8 @@ A realistic racing game for the browser, built to be played with a gamepad (any 
 reports with the `standard` mapping: the Xbox layout). TypeScript + Vite + three.js (WebGL2), with a custom
 vehicle-dynamics engine running at a fixed 1000 Hz.
 
-Target machine: Windows 11 laptop, **RTX 3050 6 GB Laptop GPU**, i5-12600HX, 16 GB RAM, Chrome.
+Reference machine, for which the budgets below are set and on which the measurements in this document were
+taken: a Windows 11 laptop, **RTX 3050 6 GB Laptop GPU**, i5-12600HX, 16 GB RAM, Chrome.
 Budget at 1920×1080 on the `high` preset: **60 fps**, ≤ 700 draw calls, ≤ 2.5 M triangles on
 screen, ≤ 1.2 GB GPU memory. `low` must hold 60 fps on the Intel UHD iGPU at 1280×720.
 
