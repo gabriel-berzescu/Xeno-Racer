@@ -1,13 +1,20 @@
 /**
- * Controls tab side pane: a controller diagram (every binding, from the shared bindings table) that
- * lights up with live input, and the steering response curve with the live stick position on it.
+ * Controls tab side pane: the layout of what the player is holding, lit by live input, and the steering response curve with the
+ * live stick position on it. With a controller in the hands it is the controller diagram (every binding, from the shared bindings
+ * table); with the keyboard, the two halves of the keyboard (a whole set of driving keys each: one player drives with either, two
+ * players take one each), in the legends this keyboard prints, and the keys that belong to neither half.
  */
 import type { InputFrame } from '../core/contracts';
+import { LOOK_KEYS, SHARED_KEYS } from '../input/bindings';
 import type { UiCtx } from './ctx';
 import { h, svg } from './dom';
+import { keyCap, onKeyCaps } from './keycaps';
+import { KeyDiagram } from './keydiagram';
+import { keyboardHolder } from './model';
 import { sizeCanvas } from './trackmap';
 import { responseCurve } from '../input/processing';
 import { COLORS } from './hudlogic';
+import { keyGlyph } from './widgets';
 
 type SvgEl = SVGElement;
 
@@ -71,18 +78,65 @@ export class ControlsPane {
   private lastSig = '';
   /** The NITRO callout's second line: the shots a lap, or that nitro is off in the settings. */
   private nitroSub: SvgEl | null = null;
+  // the keyboard's layout: the two halves, and the keys of neither
+  private readonly keys = new KeyDiagram('sm');
+  private readonly shared = h('div', 'cp-shared');
+  private readonly padBlock: HTMLElement;
+  private readonly keysBlock: HTMLElement;
+  /** The Controls tab is on show (the key picture reads the keyboard only then). */
+  private active = false;
 
   constructor(private readonly ctx: UiCtx) {
     this.diagram = this.buildDiagram();
-    this.el = h(
+    this.padBlock = h('div', 'cp-block', h('div', 'cp-title', h('span', null, 'GAMEPAD LAYOUT'), h('span', 'cp-sub', 'Lights up as you press')), this.diagram as unknown as HTMLElement);
+    this.keysBlock = h(
       'div',
-      'controls-pane',
-      h('div', 'cp-title', h('span', null, 'GAMEPAD LAYOUT'), h('span', 'cp-sub', 'Lights up as you press')),
-      this.diagram as unknown as HTMLElement,
-      h('div', 'cp-title', h('span', null, 'STEERING RESPONSE'), this.readout),
-      this.curve,
+      'cp-block cp-keys',
+      h('div', 'cp-title', h('span', null, 'KEYBOARD LAYOUT'), h('span', 'cp-sub', 'Lights up as you press')),
+      this.keys.el,
+      this.shared,
+      h('div', 'cp-note', 'One player drives with either side. Two players take a side each.'),
     );
+    this.el = h('div', 'controls-pane', this.padBlock, this.keysBlock, h('div', 'cp-block cp-curve', h('div', 'cp-title', h('span', null, 'STEERING RESPONSE'), this.readout), this.curve));
     ctx.onResize(() => this.drawCurve());
+    ctx.onDevice(() => this.syncDevice());
+    onKeyCaps(() => this.renderShared());
+    this.renderShared();
+    this.renderKeys();
+    this.syncDevice();
+  }
+
+  /** The layout on show follows what is in the player's hands: the last device that was touched. */
+  private syncDevice(): void {
+    const kbd = this.ctx.device === 'keyboard';
+    this.padBlock.style.display = kbd ? 'none' : '';
+    this.keysBlock.style.display = kbd ? '' : 'none';
+    this.el.classList.toggle('kbd', kbd);
+    this.drawCurve();
+  }
+
+  /** The Controls tab comes on show, or goes: the key picture reads the keyboard while it is there. */
+  setActive(on: boolean): void {
+    this.active = on;
+    this.keys.listen(on);
+    if (on) this.refresh();
+  }
+
+  /** The two halves, each in the colour of the player it drives (two players on the keyboard: one each). */
+  private renderKeys(): void {
+    this.keys.show((['left', 'right'] as const).map((half) => ({ half, seat: keyboardHolder(this.ctx.players, half), title: half === 'left' ? 'Left side' : 'Right side' })));
+  }
+
+  /** The keys of neither half: either player's, and free look, which a player alone on the keyboard has. */
+  private renderShared(): void {
+    const item = (codes: readonly string[], label: string): HTMLElement => h('span', 'cp-key', ...codes.map((c) => keyGlyph(keyCap(c))), h('em', null, label));
+    this.shared.replaceChildren(
+      item(SHARED_KEYS.pause, 'Pause'),
+      item(SHARED_KEYS.hud, 'HUD'),
+      item(SHARED_KEYS.telemetry, 'Telemetry'),
+      item(SHARED_KEYS.nextTrack, 'Next song'),
+      item([LOOK_KEYS.up, LOOK_KEYS.left, LOOK_KEYS.down, LOOK_KEYS.right], 'Look around, one player'),
+    );
   }
 
   // ── diagram ────────────────────────────────────────────────────────────────
@@ -266,6 +320,7 @@ export class ControlsPane {
   refresh(): void {
     this.drawCurve();
     if (this.nitroSub) this.nitroSub.textContent = this.ctx.settings.nitro ? NITRO_SUB : 'turned off';
+    this.renderKeys();
   }
 
   // ── response curve ─────────────────────────────────────────────────────────

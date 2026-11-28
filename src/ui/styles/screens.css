@@ -239,6 +239,15 @@
 .controls-pane { display: flex; flex-direction: column; gap: 10px; margin: -12px -14px 0; }
 .cp-title { display: flex; justify-content: space-between; align-items: baseline; padding: 0 14px; font: 700 21px / 1 var(--f-display); letter-spacing: 0.26em; text-transform: uppercase; color: var(--teal); }
 .cp-title .cp-sub, .curve-readout { font: 600 19px / 1 var(--f-num); letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
+.cp-block { display: flex; flex-direction: column; gap: 10px; }
+/* the keyboard's layout (while the keyboard is what the player holds): the two halves, the keys of neither, what the halves are for */
+.cp-keys { gap: 12px; }
+.cp-shared { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 2px 14px 0; }
+.cp-key { display: inline-flex; align-items: center; gap: 5px; }
+.cp-key .key { min-width: 30px; height: 30px; padding: 0 8px; font-size: 18px; border-bottom-width: 2px; }
+.cp-key .key svg { width: 15px; height: 15px; }
+.cp-key em { margin-left: 5px; font: 600 18px / 1 var(--f-display); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.cp-note { padding: 0 14px 4px; font: 500 20px / 1.3 var(--f-body); color: var(--dim); }
 .pad-svg { display: block; width: 100%; height: auto; margin-top: -6px; }
 .pad-body { fill: #1c212c; }
 .pad-body-edge { fill: none; stroke: rgba(238, 240, 243, 0.28); stroke-width: 2; }
@@ -632,6 +641,8 @@
 .xr-stage[data-narrow] .seg .opt { padding: 8px 12px 8px 16px; font-size: 20px; }
 .xr-stage[data-narrow] .toggle { width: 92px; }
 .xr-stage[data-narrow] .controls-pane { margin: -12px -10px 0; }
+.xr-stage[data-narrow] .controls-pane .kd.sm { --kw: 76px; --kh: 50px; flex-direction: column; gap: 10px; }
+.xr-stage[data-narrow] .controls-pane.kbd .cp-curve { display: none; }
 .xr-stage[data-narrow] .help-title { font-size: 48px; }
 .xr-stage[data-narrow] .help-body { font-size: 27px; }
 .xr-stage[data-narrow] .rt-row { grid-template-columns: 56px minmax(0, 1fr) 70px 150px 170px; padding-right: 20px; }
@@ -653,7 +664,7 @@
 .xr-stage[data-narrow] .scr-title .wm { --fs: 170px; }
 
 /* ══════════════════════════════════════════════════════════════════════════════
-   Split screen: the menus of two players on one screen (the main entry, the setup with its join step, the pause menu, the results).
+   Split screen: the menus of two players on one screen (the main entry, the setup with its players step, the pause menu, the results).
    Player 1 is teal and player 2 pink everywhere (src/core/split.ts SEAT_COLOR).
    ══════════════════════════════════════════════════════════════════════════════ */
 
@@ -686,25 +697,105 @@
 .race-panel .rows.dense .r-label { font-size: 31px; }
 .race-panel .rows.dense .race-start { padding-top: 20px; }
 
-/* setup: the join card */
-.view-join .join-card { position: absolute; left: 0; top: 0; width: 940px; padding: 36px 46px 38px; display: flex; flex-direction: column; gap: 20px; --cut: 30px; }
-.view-join .join-card.edge::before { background: linear-gradient(90deg, var(--pink), rgba(255, 46, 99, 0) 62%); }
-.join-head { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; font: 900 italic 76px / 1 var(--f-display); letter-spacing: 0.005em; text-transform: uppercase; color: #fff; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); }
-.join-head .gl { min-width: 66px; height: 66px; font-size: 40px; animation: xr-join-press 1.3s ease-in-out infinite; }
-@keyframes xr-join-press { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.9); } }
-.join-sub { font: 600 33px / 1 var(--f-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.join-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-.join-slot { --seat: var(--teal); position: relative; display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 18px 26px 20px 34px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 7px 0 0 var(--seat); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
-.join-slot.s1 { --seat: var(--pink); }
-.js-k { font: 700 20px / 1 var(--f-display); letter-spacing: 0.28em; text-transform: uppercase; color: var(--seat); }
-.js-name { font: 800 italic 52px / 1 var(--f-display); letter-spacing: 0.01em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.js-dev { font: 600 23px / 1.1 var(--f-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.join-slot.wait { animation: xr-join-wait 1.6s ease-in-out infinite; }
-.join-slot.wait .js-name { color: var(--dim); }
-.join-slot.wait .js-dev { color: var(--pink); }
-@keyframes xr-join-wait { 0%, 100% { background: rgba(255, 46, 99, 0.05); } 50% { background: rgba(255, 46, 99, 0.2); } }
-.join-foot { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; padding-top: 20px; border-top: 1px solid var(--line); font: 600 25px / 1.2 var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.join-kb { display: inline-flex; align-items: center; gap: 12px; color: var(--text); }
+/* setup: the players step (who drives with what: a column for each player in their colour, then who races and the buttons) */
+.tabs.five .tab { padding: 0 24px; font-size: 27px; }
+.setup-view.view-players { display: flex; flex-direction: column; gap: 18px; }
+.pl-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.pl-col { --seat: var(--teal); --seat-ink: #03211b; --cut: 26px; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 30px 18px 34px; transition: background 0.22s var(--ease), box-shadow 0.22s var(--ease); }
+.pl-col.s1 { --seat: var(--pink); --seat-ink: #fff; }
+.pl-col.edge::before { background: linear-gradient(90deg, var(--seat), transparent 62%); }
+.pl-col.is-focus { background: linear-gradient(180deg, color-mix(in srgb, var(--seat) 17%, rgba(22, 25, 34, 0.86)), color-mix(in srgb, var(--seat) 5%, rgba(9, 11, 15, 0.9))); box-shadow: inset 7px 0 0 var(--seat), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.pl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.pl-who { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pl-k { font: 700 20px / 1 var(--f-display); letter-spacing: 0.28em; text-transform: uppercase; color: var(--seat); }
+.pl-name { font: 800 italic 50px / 1 var(--f-display); letter-spacing: 0.01em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-dev { display: flex; align-items: center; gap: 14px; flex: none; height: 50px; }
+.pl-dev-val { min-width: 300px; max-width: 400px; text-align: center; font: 700 30px / 1 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-dev .chev { opacity: 0.35; color: var(--seat); }
+.pl-col.is-focus .pl-dev .chev { opacity: 1; }
+.pl-col.is-focus .pl-dev .chev.l { animation: xr-nudge-l 1.2s var(--ease) infinite; }
+.pl-col.is-focus .pl-dev .chev.r { animation: xr-nudge-r 1.2s var(--ease) infinite; }
+.pl-pic { display: grid; place-items: center; height: 340px; }
+.pl-note { min-height: 26px; font: 600 22px / 1.15 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; color: var(--muted); }
+/* a controller: its picture and name; it glows in the player's colour while a button of it is held */
+.pl-pad { display: flex; flex-direction: column; align-items: center; gap: 22px; color: rgba(238, 240, 243, 0.42); transition: color 0.1s, filter 0.14s; }
+.pl-pad-ico { display: block; width: 250px; height: auto; }
+.pl-pad-name { max-width: 720px; font: 800 italic 40px / 1 var(--f-display); letter-spacing: 0.02em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-pad.lit { color: var(--seat); filter: drop-shadow(0 0 26px var(--seat)); }
+.pl-col.is-missing .pl-pad-ico { opacity: 0.4; }
+.pl-col.is-missing .pl-note { color: var(--warn); }
+/* nobody in the seat */
+.pl-off { font: 800 italic 58px / 1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: rgba(238, 240, 243, 0.26); }
+.pl-col.is-off .pl-name { color: var(--dim); }
+.pl-col.is-off .pl-k { opacity: 0.55; }
+.pl-col.is-off.edge::before { opacity: 0.35; }
+.pl-col.is-off .pl-dev-val { color: var(--muted); }
+/* under the columns: who races, the controllers, what a shared keyboard needs; and the buttons */
+.pl-bottom { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; }
+.pl-lines { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 2px 0 2px 24px; border-left: 5px solid var(--teal); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); }
+.pl-status { font: 700 31px / 1.1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; }
+.pl-status.warn { color: var(--warn); }
+.pl-line { font: 500 23px / 1.32 var(--f-body); color: var(--muted); }
+.pl-line b { font-weight: 600; color: var(--text); }
+.pl-line .gl { min-width: 30px; height: 30px; margin: 0 2px; font-size: 19px; vertical-align: -6px; }
+.pl-actions { display: flex; flex: none; gap: 14px; }
+.pl-actions .btn { padding: 0 46px; white-space: nowrap; }
+/* (the buttons stand on the scenery, not on a panel: a dark plate keeps them readable) */
+.pl-actions .btn:not(.is-focus) { background: rgba(4, 5, 8, 0.72); }
+.pl-actions .btn.primary:not(.is-focus) { background: linear-gradient(rgba(22, 224, 189, 0.26), rgba(22, 224, 189, 0.26)), rgba(4, 5, 8, 0.72); }
+.pl-actions .btn.disabled { opacity: 0.4; }
+
+/* the picture of the driving keys: a half of the keyboard or both, each key where it lies, lit while it is held */
+.kd { --kw: 104px; --kh: 74px; --kg: 6px; --seat: var(--teal); --seat-ink: #03211b; display: flex; align-items: flex-start; justify-content: center; gap: calc(var(--kw) * 0.5); }
+.kd-half { display: flex; flex-direction: column; gap: 10px; }
+.kd-half.s0 { --seat: var(--teal); --seat-ink: #03211b; }
+.kd-half.s1 { --seat: var(--pink); --seat-ink: #fff; }
+.kd-t { font: 700 18px / 1 var(--f-display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--seat); }
+.kd-grid { display: grid; grid-auto-rows: var(--kh); gap: var(--kg); }
+.kd-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 3px 2px 4px; color: #eef0f3; background: linear-gradient(180deg, #3a4050, #2a2f3c); border: 1px solid rgba(255, 255, 255, 0.2); border-bottom-width: 3px; border-radius: 8px; transition: background 0.08s, color 0.08s, box-shadow 0.12s; }
+.kd-cap { display: grid; place-items: center; height: 26px; font: 700 27px / 1 var(--f-display); letter-spacing: 0.02em; }
+.kd-cap.word { font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; }
+.kd-ico { display: block; width: 22px; height: 22px; }
+.kd-ico.wide { width: 32px; }
+.kd-act { font: 600 15px / 1.02 var(--f-display); letter-spacing: 0.05em; text-transform: uppercase; text-align: center; color: rgba(238, 240, 243, 0.6); }
+.kd-key.lit { color: var(--seat-ink); background: var(--seat); border-color: #fff; box-shadow: 0 0 24px color-mix(in srgb, var(--seat) 75%, transparent); }
+.kd-key.lit .kd-act { color: inherit; }
+/* both halves in one column: smaller keys, the action on two lines where it has two words */
+.kd.both { --kw: 68px; --kh: 68px; }
+.kd.both .kd-key { gap: 3px; }
+.kd.both .kd-cap { height: 22px; font-size: 23px; }
+.kd.both .kd-cap.word { font-size: 17px; }
+.kd.both .kd-ico { width: 19px; height: 19px; }
+.kd.both .kd-ico.wide { width: 27px; }
+.kd.both .kd-act { font-size: 12.5px; letter-spacing: 0.02em; }
+/* the key check: both halves, large */
+.kd.lg { --kw: 122px; --kh: 86px; --kg: 8px; }
+.kd.lg .kd-t { font-size: 23px; }
+.kd.lg .kd-key { gap: 8px; border-radius: 10px; }
+.kd.lg .kd-cap { height: 32px; font-size: 34px; }
+.kd.lg .kd-cap.word { font-size: 25px; }
+.kd.lg .kd-ico { width: 27px; height: 27px; }
+.kd.lg .kd-ico.wide { width: 40px; }
+.kd.lg .kd-act { font-size: 17px; letter-spacing: 0.06em; }
+/* the Controls pane: both halves side by side, small */
+.kd.sm { --kw: 61px; --kh: 58px; --kg: 5px; justify-content: flex-start; gap: 30px; padding: 0 0 0 14px; }
+.kd.sm .kd-half { gap: 8px; }
+.kd.sm .kd-t { font-size: 16px; }
+.kd.sm .kd-key { gap: 3px; padding: 2px 1px 3px; border-radius: 7px; }
+.kd.sm .kd-cap { height: 20px; font-size: 21px; }
+.kd.sm .kd-cap.word { font-size: 15px; }
+.kd.sm .kd-ico { width: 17px; height: 17px; }
+.kd.sm .kd-ico.wide { width: 25px; }
+.kd.sm .kd-act { font-size: 12px; letter-spacing: 0.02em; }
+
+.modal.keycheck .box { width: min-content; padding: 40px 56px 36px; }
+.modal.keycheck p { margin-bottom: 30px; }
+.kc-foot { display: flex; align-items: center; justify-content: space-between; gap: 40px; margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
+.kc-count { font: 600 30px / 1 var(--f-num); letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); }
+.kc-count.on { color: var(--teal); }
+.kc-count, .kc-close { white-space: nowrap; }
+.kc-close { display: inline-flex; align-items: center; gap: 10px; font: 600 25px / 1 var(--f-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
+.kc-close em { margin-left: 16px; font-style: normal; font-size: 21px; letter-spacing: 0.06em; color: var(--dim); }
 
 /* pause: a line for each player, and whose pad the menu follows */
 .scr-pause.is-duo .pause-menu { top: 446px; }
@@ -750,11 +841,34 @@
 .xr-stage[data-narrow] .scr-results.is-duel .res-standings { right: 700px; }
 .xr-stage[data-narrow] .scr-results.is-duel .res-yours { width: 620px; }
 .xr-stage[data-narrow] .tabs.four .tab { padding: 0 20px; font-size: 26px; }
-.xr-stage[data-narrow] .view-join .join-card { width: 820px; }
+/* five steps and the line above the title share the 1356 of a narrow stage */
+.xr-stage[data-narrow] .tabs.five .tab { padding: 0 14px; font-size: 23px; }
+.xr-stage[data-narrow] .scr-setup .kicker { letter-spacing: 0.2em; white-space: nowrap; }
+/* the players step: a column is 604 wide inside, so the keys are smaller (both halves in one column: much smaller) */
+.xr-stage[data-narrow] .pl-col { padding: 20px 26px 16px 30px; }
+.xr-stage[data-narrow] .pl-name { font-size: 44px; }
+.xr-stage[data-narrow] .pl-dev { gap: 10px; }
+.xr-stage[data-narrow] .pl-dev-val { min-width: 250px; max-width: 320px; font-size: 26px; }
+.xr-stage[data-narrow] .pl-note { font-size: 19px; }
+.xr-stage[data-narrow] .pl-pad-name { max-width: 580px; font-size: 34px; }
+.xr-stage[data-narrow] .view-players .kd { --kw: 86px; }
+.xr-stage[data-narrow] .view-players .kd .kd-act { font-size: 13.5px; letter-spacing: 0.03em; }
+.xr-stage[data-narrow] .view-players .kd.both { --kw: 50px; --kg: 5px; }
+.xr-stage[data-narrow] .view-players .kd.both .kd-t { font-size: 16px; }
+.xr-stage[data-narrow] .view-players .kd.both .kd-cap { font-size: 21px; }
+.xr-stage[data-narrow] .view-players .kd.both .kd-cap.word { font-size: 14px; letter-spacing: 0.04em; }
+.xr-stage[data-narrow] .view-players .kd.both .kd-act { font-size: 11px; letter-spacing: 0; }
+.xr-stage[data-narrow] .pl-bottom { gap: 28px; }
+.xr-stage[data-narrow] .pl-status { font-size: 28px; }
+.xr-stage[data-narrow] .pl-line { font-size: 21px; }
+.xr-stage[data-narrow] .pl-actions { gap: 10px; }
+.xr-stage[data-narrow] .pl-actions .btn { height: 66px; gap: 10px; padding: 0 30px; font-size: 30px; clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.xr-stage[data-narrow] .kd.lg { --kw: 108px; }
+.xr-stage[data-narrow] .modal.keycheck .box { padding: 36px 44px 32px; }
+.xr-stage[data-narrow] .kc-close em { font-size: 19px; letter-spacing: 0.03em; }
 .xr-stage[data-narrow] .scr-main .main-menu.dense { top: 200px; }
 .xr-stage[data-narrow] .duel-col { padding: 4px 14px 10px; }
 .xr-stage[data-narrow] .duel-who b, .xr-stage[data-narrow] .duel-pos { font-size: 34px; }
 .xr-stage[data-narrow] .duel-laps .lap-row { grid-template-columns: 64px 1fr 74px; padding: 0 6px; font-size: 18px; }
 .xr-stage[data-narrow] .duel-laps .lap-row .l-t { font-size: 20px; }
 .xr-stage[data-narrow] .duel-laps .lap-row .l-d { font-size: 16px; }
-.xr-stage[data-narrow] .join-head { font-size: 60px; }

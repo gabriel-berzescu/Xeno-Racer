@@ -66,7 +66,7 @@ function run(input: XenoInputSystem, seconds: number) {
 
 const PAD0: PlayerSource = { kind: 'pad', index: 0 };
 const PAD1: PlayerSource = { kind: 'pad', index: 1 };
-const KEYBOARD: PlayerSource = { kind: 'keyboard' };
+const KEYBOARD: PlayerSource = { kind: 'keyboard', half: 'left' };
 
 /** Two connected pads, seen by one poll, and bound: pad 0 is player 1, pad 1 is player 2. */
 function twoPads(opts: { rumble?: boolean } = {}) {
@@ -279,12 +279,12 @@ describe('a pad and the keyboard', () => {
   it('keyboard edges reach the keyboard seat once, pad edges the pad seat', () => {
     const { input, a, target } = padAndKeyboard();
     key(target, 'keydown', 'KeyC');
-    key(target, 'keydown', 'KeyE');
+    key(target, 'keydown', 'KeyF');
     key(target, 'keydown', 'KeyR');
     input.poll(1 / 60);
     expect(input.players[1].cameraNext).toBe(true);
     expect(input.players[1].nitro).toBe(true);
-    expect(input.players[1].shiftUp).toBe(false); // (E is the nitro; shift up is on Shift)
+    expect(input.players[1].shiftUp).toBe(false); // (F is the nitro; the gears are on Q and E)
     expect(input.players[1].resetCar).toBe(true);
     expect(input.players[0].cameraNext).toBe(false);
     input.poll(1 / 60);
@@ -428,7 +428,7 @@ describe('binding, swapping and unbinding', () => {
   it('sameSource compares devices, not objects', () => {
     expect(sameSource({ kind: 'pad', index: 1 }, PAD1)).toBe(true);
     expect(sameSource(PAD0, PAD1)).toBe(false);
-    expect(sameSource({ kind: 'keyboard' }, KEYBOARD)).toBe(true);
+    expect(sameSource({ kind: 'keyboard', half: 'left' }, KEYBOARD)).toBe(true);
     expect(sameSource(KEYBOARD, PAD0)).toBe(false);
     expect(sameSource(null, null)).toBe(true);
     expect(sameSource(null, PAD0)).toBe(false);
@@ -470,13 +470,15 @@ describe('joining', () => {
     input.poll(1 / 60);
     expect(input.takeJoiner()).toEqual(PAD1);
     expect(input.takeJoiner()).toBeNull();
-    // and it binds like any other
+    // and it binds like any other; the step stays open until it is left (a seat may still change hands)
     input.bindPlayers(input.primarySource(), PAD1);
-    expect(input.joining).toBe(false);
+    expect(input.joining).toBe(true);
     expect(input.sources).toEqual([PAD0, PAD1]);
+    input.endJoin();
+    expect(input.joining).toBe(false);
   });
 
-  it('the primary pad pressing A is just player 1 navigating', () => {
+  it('a pad that is no seat\'s is reported, the one the menus are driven with too: the game knows who has picked what', () => {
     const { input, slots } = setup();
     const a = fakePad(0);
     slots[0] = a;
@@ -484,7 +486,7 @@ describe('joining', () => {
     input.beginJoin();
     setBtn(a, STD.a, true);
     input.poll(1 / 60);
-    expect(input.takeJoiner()).toBeNull();
+    expect(input.takeJoiner()).toEqual(PAD0);
   });
 
   it('only A joins: another button on the revealed pad is nothing, the A that follows is a join', () => {
@@ -543,28 +545,19 @@ describe('joining', () => {
     expect(input.takeJoiner()).toBeNull();
   });
 
-  it('Enter on the keyboard joins when the primary device is a pad', () => {
+  it('no key joins: a half of the keyboard is picked in the players step, not taken with a press', () => {
     const { input, slots, target } = setup();
     slots[0] = fakePad(0);
     input.poll(1 / 60);
     input.beginJoin();
     key(target, 'keydown', 'Enter');
-    input.poll(1 / 60);
-    expect(input.takeJoiner()).toEqual(KEYBOARD);
-  });
-
-  it('other keys do not join', () => {
-    const { input, slots, target } = setup();
-    slots[0] = fakePad(0);
-    input.poll(1 / 60);
-    input.beginJoin();
     key(target, 'keydown', 'Space');
     key(target, 'keydown', 'KeyW');
     input.poll(1 / 60);
     expect(input.takeJoiner()).toBeNull();
   });
 
-  it('the keyboard cannot join when it is the primary device; a pad can, even though it takes the menus over', () => {
+  it('a pad joins from a keyboard-driven menu, even though it takes the menus over', () => {
     const { input, slots, target } = setup();
     input.poll(1 / 60);
     input.beginJoin();
@@ -581,23 +574,17 @@ describe('joining', () => {
   });
 
   it('a device that is already in a seat cannot join again', () => {
-    const { input, b, target } = twoPads();
+    const { input, b, slots } = twoPads();
     input.beginJoin();
     setBtn(b, STD.a, true);
     input.poll(1 / 60);
     expect(input.takeJoiner()).toBeNull();
-    // a third device can
-    const { input: input2, slots, target: target2 } = setup();
-    slots[0] = fakePad(0);
-    input2.poll(1 / 60);
-    input2.bindPlayers(PAD0, KEYBOARD);
-    input2.beginJoin();
-    key(target2, 'keydown', 'Enter');
-    input2.poll(1 / 60);
-    expect(input2.takeJoiner()).toBeNull(); // the keyboard is player 2
-    key(target, 'keydown', 'Enter');
+    // a third pad can
+    const c = fakePad(2);
+    setBtn(c, STD.a, true);
+    slots[2] = c;
     input.poll(1 / 60);
-    expect(input.takeJoiner()).toEqual(KEYBOARD); // two pads, so the keyboard is free
+    expect(input.takeJoiner()).toEqual({ kind: 'pad', index: 2 });
   });
 
   it('the join press does not leak into the menus as a confirm', () => {

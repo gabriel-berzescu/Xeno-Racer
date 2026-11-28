@@ -815,6 +815,11 @@ export interface RaceConfig {
    */
   player2?: { carId: string; livery?: Partial<Livery> };
   /**
+   * One player, and it is player 2 (player 1 is off in the players step): `carId` and `livery` are theirs, and they drive with
+   * their own set of aids (`Settings.assists2`). Absent = player 1. It means nothing beside `player2`.
+   */
+  soloSeat?: Seat;
+  /**
    * Weather that changes during the race (see `Forecast`): `environment.weather` is the weather at the start. Races and free roam
    * only (a time trial stays as set), and only where it makes sense: rain later from a dry weather, clearing from a wet one
    * (`sanitizeForecast` in src/game/weather.ts). Absent = stable.
@@ -876,15 +881,35 @@ export interface RaceResults {
 }
 
 /**
- * Who is playing on what, for the screens that deal with the second player (the join step of the setup, the pause menu):
+ * A half of the keyboard a player drives with (src/input/bindings.ts KEY_HALVES): the left one is W A S D and the keys round it,
+ * the right one the arrows and the keys round Enter.
+ */
+export type KeyboardHalf = 'left' | 'right';
+
+/**
+ * What a seat plays on, as the screens show it. `off`: nobody sits there (one off, the race is the other player's alone; both
+ * off, there is nobody to race). A keyboard seat names its half; `whole` says the other player is not on the keyboard, and then
+ * both halves drive this one. A pad that was unplugged stays the seat's, with `present` false, until it is back or the seat
+ * takes something else. A pad's `index` is its place in the browser's list (`navigator.getGamepads()`): with it the players step
+ * lights a seat while a button of its controller is held, so that two players with the same controller see which is whose.
+ */
+export type SeatDevice =
+  | { kind: 'off' }
+  | { kind: 'keyboard'; half: KeyboardHalf; whole: boolean }
+  | { kind: 'pad'; name: string; present: boolean; index?: number };
+
+/**
+ * Who is playing on what, for the screens that deal with the two players (the players step of the setup, the pause menu):
  * the game fills it from the input system and hands it to the UI.
  */
 export interface PlayersInfo {
-  /** The device each seat plays on ("Logitech Gamepad F310", "Keyboard"); null = nobody there yet. */
+  /** The device each seat plays on ("Logitech Gamepad F310", "Keyboard", "Keyboard, left side"); null = nobody there. */
   devices: [string | null, string | null];
-  /** Controllers connected right now (a second player needs another controller, or the keyboard). */
+  /** The same, as a thing to draw: which half of the keyboard, which controller, or off. */
+  seats: [SeatDevice, SeatDevice];
+  /** Controllers connected right now. */
   pads: number;
-  /** The second player has joined: their device is bound. */
+  /** Both seats have a device: two players, each bound to their own. */
   joined: boolean;
   /** A race is paused: the seat whose device drives the menu (the pad that paused it), null = either. */
   owner: Seat | null;
@@ -1155,11 +1180,18 @@ export type UIIntent =
   /** Forget the saved championship (abandoned, or finished and seen). */
   | { type: 'championshipAbandon' }
   /**
-   * The split-screen join step of the setup. 'join': listen for the second player (A on another controller, Enter for the keyboard);
-   * 'cancel': stop listening; 'swap': player 1 and player 2 change devices; 'unbind': there is no second player any more (back to the
-   * menu, or a one-player setup). The game answers with `setPlayers()`.
+   * The players step of a two-player setup. 'join': the step is on show: each seat that has nothing gets a device to start with
+   * (the one the menus are driven with, a half of the keyboard, a controller) and a controller nobody holds takes a seat with A;
+   * 'cancel': the step is left; 'swap': player 1 and player 2 change devices; 'unbind': there is no second player any more (back
+   * to the menu, or a one-player setup). The game answers with `setPlayers()`.
    */
   | { type: 'split'; action: 'join' | 'cancel' | 'swap' | 'unbind' }
+  /**
+   * A seat takes the next (`step` 1) or the previous (-1) device of the list: keyboard left side, keyboard right side, each
+   * controller that is connected, off. A device the other seat holds is taken from it, and the other seat gets what this one had
+   * (a seat that has nothing to give for it passes over what the other holds).
+   */
+  | { type: 'split'; action: 'device'; seat: Seat; step: -1 | 1 }
   /** Skip to the next song of the race music (the pause menu's "Next track"). */
   | { type: 'nextTrack' };
 

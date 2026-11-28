@@ -50,7 +50,7 @@ function key(target: EventTarget, type: 'keydown' | 'keyup', code: string, extra
 const DT = 1 / 60;
 const PAD0: PlayerSource = { kind: 'pad', index: 0 };
 const PAD1: PlayerSource = { kind: 'pad', index: 1 };
-const KEYBOARD: PlayerSource = { kind: 'keyboard' };
+const KEYBOARD: PlayerSource = { kind: 'keyboard', half: 'left' };
 
 describe('next track: one player', () => {
   it('D-pad right is true for exactly one poll, and fires again on a new press', () => {

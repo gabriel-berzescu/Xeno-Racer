@@ -5,7 +5,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { getCar } from '../src/cars';
 import { applyAssistPreset, ASSIST_PRESETS, assistsOfSeat, carAssists, matchAssistPreset } from '../src/core/aids';
-import type { PlayerAssists } from '../src/core/contracts';
+import type { PlayerAssists, PlayersInfo } from '../src/core/contracts';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/core/settings';
 import { PhysicsWorld, createFlatTrack } from '../src/physics';
 import { secondPlayerMatters, SETTINGS_TABS } from '../src/ui/model';
@@ -197,7 +197,7 @@ describe('the aids of each seat reach the car of that seat', () => {
 });
 
 describe('player 2\'s Assists tab', () => {
-  const none = { devices: [null, null] as [string | null, string | null], pads: 0, joined: false, owner: null, missing: null };
+  const none: PlayersInfo = { devices: [null, null], seats: [{ kind: 'off' }, { kind: 'off' }], pads: 0, joined: false, owner: null, missing: null };
 
   it('is there only while a second player matters: joined, two controllers plugged in, or a split screen on', () => {
     expect(secondPlayerMatters({ ...none, pads: 1 }, null)).toBe(false);
@@ -205,6 +205,15 @@ describe('player 2\'s Assists tab', () => {
     expect(secondPlayerMatters({ ...none, joined: true }, null)).toBe(true);
     expect(secondPlayerMatters({ ...none, pads: 2 }, null)).toBe(true);
     expect(secondPlayerMatters({ ...none, pads: 1 }, 'rows')).toBe(true);
+  });
+
+  it('is there for a player 2 who has a device and no player 1 beside them (they race alone, with their own aids), with no controller at all', () => {
+    // two on the keyboard: no controller, both joined
+    expect(secondPlayerMatters({ ...none, seats: [{ kind: 'keyboard', half: 'left', whole: false }, { kind: 'keyboard', half: 'right', whole: false }], joined: true }, null)).toBe(true);
+    // player 1 off, player 2 on the keyboard
+    expect(secondPlayerMatters({ ...none, seats: [{ kind: 'off' }, { kind: 'keyboard', half: 'right', whole: true }] }, null)).toBe(true);
+    // one player, as the game reports it outside a two-player setup
+    expect(secondPlayerMatters({ ...none, seats: [{ kind: 'keyboard', half: 'left', whole: true }, { kind: 'off' }] }, null)).toBe(false);
   });
 
   it('has the same rows as player 1\'s, and a name that says whose it is', () => {

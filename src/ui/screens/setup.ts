@@ -1,15 +1,16 @@
-import { WEATHER_WATER, type ChampionshipRoundDef, type Forecast, type InputFrame, type MinimapTrack, type RaceMode, type Seat, type TrackInfo } from '../../core/contracts';
+import { WEATHER_WATER, type ChampionshipRoundDef, type Forecast, type InputFrame, type MinimapTrack, type RaceMode, type Seat, type TrackInfo, type UIIntent } from '../../core/contracts';
 import { sanitizeForecast } from '../../core/forecast';
 import type { ScreenId } from '../../core/systems';
 import type { UiCtx } from '../ctx';
 import { clearEl, h } from '../dom';
 import { forecastLabel, formatConditions, formatLapTime, formatLength, lapsLabel, TIME_OF_DAY_LABEL, weatherLabel } from '../format';
-import { iconPlay } from '../icons';
+import { iconGamepad, iconPlay } from '../icons';
+import { keyCap, onKeyCaps } from '../keycaps';
+import { KeyDiagram } from '../keydiagram';
 import {
-  type JoinView,
-  applyTrackDefaults, bestLapFor, buildChampionshipSetup, buildRaceConfig, carStatBars, CHAMP_OPPONENTS_MIN, defaultSetup, DIFFICULTIES, FORECAST_CHOICES, forecastNow, forecastOffered, GRID_RULES,
-  joinView, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, seatName, SETUP_STEPS, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
-  type SetupMode, type SetupOpts, type SetupState, type SetupStep, type WizardStep,
+  applyTrackDefaults, bestLapFor, BOTH_SEATS, buildChampionshipSetup, buildRaceConfig, carStatBars, CHAMP_OPPONENTS_MIN, defaultSetup, DIFFICULTIES, FORECAST_CHOICES, forecastNow, forecastOffered, GRID_RULES,
+  keyboardHolder, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, playersView, seatName, seatsOn, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
+  type PlayersView, type SeatsOn, type SetupMode, type SetupOpts, type SetupState, type SetupStep, type WizardStep,
 } from '../model';
 import { FocusList, type FocusRow } from '../nav';
 import { Osk } from '../osk';
@@ -18,8 +19,7 @@ import type { MapFit } from '../hudlogic';
 import { chevron, editInline, keyGlyph, padGlyph, pips, selectRow, stepperRow, StatBars, TabBar, type RowHandle } from '../widgets';
 import { BaseScreen } from './base';
 
-const STEP_LABEL: Record<SetupStep, string> = { track: 'Track', car: 'Car', race: 'Race' };
-const STEP_TITLE: Record<SetupStep, string> = { track: 'Choose your track', car: 'Choose your car', race: 'Race setup' };
+const STEP_TITLE: Record<SetupStep | 'players', string> = { track: 'Choose your track', car: 'Choose your car', race: 'Race setup', players: 'Players' };
 /** The car step's rows: the car, the livery, the driver's name, the button. */
 const CAR_ROW_DRIVER = 2;
 
@@ -32,9 +32,35 @@ const CHAMP_STEP_TITLE: Record<SetupStep, string> = { track: 'The calendar', car
 const MAP_W = 576;
 const MAP_H = 330;
 
-/** The panes of the wizard: the second player's car step shows the first's car picker, or the join card before the player is in. */
-type ViewKey = SetupStep | 'join';
-const VIEW_KEYS: readonly ViewKey[] = ['track', 'car', 'race', 'join'];
+/** The panes of the wizard: the second player's car step shows the first's car picker. */
+type ViewKey = SetupStep | 'players';
+const VIEW_KEYS: readonly ViewKey[] = ['track', 'car', 'race', 'players'];
+
+/** The rows of the players step: a column for each player, the key check, the button. */
+const PL_ROW_CHECK = 2;
+const PL_ROW_NEXT = 3;
+
+/** A player's column of the players step. */
+interface PlayerCol {
+  el: HTMLElement;
+  name: HTMLElement;
+  device: HTMLElement;
+  diagram: KeyDiagram;
+  pad: HTMLElement;
+  padName: HTMLElement;
+  off: HTMLElement;
+  note: HTMLElement;
+}
+
+/** Is a button of the controller at `index` of the browser's list held right now? */
+function padHeld(index: number): boolean {
+  try {
+    const p = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' ? navigator.getGamepads()[index] : null;
+    return !!p && p.buttons.some((b) => b.pressed);
+  } catch {
+    return false;
+  }
+}
 
 export class SetupScreen extends BaseScreen {
   readonly id = 'setup' as const;
@@ -43,7 +69,7 @@ export class SetupScreen extends BaseScreen {
   private step: WizardStep = 'track';
   /** The second player's car step is the same picker as the first's (and so is its list of rows). */
   private readonly carList = new FocusList(false);
-  private readonly lists: Record<WizardStep, FocusList> = { track: new FocusList(false), car: this.carList, car2: this.carList, race: new FocusList(false) };
+  private readonly lists: Record<WizardStep, FocusList> = { track: new FocusList(false), car: this.carList, car2: this.carList, race: new FocusList(false), players: new FocusList(false) };
   private readonly views = {} as Record<ViewKey, HTMLElement>;
   private readonly tabs: TabBar;
   private readonly kicker = h('div', 'kicker');
@@ -90,12 +116,30 @@ export class SetupScreen extends BaseScreen {
   /** Split screen: whose car this is ("Player 2 · Sam · Logitech Gamepad F310"), above the car. */
   private readonly seatTag = h('div', 'seat-tag');
 
-  // the join card: the second player's car step, until they are in
-  private readonly joinCard = h('div', { cls: 'panel chamfer edge join-card in', style: { '--d': '120', '--tx': '-60px' } });
-  /** The game was told to listen for a second player (and has not been told to stop). */
-  private joining = false;
+  // the players step: who drives with what
+  private readonly cols: PlayerCol[] = [];
+  private readonly plStatus = h('div', 'pl-status');
+  private readonly plPads = h('div', 'pl-line');
+  private readonly plKeys = h('div', 'pl-line pl-keys');
+  private readonly plNext = h('span');
+  private plNextBtn: HTMLElement = h('div');
+  /** The game was told the players step is on show (and has not been told it was left): it deals devices and lets a controller take a seat. */
+  private listening = false;
+  /** The players step has been on show in this setup, so the seats are what the players chose (before that, both are taken to race). */
+  private seated = false;
+  /** The seats as last drawn, to hear a controller take one. */
+  private seatSig = '';
+  /** A change of the seats is this screen's own doing (the players pressed for it here). */
+  private own = false;
   /** The screen is on show (the game's answers about the devices only matter then). */
   private open = false;
+
+  // the key check: both halves large, over the players step
+  private readonly check = h('div', 'modal keycheck');
+  private readonly checkDiagram = new KeyDiagram('lg');
+  private readonly checkCount = h('span', 'kc-count');
+  private readonly checkClose = h('span', 'kc-close focusable');
+  private checkOpen = false;
 
   // race step
   private raceRows: RowHandle[] = [];
@@ -138,10 +182,11 @@ export class SetupScreen extends BaseScreen {
     this.views.track = this.buildTrackView();
     this.views.car = this.buildCarView();
     this.views.race = this.buildRaceView();
-    this.views.join = h('div', 'setup-view view-join', this.joinCard);
+    this.views.players = this.buildPlayersView();
+    this.buildKeyCheck();
     this.rebuildTrackCards();
     this.rebuildRaceRows();
-    const body = h('div', 'setup-body', this.views.track, this.views.car, this.views.race, this.views.join);
+    const body = h('div', 'setup-body', this.views.track, this.views.car, this.views.race, this.views.players);
     this.el.append(
       h('div', 'scrim scrim-top'),
       h('div', 'scrim scrim-left'),
@@ -150,9 +195,12 @@ export class SetupScreen extends BaseScreen {
       body,
       this.prompts.el,
       this.osk.el,
+      this.check,
     );
     ctx.onSettings(() => this.refresh());
     ctx.onResize(() => this.drawMaps());
+    // (the close line of the key check names Esc and P as this keyboard prints them)
+    onKeyCaps(() => this.renderCheckClose());
   }
 
   // ── public ─────────────────────────────────────────────────────────────────
@@ -162,14 +210,16 @@ export class SetupScreen extends BaseScreen {
    * second player left over from an earlier split-screen setup goes home when this one is for one.
    */
   configure(mode: SetupMode, opts: SetupOpts = {}): void {
+    const dealt = this.seatsDealt();
     this.state = defaultSetup(mode, this.ctx.deps.tracks, this.ctx.deps.cars, { ...this.state, players: opts.players ?? 1 });
     this.roundIndex = 0;
     this.step = 'track';
+    this.seated = false;
     this.syncTabs();
     this.rebuildTrackCards();
     this.rebuildRaceRows();
     this.renderAll();
-    if (playersNow(this.state) === 1 && this.ctx.players.joined) this.ctx.emit({ type: 'split', action: 'unbind' });
+    if (playersNow(this.state) === 1 && dealt) this.ctx.emit({ type: 'split', action: 'unbind' });
   }
 
   enter(_from: ScreenId): void {
@@ -184,17 +234,22 @@ export class SetupScreen extends BaseScreen {
   leave(): void {
     this.open = false;
     this.osk.hide();
+    this.closeKeyCheck(false);
     this.stopAnim();
-    this.endJoin();
+    this.endPlayers();
   }
 
   dispose(): void {
     this.stopAnim();
+    for (const c of this.cols) c.diagram.dispose();
+    this.checkDiagram.dispose();
   }
 
+  /** The game said something new (the devices of the seats, a best lap, the settings): the steps follow the seats, then everything is drawn again. */
   refresh(): void {
+    this.syncSteps();
     this.renderAll();
-    this.syncJoin();
+    this.hearSeats();
   }
 
   resize(): void {
@@ -251,17 +306,30 @@ export class SetupScreen extends BaseScreen {
   private pickedCar() {
     return this.carOf(this.seat());
   }
-  /** The second player is not in yet: their car step is the join card. */
-  private joinShown(): boolean {
-    return this.step === 'car2' && !this.ctx.players.joined;
-  }
   /** Which pane a step shows. */
   private viewFor(step: WizardStep): ViewKey {
-    return step === 'car2' ? (this.ctx.players.joined ? 'car' : 'join') : step;
+    return step === 'car2' ? 'car' : step;
+  }
+
+  /**
+   * Who of the two races: the seats that have a device, once the players step has been on show (the game deals the devices
+   * there); until then both, so that the steps ahead are the full five.
+   */
+  private seatsNow(): SeatsOn {
+    return this.seated ? seatsOn(this.ctx.players) : BOTH_SEATS;
+  }
+
+  /** The game holds devices for two players (dealt in a players step, or left from the last race): a one-player setup hands them back. */
+  private seatsDealt(): boolean {
+    return this.seated || this.ctx.players.joined || this.ctx.players.seats[1].kind !== 'off';
   }
 
   private steps(): readonly WizardStep[] {
-    return setupSteps(this.state);
+    return setupSteps(this.state, this.seatsNow());
+  }
+
+  private playersView(): PlayersView {
+    return playersView(this.ctx.players, this.names(), this.state.mode === 'freeRoam');
   }
 
   private tabLabel(step: WizardStep, i: number): string {
@@ -274,7 +342,7 @@ export class SetupScreen extends BaseScreen {
   private kickerText(): string {
     const mode = modeLabel(this.state.mode);
     if (!this.splitOn()) return `${mode}  ·  Setup`;
-    if (this.step === 'car2' && !this.ctx.players.joined) return `${mode}  ·  Split screen  ·  Join`;
+    if (this.step === 'players') return `${mode}  ·  Split screen  ·  Who drives with what`;
     return this.step === 'car' || this.step === 'car2' ? `${mode}  ·  Split screen  ·  Choose your car` : `${mode}  ·  Split screen`;
   }
 
@@ -284,23 +352,43 @@ export class SetupScreen extends BaseScreen {
       const seat = stepSeat(step);
       this.title.replaceChildren(h('span', 'seat s' + seat, `Player ${seat + 1}`));
     } else {
-      this.title.textContent = (this.champMode() ? CHAMP_STEP_TITLE : STEP_TITLE)[step as SetupStep];
+      this.title.textContent = this.champMode() ? CHAMP_STEP_TITLE[step as SetupStep] : STEP_TITLE[step as SetupStep | 'players'];
     }
   }
 
-  /** The tabs of the steps this setup has (a fourth for the second player's car), the current one marked. */
+  /** The tabs of the steps this setup has (with two players: the players step and a car step for each who races), the current one marked. */
   private syncTabs(): void {
     const steps = this.steps();
     this.tabs.setTabs(steps.map((s, i) => this.tabLabel(s, i)));
     this.tabs.setIndex(steps.indexOf(this.step));
-    this.tabs.el.classList.toggle('four', steps.length > 3);
+    this.tabs.el.classList.toggle('four', steps.length === 4);
+    this.tabs.el.classList.toggle('five', steps.length > 4);
+  }
+
+  /**
+   * The steps follow the seats: a player who is off loses their car step, one who takes a device gets it back. A step that is
+   * gone while it is on show (a one-player setup made of this one from outside) hands over to the players step, or the first.
+   */
+  private syncSteps(): void {
+    const steps = this.steps();
+    if (!steps.includes(this.step)) {
+      const to: WizardStep = steps.includes('players') ? 'players' : 'track';
+      if (this.open) {
+        this.syncTabs();
+        this.goStep(to, false);
+        return;
+      }
+      this.step = to;
+    }
+    this.syncTabs();
+    this.labelNext();
   }
 
   // ── step control ───────────────────────────────────────────────────────────
 
   private goStep(step: WizardStep, tabAlready: boolean): void {
     if (step === this.step) return;
-    if (this.step === 'car2') this.endJoin();
+    if (this.step === 'players') this.endPlayers();
     this.step = step;
     if (!tabAlready) this.tabs.setIndex(this.steps().indexOf(step));
     this.showStep(step, true);
@@ -320,7 +408,7 @@ export class SetupScreen extends BaseScreen {
       this.flip ^= 1;
       this.views[key].setAttribute('data-flip', String(this.flip));
     }
-    this.syncJoin();
+    this.beginPlayers();
     this.updatePrompts();
     this.renderAll();
     if (step === 'track') this.lists.track.focus(this.champMode() ? this.roundIndex : this.state.trackIndex);
@@ -343,8 +431,9 @@ export class SetupScreen extends BaseScreen {
     this.ctx.sound('back');
     if (i > 0) this.goStep(steps[i - 1], false);
     else {
-      // backing out of the setup: the second player (in or waiting) goes home
-      if (this.splitOn() || this.ctx.players.joined) this.ctx.emit({ type: 'split', action: 'unbind' });
+      // backing out of the setup: the devices of the two players go back to the one
+      if (this.splitOn() || this.seatsDealt()) this.ctx.emit({ type: 'split', action: 'unbind' });
+      this.seated = false;
       this.ctx.go('main');
     }
   }
@@ -352,8 +441,14 @@ export class SetupScreen extends BaseScreen {
   private updatePrompts(): void {
     if (this.step === 'track') {
       this.prompts.set([{ action: 'navigate', label: 'Browse' }, { action: 'confirm', label: this.champMode() ? 'Continue' : 'Choose' }, { action: 'tabs', label: 'Step' }, { action: 'back', label: 'Back' }]);
-    } else if (this.joinShown()) {
-      this.prompts.set([{ action: 'tabs', label: 'Step' }, { action: 'back', label: 'Back' }]);
+    } else if (this.step === 'players') {
+      const row = this.lists.players.index;
+      const swap = this.canSwap() ? [{ action: 'camera' as const, label: 'Swap players' }] : [];
+      // (left and right change the device of the player whose column has the focus)
+      const change = row < PL_ROW_CHECK ? [{ action: 'adjust' as const, label: 'Change device' }] : [];
+      // (A goes on from anywhere but the key check's button, while there is somebody to go on with)
+      const go = row === PL_ROW_CHECK ? [{ action: 'confirm' as const, label: 'Check the keys' }] : this.playersView().canContinue ? [{ action: 'confirm' as const, label: 'Continue' }] : [];
+      this.prompts.set([{ action: 'navigate', label: 'Select' }, ...change, ...go, ...swap, { action: 'tabs', label: 'Step' }, { action: 'back', label: 'Back' }]);
     } else if (this.step === 'car' || this.step === 'car2') {
       const swap = this.splitOn() && this.ctx.players.joined ? [{ action: 'camera' as const, label: 'Swap players' }] : [];
       // (on the Driver row, A renames; on the last car step, anywhere else, it starts)
@@ -782,46 +877,68 @@ export class SetupScreen extends BaseScreen {
     }
   }
 
-  /** The Players row: a second step appears for the second player's car, and the field shrinks to what the grid has room for. */
+  /** The Players row: the steps of two players appear (who drives with what, a car each), and the field shrinks to what the grid has room for. */
   private setPlayerCount(n: 1 | 2): void {
     const s = this.state;
     if (s.players === n) return;
+    // one player again: the devices dealt to the two go back to the one
+    const dealt = this.seatsDealt();
     s.players = n;
+    this.seated = false;
     s.opponents = Math.min(s.opponents, opponentsMax(s));
     this.syncTabs();
     this.kicker.textContent = this.kickerText();
-    // one player again: the second one (in, or waited for) goes home
-    if (n === 1 && this.ctx.players.joined) this.ctx.emit({ type: 'split', action: 'unbind' });
+    if (n === 1 && dealt) this.ctx.emit({ type: 'split', action: 'unbind' });
     this.rebuildRaceRowsValues();
     this.labelNext();
   }
 
-  /** The step the setup is on is its last: the car step (the second player's, with two) starts the race. */
+  /** The step the setup is on is its last: the car step (the last of them, with two players) starts the race. */
   private lastStep(): boolean {
     const steps = this.steps();
     return steps.indexOf(this.step) === steps.length - 1;
   }
 
-  /** What the buttons say: the race step's goes on to the car (the cars), a car step's to the second player's car or the start. */
+  /** The step after `step`, or null after the last. */
+  private stepAfter(step: WizardStep): WizardStep | null {
+    const steps = this.steps();
+    return steps[steps.indexOf(step) + 1] ?? null;
+  }
+
+  /**
+   * What the buttons say: the race step's goes on to the car, or with two players to the players; the players step's and a car
+   * step's to the car of the next player who races, and the last car step's to the start.
+   */
   private labelNext(): void {
     const s = this.state;
-    this.raceNext.textContent = this.splitOn() ? 'Choose the cars' : 'Choose your car';
+    this.raceNext.textContent = this.splitOn() ? 'Choose who drives' : 'Choose your car';
     const start = this.champMode() ? 'Start championship' : s.mode === 'race' ? 'Start race' : s.mode === 'timeTrial' ? 'Start time trial' : 'Start free roam';
-    this.nextLabel.textContent = this.splitOn() && this.step !== 'car2' ? 'Player 2 car' : start;
+    const carOf = (next: WizardStep | null): string | null => (next === 'car' ? 'Player 1 car' : next === 'car2' ? 'Player 2 car' : null);
+    this.nextLabel.textContent = (this.splitOn() ? carOf(this.stepAfter(this.step)) : null) ?? start;
+    this.plNext.textContent = carOf(this.stepAfter('players')) ?? 'Nobody is racing';
   }
 
   private start(sound = false): void {
-    if (sound) this.ctx.sound('select');
     if (this.champMode()) {
+      if (sound) this.ctx.sound('select');
       this.ctx.startChampionship(buildChampionshipSetup(this.state, this.ctx.deps.cars, this.ctx.settings.playerName));
       return;
     }
-    // two players: the second one has to be in before the lights go on, so the setup goes to the join step first
-    if (this.splitOn() && !this.ctx.players.joined) {
-      this.goStep('car2', false);
+    const c = this.ctx;
+    // two players: who races is settled on the players step (a seat that is off stays out, and somebody has to race), so a start
+    // that got past it (a click on a later tab) goes there first
+    const config = buildRaceConfig(this.state, c.deps.tracks, c.deps.cars, c.settings.playerName, undefined, c.settings.player2Name, this.seatsNow());
+    if (this.splitOn() && (!this.seated || !config || !this.playersView().canContinue)) {
+      if (this.step === 'players') c.sound('error');
+      else {
+        if (sound) c.sound('select');
+        this.goStep('players', false);
+      }
       return;
     }
-    this.ctx.startRace(buildRaceConfig(this.state, this.ctx.deps.tracks, this.ctx.deps.cars, this.ctx.settings.playerName, undefined, this.ctx.settings.player2Name));
+    if (!config) return;
+    if (sound) c.sound('select');
+    c.startRace(config);
   }
 
   /** Rain or storm chosen: laps are kept apart from the dry ones (game.ts recordTrack), and so are the bests shown. */
@@ -889,56 +1006,239 @@ export class SetupScreen extends BaseScreen {
     this.renderSummary();
     this.rebuildRaceRowsValues();
     this.kicker.textContent = this.kickerText();
-    this.renderJoin();
+    this.renderPlayers();
   }
 
-  // ── split screen: the second player joins ──────────────────────────────────
+  // ── two players: who drives with what ──────────────────────────────────────
 
+  /** Y swaps the devices of the two players, on the players step and on the car steps, while both race. */
   private canSwap(): boolean {
-    return this.splitOn() && this.ctx.players.joined && (this.step === 'car' || this.step === 'car2');
+    return this.splitOn() && this.ctx.players.joined && (this.step === 'players' || this.step === 'car' || this.step === 'car2');
+  }
+
+  /** Something of this screen's own doing changes the seats: the game answers before `emit` returns, and is not heard as a controller taking a seat. */
+  private emitSplit(i: Extract<UIIntent, { type: 'split' }>): void {
+    this.own = true;
+    try {
+      this.ctx.emit(i);
+    } finally {
+      this.own = false;
+    }
   }
 
   /**
-   * The second player's car step follows what the game knows about the devices: the join card (and the game listening for a button
-   * on another controller) until they are in, the car picker once they are, the card again if their device goes away.
+   * The players step is on show: the game is told once ('join'), deals a device to each seat that has none and lets a
+   * controller take a seat with A, until the step is left ('cancel'). The pictures of the keys read the keyboard meanwhile.
    */
-  private syncJoin(): void {
-    if (!this.open) return;
-    if (this.step === 'car2') {
-      const key = this.viewFor('car2');
-      for (const k of VIEW_KEYS) this.views[k].style.display = k === key ? '' : 'none';
-      this.renderTitle('car2');
-      this.kicker.textContent = this.kickerText();
-      this.updatePrompts();
+  private beginPlayers(): void {
+    const on = this.open && this.step === 'players' && this.splitOn();
+    for (const c of this.cols) c.diagram.listen(on);
+    if (!on || this.listening) return;
+    this.listening = true;
+    this.seated = true;
+    this.lists.players.focus(0);
+    this.emitSplit({ type: 'split', action: 'join' });
+  }
+
+  /** The players step is left. */
+  private endPlayers(): void {
+    for (const c of this.cols) c.diagram.listen(false);
+    if (!this.listening) return;
+    this.listening = false;
+    this.emitSplit({ type: 'split', action: 'cancel' });
+  }
+
+  /** A seat changed hands without anybody asking here: a controller took it with A. That gets the sound of a choice made. */
+  private hearSeats(): void {
+    const sig = this.ctx.players.seats.map((d) => (d.kind === 'pad' ? `pad:${d.index ?? d.name}:${d.present}` : d.kind === 'keyboard' ? 'kb:' + d.half : 'off')).join('|');
+    const changed = sig !== this.seatSig;
+    this.seatSig = sig;
+    if (changed && !this.own && this.open && this.step === 'players') this.ctx.sound('select');
+  }
+
+  /** A player's column takes the next or the previous device. */
+  private stepDevice(seat: Seat, step: -1 | 1): boolean {
+    this.emitSplit({ type: 'split', action: 'device', seat, step });
+    return true;
+  }
+
+  /** On from the players step, to the car of the first player who races; with nobody racing there is nowhere to go. */
+  private playersNext(sound = false): boolean {
+    if (!this.playersView().canContinue || this.stepAfter('players') === null) {
+      this.ctx.sound('error');
+      return false;
     }
-    const wait = this.joinShown();
-    if (wait && !this.joining) {
-      this.joining = true;
-      this.ctx.emit({ type: 'split', action: 'join' });
-    } else if (!wait && this.joining) {
-      this.joining = false;
+    this.nextStep(sound);
+    return true;
+  }
+
+  private buildPlayersView(): HTMLElement {
+    const prompts = (): void => this.updatePrompts();
+    const rows: FocusRow[] = [];
+    const hover = (el: HTMLElement, i: number): void => {
+      el.addEventListener('pointermove', (e) => {
+        if (((e as PointerEvent).movementX !== 0 || (e as PointerEvent).movementY !== 0) && !this.checkOpen) {
+          if (this.lists.players.focus(i)) this.ctx.sound('move');
+        }
+      });
+    };
+    for (const seat of [0, 1] as const) {
+      const l = chevron('l');
+      const r = chevron('r');
+      const click = (step: -1 | 1) => (): void => {
+        this.lists.players.focus(seat);
+        this.stepDevice(seat, step);
+        this.ctx.sound('move');
+      };
+      l.addEventListener('click', click(-1));
+      r.addEventListener('click', click(1));
+      const name = h('b', 'pl-name');
+      const device = h('span', 'pl-dev-val');
+      const diagram = new KeyDiagram();
+      const padName = h('b', 'pl-pad-name');
+      const pad = h('div', 'pl-pad', iconGamepad('pl-pad-ico'), padName);
+      const off = h('div', 'pl-off');
+      const note = h('div', 'pl-note');
+      const el = h(
+        'div',
+        { cls: `panel chamfer edge pl-col focusable s${seat} in`, style: { '--d': String(120 + seat * 90), '--tx': seat === 0 ? '-60px' : '60px' } },
+        h('div', 'pl-head', h('div', 'pl-who', h('span', 'pl-k', 'Player ' + (seat + 1)), name), h('div', 'pl-dev', l, device, r)),
+        h('div', 'pl-pic', diagram.el, pad, off),
+        note,
+      );
+      this.cols.push({ el, name, device, diagram, pad, padName, off, note });
+      rows.push({
+        setFocused: (on) => el.classList.toggle('is-focus', on),
+        left: () => this.stepDevice(seat, -1),
+        right: () => this.stepDevice(seat, 1),
+        activate: () => this.playersNext(),
+        onFocus: prompts,
+      });
+      hover(el, seat);
+    }
+    const check = h('div', 'btn focusable', 'Check the keys');
+    check.addEventListener('click', () => {
+      this.lists.players.focus(PL_ROW_CHECK);
       this.ctx.sound('select');
-    }
-  }
-
-  /** Stop the game listening for a second player (the join card is gone without them). */
-  private endJoin(): void {
-    if (!this.joining) return;
-    this.joining = false;
-    this.ctx.emit({ type: 'split', action: 'cancel' });
-  }
-
-  /** The join card: what to press, who is on what, and how to play without a second controller. */
-  private renderJoin(): void {
-    const v = joinView(this.ctx.players, this.names());
-    const slot = (sl: JoinView['slots'][number]): HTMLElement =>
-      h('div', 'join-slot s' + sl.seat + (sl.device || sl.seat === 0 ? ' on' : ' wait'), h('span', 'js-k', sl.title), h('b', 'js-name', sl.name), h('span', 'js-dev', sl.device ?? (sl.seat === 0 ? 'Ready' : 'Waiting for a controller')));
-    this.joinCard.replaceChildren(
-      v.joined ? h('div', 'join-head', v.heading) : h('div', 'join-head', 'Player 2, press ', padGlyph('a'), ' to join'),
-      h('div', 'join-sub', v.sub),
-      h('div', 'join-slots', slot(v.slots[0]), slot(v.slots[1])),
-      h('div', 'join-foot', h('span', 'join-pads', v.pads), v.keyboard ? h('span', 'join-kb', 'Or press ', keyGlyph('Enter'), ' to play on the keyboard') : null),
+      this.openKeyCheck();
+    });
+    this.plNextBtn = h('div', 'btn primary focusable', this.plNext, iconPlay('ico'));
+    this.plNextBtn.addEventListener('click', () => {
+      this.lists.players.focus(PL_ROW_NEXT);
+      this.playersNext(true);
+    });
+    // (in this order: PL_ROW_CHECK and PL_ROW_NEXT; the prompts name what A does on each)
+    rows.push({ setFocused: (on) => check.classList.toggle('is-focus', on), activate: () => (this.openKeyCheck(), true), onFocus: prompts });
+    rows.push({ setFocused: (on) => this.plNextBtn.classList.toggle('is-focus', on), activate: () => this.playersNext(), onFocus: prompts });
+    hover(check, PL_ROW_CHECK);
+    hover(this.plNextBtn, PL_ROW_NEXT);
+    this.lists.players.setRows(rows, 0);
+    return h(
+      'div',
+      'setup-view view-players',
+      h('div', 'pl-cols', this.cols[0].el, this.cols[1].el),
+      h('div', { cls: 'pl-bottom in', style: { '--d': '320', '--tx': '0px', '--ty': '30px' } }, h('div', 'pl-lines', this.plStatus, this.plPads, this.plKeys), h('div', 'pl-actions', check, this.plNextBtn)),
     );
+  }
+
+  /** The players step: each player's device with its picture, who races, and what the controllers and a shared keyboard need. */
+  private renderPlayers(): void {
+    const v = this.playersView();
+    v.seats.forEach((sv, i) => {
+      const c = this.cols[i];
+      c.el.classList.toggle('is-off', sv.kind === 'off');
+      c.el.classList.toggle('is-missing', sv.missing);
+      c.name.textContent = sv.name;
+      c.device.textContent = sv.device;
+      c.diagram.el.style.display = sv.kind === 'keyboard' ? '' : 'none';
+      c.pad.style.display = sv.kind === 'pad' ? '' : 'none';
+      c.off.style.display = sv.kind === 'off' ? '' : 'none';
+      if (sv.kind === 'keyboard') c.diagram.show(sv.halves.map((half) => ({ half, seat: sv.seat, title: sv.halves.length > 1 ? (half === 'left' ? 'Left side' : 'Right side') : null })));
+      c.padName.textContent = sv.kind === 'pad' ? sv.device : '';
+      c.off.textContent = sv.kind === 'off' ? sv.note : '';
+      c.note.textContent = sv.kind === 'off' ? '' : sv.note;
+      if (sv.padIndex === null) c.pad.classList.remove('lit');
+    });
+    this.plStatus.textContent = v.status;
+    this.plStatus.classList.toggle('warn', !v.canContinue);
+    // (the A of "press A on it" is drawn as the button)
+    const [before, after] = v.padHint.split(' A ');
+    this.plPads.replaceChildren(h('b', null, v.pads + '.'), ' ', ...(after === undefined ? [before] : [before + ' ', padGlyph('a'), ' ' + after]));
+    this.plKeys.textContent = v.keyboardNote ?? '';
+    this.plKeys.style.display = v.keyboardNote ? '' : 'none';
+    this.plNextBtn.classList.toggle('disabled', !v.canContinue);
+    this.labelNext();
+    if (this.step === 'players') this.updatePrompts();
+    if (this.checkOpen) this.renderKeyCheck();
+  }
+
+  /** Every frame on the players step: a controller's column lights while a button of it is held, so each player sees which is theirs. */
+  live(_f: InputFrame): void {
+    if (this.step !== 'players') return;
+    this.ctx.players.seats.forEach((d, i) => {
+      if (d.kind === 'pad' && d.present && d.index !== undefined) this.cols[i].pad.classList.toggle('lit', padHeld(d.index));
+    });
+  }
+
+  // ── the key check ──────────────────────────────────────────────────────────
+
+  private buildKeyCheck(): void {
+    this.checkDiagram.onHeld = (n) => {
+      this.checkCount.textContent = n === 0 ? 'No key held' : n === 1 ? '1 key held' : n + ' keys held';
+      this.checkCount.classList.toggle('on', n > 0);
+    };
+    this.checkCount.textContent = 'No key held';
+    this.checkClose.addEventListener('click', () => this.closeKeyCheck());
+    this.renderCheckClose();
+    this.check.appendChild(
+      h(
+        'div',
+        'box panel chamfer edge',
+        h('h3', null, 'Check the keys'),
+        h('p', null, 'Hold the keys you will press together in a race: steer, throttle, nitro, both of you at once. Every key that is held should light. If one stays dark, this keyboard cannot read that combination, and one of you should use a controller.'),
+        this.checkDiagram.el,
+        h('div', 'kc-foot', this.checkCount, this.checkClose),
+      ),
+    );
+  }
+
+  /** How the key check closes: not with Back, which is one of the keys being checked. */
+  private renderCheckClose(): void {
+    this.checkClose.replaceChildren(
+      keyGlyph(keyCap('Escape')),
+      keyGlyph(keyCap('KeyP')),
+      padGlyph('start'),
+      h('span', null, 'Close'),
+      h('em', null, 'Every other key is being checked, Enter and Backspace too.'),
+    );
+  }
+
+  /** The halves in the colours of the players who hold them (a player alone on the keyboard holds both). */
+  private renderKeyCheck(): void {
+    const names = this.names();
+    this.checkDiagram.show(
+      (['left', 'right'] as const).map((half) => {
+        const seat = keyboardHolder(this.ctx.players, half);
+        return { half, seat, title: (half === 'left' ? 'Left side' : 'Right side') + (seat === null ? '' : '  ·  ' + names[seat]) };
+      }),
+    );
+  }
+
+  /** Open the key check. The menus stand still under it: every driving key is a menu key too (the arrows move, Enter confirms, Backspace goes back). */
+  private openKeyCheck(): void {
+    if (this.checkOpen) return;
+    this.checkOpen = true;
+    this.renderKeyCheck();
+    this.checkDiagram.listen(true);
+    this.check.classList.add('on');
+  }
+
+  private closeKeyCheck(sound = true): void {
+    if (!this.checkOpen) return;
+    this.checkOpen = false;
+    this.checkDiagram.listen(false);
+    this.check.classList.remove('on');
+    if (sound) this.ctx.sound('back');
   }
 
   /** Static track image per (track, canvas size), cached; the moving dot is drawn on top every frame. */
@@ -1020,6 +1320,11 @@ export class SetupScreen extends BaseScreen {
       this.osk.handle(f);
       return;
     }
+    // the key check: nothing moves under it, and only pause closes it (Esc, P, Start): Back is Backspace, a key under test
+    if (this.checkOpen) {
+      if (f.pause) this.closeKeyCheck();
+      return;
+    }
     const n = f.nav;
     if (this.tabs.handle(n)) return; // TabBar -> goStep
 
@@ -1027,13 +1332,12 @@ export class SetupScreen extends BaseScreen {
       this.prevStep();
       return;
     }
-    // Y (C on the keyboard): the two players change devices (the pad for the keyboard, or the other way round)
+    // Y (the camera key of either side of the keyboard): the two players change devices
     if (f.cameraNext && this.canSwap()) {
       this.ctx.sound('select');
-      this.ctx.emit({ type: 'split', action: 'swap' });
+      this.emitSplit({ type: 'split', action: 'swap' });
       return;
     }
-    if (this.joinShown()) return; // the join card has nothing to move
     const list = this.lists[this.step];
     const r = list.handle(n);
     if (r === 'moved' || r === 'changed') this.ctx.sound('move');

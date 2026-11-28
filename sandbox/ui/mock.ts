@@ -2,7 +2,7 @@
  * Mock data for the UI sandbox: fictional tracks, a procedural circuit for the minimap, and an animated
  * HudState driven by a curvature-based speed profile (so speed, gears, g-forces and tire load look right).
  */
-import type { HudState, HudStanding, MinimapTrack, RaceResultEntry, RaceResults, Seat, TrackInfo } from '../../src/core/contracts';
+import type { HudState, HudStanding, KeyboardHalf, MinimapTrack, PlayersInfo, RaceResultEntry, RaceResults, Seat, SeatDevice, TrackInfo, UIIntent } from '../../src/core/contracts';
 import { SEAT_COLOR } from '../../src/core/split';
 
 export const MOCK_TRACKS: TrackInfo[] = [
@@ -365,4 +365,101 @@ export function splitState(base: HudState, seat: Seat, pos: readonly [number, nu
 
 function clampPos(p: number, total: number): number {
   return Math.max(1, Math.min(total, Math.round(p)));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The players step: a stand-in for the game's answers about who plays on what
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** What a seat holds: a half of the keyboard, the controller at an index, nothing by choice ('off'), or nothing yet (null). */
+export type MockSeat = KeyboardHalf | 'off' | number | null;
+
+/**
+ * The seats of a two-player setup as the game keeps them, answering the `split` intents of the UI the way the game does:
+ * 'join' deals a device to each seat that has none (player 1 the device the menus are driven with, player 2 a controller nobody
+ * holds, else the keyboard half that is free), 'device' steps a seat through the list (keyboard left, keyboard right, each
+ * controller, off) and swaps with the other seat when it lands on what that one holds, and a controller nobody holds takes a
+ * seat with A while the step is on show.
+ */
+export class MockPlayers {
+  seats: [MockSeat, MockSeat] = [null, null];
+  /** The players step is on show. */
+  listening = false;
+  /** Seats still on the keyboard half they were dealt (a controller pressing A may take those). */
+  private dealt: [boolean, boolean] = [false, false];
+
+  /** `pads`: the names of the controllers connected; `menu`: what drives the menus (a controller's index, or the keyboard). */
+  constructor(public pads: string[], private readonly menu: number | 'keyboard') {}
+
+  /** Apply an intent of the UI. */
+  intent(i: Extract<UIIntent, { type: 'split' }>): void {
+    if (i.action === 'device') this.step(i.seat, i.step);
+    else if (i.action === 'join') this.join();
+    else if (i.action === 'cancel') this.listening = false;
+    else if (i.action === 'swap') {
+      this.seats = [this.seats[1], this.seats[0]];
+      this.dealt = [this.dealt[1], this.dealt[0]];
+    } else {
+      this.seats = [null, null];
+      this.dealt = [false, false];
+      this.listening = false;
+    }
+  }
+
+  private join(): void {
+    this.listening = true;
+    if (this.seats[0] === null) {
+      this.seats[0] = this.menu === 'keyboard' ? 'left' : this.menu;
+      this.dealt[0] = this.menu === 'keyboard';
+    }
+    if (this.seats[1] === null) {
+      const free = this.pads.findIndex((_, i) => this.seats[0] !== i);
+      if (free >= 0) this.seats[1] = free;
+      else {
+        this.seats[1] = typeof this.seats[0] === 'number' ? 'left' : this.seats[0] === 'left' ? 'right' : 'left';
+        this.dealt[1] = true;
+      }
+    }
+  }
+
+  private step(seat: Seat, dir: -1 | 1): void {
+    const list: MockSeat[] = ['left', 'right', ...this.pads.map((_, i) => i), 'off'];
+    const cur = this.seats[seat] ?? 'off';
+    const other = (seat === 0 ? 1 : 0) as Seat;
+    // (as src/input/seats.ts stepSeatPick: a seat that is off has nothing to give, and passes over what the other holds)
+    let at = list.indexOf(cur);
+    let next: MockSeat = 'off';
+    for (let n = 0; n < list.length; n++) {
+      at = (at + dir + list.length) % list.length;
+      next = list[at];
+      if (next === 'off' || cur !== 'off' || this.seats[other] !== next) break;
+    }
+    if (next !== 'off' && this.seats[other] === next) {
+      this.seats[other] = cur;
+      this.dealt[other] = false;
+    }
+    this.seats[seat] = next;
+    this.dealt[seat] = false;
+  }
+
+  /** A on controller `index`: it takes a seat if nobody holds it (a seat that is off first, else one still on the keyboard half it was dealt; player 2 first). */
+  pressA(index: number): boolean {
+    if (!this.listening || index >= this.pads.length || this.seats.includes(index)) return false;
+    const order: Seat[] = [1, 0];
+    const to = order.find((s) => this.seats[s] === 'off' || this.seats[s] === null) ?? order.find((s) => this.dealt[s]);
+    if (to === undefined) return false;
+    this.seats[to] = index;
+    this.dealt[to] = false;
+    return true;
+  }
+
+  info(): PlayersInfo {
+    const held = this.seats.map((s) => (s === null ? 'off' : s));
+    const keyboards = held.filter((s) => s === 'left' || s === 'right').length;
+    const device = (s: MockSeat): SeatDevice =>
+      s === 'left' || s === 'right' ? { kind: 'keyboard', half: s, whole: keyboards < 2 } : typeof s === 'number' ? { kind: 'pad', name: this.pads[s] ?? 'Controller', present: s < this.pads.length, index: s } : { kind: 'off' };
+    const name = (d: SeatDevice): string | null => (d.kind === 'off' ? null : d.kind === 'pad' ? d.name : d.whole ? 'Keyboard' : d.half === 'left' ? 'Keyboard, left side' : 'Keyboard, right side');
+    const seats: [SeatDevice, SeatDevice] = [device(held[0]), device(held[1])];
+    return { devices: [name(seats[0]), name(seats[1])], seats, pads: this.pads.length, joined: seats[0].kind !== 'off' && seats[1].kind !== 'off', owner: null, missing: null };
+  }
 }

@@ -699,12 +699,19 @@ describe('keyboard driving', () => {
 
 describe('keyboard one-shot edges', () => {
   const cases: [string, string, string][] = [
-    ['E', 'KeyE', 'nitro'],
-    ['Shift', 'ShiftLeft', 'shiftUp'],
+    // the left half
+    ['F', 'KeyF', 'nitro'],
+    ['E', 'KeyE', 'shiftUp'],
     ['Q', 'KeyQ', 'shiftDown'],
-    ['Ctrl', 'ControlLeft', 'shiftDown'],
     ['C', 'KeyC', 'cameraNext'],
     ['R', 'KeyR', 'resetCar'],
+    // the right half
+    ['Quote', 'Quote', 'nitro'],
+    [']', 'BracketRight', 'shiftUp'],
+    ['[', 'BracketLeft', 'shiftDown'],
+    ['.', 'Period', 'cameraNext'],
+    ['Backspace', 'Backspace', 'resetCar'],
+    // neither
     ['Esc', 'Escape', 'pause'],
     ['P', 'KeyP', 'pause'],
     ['H', 'KeyH', 'toggleHud'],

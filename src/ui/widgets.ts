@@ -5,6 +5,7 @@
 import { h, svg, clearEl, throttle, type Child } from './dom';
 import { MENU_KEYS, type MenuAction, type PadControl } from '../input/bindings';
 import type { Device, UiCtx } from './ctx';
+import { keyCap, onKeyCaps } from './keycaps';
 import { snap, type FocusRow, type Nav } from './nav';
 import type { StatBar } from './model';
 
@@ -66,6 +67,12 @@ export function keyGlyph(k: string): HTMLElement {
   return h('span', 'key', k);
 }
 
+/**
+ * A key of the menus as this keyboard prints it. The menu table names its letter keys by their US legend ("Q", "E", "C") and
+ * the game reads them by where they are, so on another layout the legend is that layout's (a French keyboard has A where Q is).
+ */
+export const menuKeyCap = (k: string): string => (/^[A-Z]$/.test(k) ? keyCap('Key' + k) : k);
+
 /** The glyph(s) for a menu action on the given device. */
 export function glyphsFor(action: MenuAction, device: Device): HTMLElement {
   const wrap = h('span', 'gls');
@@ -74,7 +81,7 @@ export function glyphsFor(action: MenuAction, device: Device): HTMLElement {
     else if (action === 'adjust') wrap.appendChild(dpadGlyph(['left', 'right']));
     else for (const c of MENU_KEYS[action].pad) wrap.appendChild(padGlyph(c));
   } else {
-    for (const k of MENU_KEYS[action].keys) wrap.appendChild(keyGlyph(k));
+    for (const k of MENU_KEYS[action].keys) wrap.appendChild(keyGlyph(menuKeyCap(k)));
   }
   return wrap;
 }
@@ -95,6 +102,7 @@ export class PromptBar {
   constructor(private readonly ctx: UiCtx, cls = 'prompts in') {
     this.el = h('div', { cls, style: { '--d': '500', '--tx': '0px', '--ty': '18px' } });
     ctx.onDevice(() => this.render());
+    onKeyCaps(() => this.render());
   }
 
   set(items: Prompt[]): void {
@@ -493,13 +501,14 @@ export class TabBar {
     this.setTabs(tabs.map((t) => t.label));
     this.renderGlyphs();
     ctx.onDevice(() => this.renderGlyphs());
+    onKeyCaps(() => this.renderGlyphs());
     this.mark();
   }
 
   private readonly glyphs: boolean;
 
   /**
-   * Replace the tabs with these (the setup wizard grows a fourth step when a second player joins). The selected index is kept if
+   * Replace the tabs with these (the setup wizard has two steps more for two players, and one fewer for each of them who sits out). The selected index is kept if
    * it still exists, else it falls back to the last tab.
    */
   setTabs(labels: readonly string[]): void {
@@ -524,8 +533,8 @@ export class TabBar {
       this.left.appendChild(padGlyph('lb'));
       this.right.appendChild(padGlyph('rb'));
     } else {
-      this.left.appendChild(keyGlyph('Q'));
-      this.right.appendChild(keyGlyph('E'));
+      this.left.appendChild(keyGlyph(menuKeyCap('Q')));
+      this.right.appendChild(keyGlyph(menuKeyCap('E')));
     }
     this.left.style.marginRight = '14px';
     this.right.style.marginLeft = '14px';

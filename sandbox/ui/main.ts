@@ -9,6 +9,15 @@
  * HUD:   &telemetry=1 &units=mph &mode=timeTrial|freeRoam &cars=12 &laps=5 &t=20 &freeze=1 &hudvis=0 &car=1
  *        &countdown=3 &banner=FINAL%20LAP &toast=FASTEST%20LAP%201:32.481 &wrongway=1 &limiter=1 &lap=5 &delta=-0.482
  * Results: &pb=1 &pos=3      Loading: &p=0.62     Misc: &guides=1 (3D-area box) &still=1 (no backdrop pan) &warn=1 (F310 D-mode)
+ * Two players (the setup's players step; the game's answers about the devices are stood in for by MockPlayers):
+ *        ?screen=setup&players=2&keys=tabR,tabR   the setup for two, stepped to the players step (&mode=freeRoam for free roam)
+ *        &pads=2              controllers connected (1 with device=pad, else 0)
+ *        &s1=left|right|pad0|pad1|off  &s2=...    what each seat holds when the step opens (else the game's deal)
+ *        &pada=1              A on controller 1 once the keys are fed: it takes a seat if nobody holds it
+ *        &padhold=1           a button of controller 1 is held (its seat lights)
+ *        &hold=KeyW,KeyA,Quote  these keys are held (keydown on the window, by code) once the keys are fed: the key pictures light
+ *        &layout=azerty|qwertz  the keyboard says it prints that layout (navigator.keyboard.getLayoutMap)
+ *        keys: y (the camera button: swap), start (pause alone: closes the key check)
  */
 import { CARS } from '../../src/cars';
 import { DEFAULT_SETTINGS } from '../../src/core/settings';
@@ -16,9 +25,11 @@ import type { HudState, InputFrame, RaceConfig, SplitLayout, UIIntent } from '..
 import { splitGeometry } from '../../src/core/split';
 import type { UIDeps } from '../../src/core/systems';
 import { createInputSystem, type PadLike } from '../../src/input';
+import { prettyPadName } from '../../src/input/processing';
 import { createUI, type XenoUI } from '../../src/ui';
+import type { SetupMode, SetupOpts } from '../../src/ui/model';
 import { benchHud, benchSplit } from './bench';
-import { MOCK_TRACKS, MockRace, mockMinimap, mockResults, splitState, type MockOptions } from './mock';
+import { MOCK_TRACKS, MockPlayers, MockRace, mockMinimap, mockResults, splitState, type MockOptions, type MockSeat } from './mock';
 
 declare global {
   interface Window {
@@ -43,6 +54,50 @@ if (q.get('still')) document.body.classList.add('still');
 if (q.get('guides')) document.body.classList.add('guides');
 if (q.get('car')) document.body.classList.add('car');
 
+// ── the controllers: fake ones (the first is an F310), as many as &pads= says ──
+
+interface FakeButton { pressed: boolean; touched: boolean; value: number }
+const fakePad = {
+  id: q.get('warn') ? 'Logitech Dual Action (Vendor: 046d Product: c216)' : 'Logitech Gamepad F310 (STANDARD GAMEPAD Vendor: 046d Product: c21d)',
+  index: 0,
+  connected: true,
+  mapping: q.get('warn') ? '' : 'standard',
+  axes: new Array<number>(q.get('warn') ? 10 : 4).fill(0),
+  buttons: Array.from({ length: q.get('warn') ? 12 : 17 }, (): FakeButton => ({ pressed: false, touched: false, value: 0 })),
+};
+window.__pad = fakePad;
+const OTHER_PADS = ['Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'];
+const fakePads = [
+  fakePad,
+  ...OTHER_PADS.map((id, i) => ({ id, index: i + 1, connected: true, mapping: 'standard', axes: new Array<number>(4).fill(0), buttons: Array.from({ length: 17 }, (): FakeButton => ({ pressed: false, touched: false, value: 0 })) })),
+].slice(0, Math.max(0, Math.min(3, num('pads', usePad ? 1 : 0))));
+// (the players step reads the browser's own list to light a seat whose controller is pressed)
+if (fakePads.length) Object.defineProperty(navigator, 'getGamepads', { value: () => fakePads, configurable: true });
+
+// &layout=: a keyboard that prints another layout than the US one (what Chrome's getLayoutMap answers there)
+const LAYOUTS: Record<string, Record<string, string>> = {
+  azerty: { KeyQ: 'a', KeyW: 'z', KeyA: 'q', Quote: 'ù', BracketLeft: '^', BracketRight: '$', Period: ':', Slash: '!', KeyM: ',' },
+  qwertz: { KeyY: 'z', KeyZ: 'y', Quote: 'ä', BracketLeft: 'ü', BracketRight: '+', Slash: '-' },
+};
+const layoutName = q.get('layout');
+if (layoutName && LAYOUTS[layoutName]) {
+  const us: Record<string, string> = { Quote: "'", BracketLeft: '[', BracketRight: ']', Period: '.', Slash: '/' };
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') us['Key' + c] = c.toLowerCase();
+  const map = new Map(Object.entries({ ...us, ...LAYOUTS[layoutName] }));
+  Object.defineProperty(navigator, 'keyboard', { value: { getLayoutMap: () => new Promise((res) => setTimeout(() => res(map), 120)) }, configurable: true });
+}
+
+// ── two players: the game's side of the players step ────────────────────────
+
+const seatFlag = (k: string): MockSeat => {
+  const v = q.get(k);
+  if (v === 'left' || v === 'right' || v === 'off') return v;
+  const pad = /^pad(\d)$/.exec(v ?? '');
+  return pad ? Number(pad[1]) : null;
+};
+const players = new MockPlayers(fakePads.map((p) => prettyPadName(p.id) ?? 'Controller'), usePad ? 0 : 'keyboard');
+players.seats = [seatFlag('s1'), seatFlag('s2')];
+
 // ── mock deps ────────────────────────────────────────────────────────────────
 
 window.__intents = [];
@@ -58,29 +113,26 @@ const deps: UIDeps = {
     window.__intents!.push(i);
     console.log('[intent]', JSON.stringify(i).slice(0, 300));
     if (i.type === 'settingsChanged') deps.settings = structuredClone(i.settings);
+    // (the game answers a `split` intent before the call returns)
+    if (i.type === 'split') {
+      players.intent(i);
+      ui.setPlayers(players.info());
+    }
   },
   sound: (s) => {
     window.__sounds!.push(s);
   },
 };
+if (q.has('name1')) deps.settings.playerName = q.get('name1')!;
+if (q.has('name2')) deps.settings.player2Name = q.get('name2')!;
 
 const container = document.getElementById('ui')!;
 const ui = createUI(container, deps);
 window.__ui = ui;
 
-// ── input: the real InputSystem (optionally with a fake F310) ───────────────
+// ── input: the real InputSystem (with the fake controllers, if any) ─────────
 
-interface FakeButton { pressed: boolean; touched: boolean; value: number }
-const fakePad = {
-  id: q.get('warn') ? 'Logitech Dual Action (Vendor: 046d Product: c216)' : 'Logitech Gamepad F310 (STANDARD GAMEPAD Vendor: 046d Product: c21d)',
-  index: 0,
-  connected: true,
-  mapping: q.get('warn') ? '' : 'standard',
-  axes: new Array<number>(q.get('warn') ? 10 : 4).fill(0),
-  buttons: Array.from({ length: q.get('warn') ? 12 : 17 }, (): FakeButton => ({ pressed: false, touched: false, value: 0 })),
-};
-window.__pad = fakePad;
-const input = createInputSystem(deps.settings.controls, usePad ? { getGamepads: () => [fakePad as unknown as PadLike] } : {});
+const input = createInputSystem(deps.settings.controls, fakePads.length ? { getGamepads: () => fakePads as unknown as PadLike[] } : {});
 if (usePad) {
   // wake the pad (Chrome only exposes a pad after a press) without feeding that frame to the UI
   fakePad.buttons[0] = { pressed: true, touched: true, value: 1 };
@@ -114,6 +166,8 @@ function feedToken(tok: string): void {
     case 'tabL': n.tabLeft = true; break;
     case 'tabR': n.tabRight = true; break;
     case 'pause': f.pause = true; n.confirm = true; f.anyPressed = true; break;
+    case 'start': f.pause = true; f.anyPressed = true; break;
+    case 'y': f.cameraNext = true; f.anyPressed = true; break;
     case 'any': f.anyPressed = true; break;
     default: return;
   }
@@ -207,6 +261,11 @@ function openScreen(): void {
       (ui as unknown as { ctx: { startRace(c: RaceConfig): void } }).ctx.startRace(cfg);
       ui.setLoading(num('p', 0.62), q.get('label') ?? 'Building scenery');
       break;
+    case 'setup':
+      // &players=2: the setup as the Split screen entry of the main menu opens it
+      if (q.get('players') === '2') (ui as unknown as { ctx: { openSetup(m: SetupMode, o?: SetupOpts): void } }).ctx.openSetup(mode === 'freeRoam' ? 'freeRoam' : 'race', { players: 2 });
+      else ui.show('setup');
+      break;
     default:
       ui.show(screen as never);
   }
@@ -247,8 +306,20 @@ function nextKey(): void {
 }
 if (keys.length) setTimeout(nextKey, delay);
 
+// once the keys are fed: a controller takes a seat, a controller's button is held, keys of the keyboard are held
+const held = (q.get('hold') ?? '').split(',').filter(Boolean);
+const after = (): void => {
+  if (q.has('pada') && players.pressA(num('pada', 0))) ui.setPlayers(players.info());
+  const pad = q.has('padhold') ? fakePads[num('padhold', 0)] : undefined;
+  // (the right trigger: a button the menus do not read)
+  if (pad) pad.buttons[7] = { pressed: true, touched: true, value: 1 };
+  for (const code of held) window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+};
+const extras = held.length || q.has('pada') || q.has('padhold') ? 300 : 0;
+if (extras) setTimeout(after, (keys.length ? delay + keys.length * gap : 0) + extras);
+
 void (document.fonts?.ready ?? Promise.resolve()).then(() => {
-  const total = (keys.length ? delay + keys.length * gap : 0) + 900;
+  const total = (keys.length ? delay + keys.length * gap : 0) + extras + 900;
   setTimeout(() => {
     window.__READY__ = true;
   }, total);

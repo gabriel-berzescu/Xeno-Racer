@@ -36,6 +36,7 @@ import type {
   Livery,
   MinimapTrack,
   PlayersInfo,
+  SeatDevice,
   RaceConfig,
   RaceResults,
   Seat,
@@ -53,7 +54,7 @@ import { ASSIST_PRESET_IDS, applyAssistPreset, assistsOfSeat, carAssists, lineLe
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../core/settings';
 import type { AudioSystem, CameraRig, CarSound, CarVisual, EffectsSystem, RenderSystem, TrackScene, UISystem } from '../core/systems';
 import { opponentLimit, playerSlots, SEAT_COLOR, splitFov, viewAspect } from '../core/split';
-import { createInputSystem, type PlayerSource, type XenoInputSystem } from '../input';
+import { createInputSystem, KEYBOARD_LEFT, keyboardLabel, sameSource, seatForNewPad, startingPicks, stepSeatPick, type SeatPick, type XenoInputSystem } from '../input';
 import { PhysicsWorld, SteeringFilter, type Vehicle } from '../physics';
 import { createCameraRig, createDrivingLine, createEffects, createRenderSystem, lightningStrength, LINE_LAYERS, type DrivingLine, type MirrorFrame, type ViewSpec, type XenoRenderSystem } from '../render';
 import { TRACKS, buildTrackScene, loadTrackRuntime } from '../track';
@@ -548,7 +549,7 @@ export class Game {
     const vehicle = world.addVehicle(def);
     // a human drives with the aids of their seat (player 1's, or player 2's in a split screen); the opponents have fixed ones
     vehicle.assists = entrant.isPlayer
-      ? carAssists(assistsOfSeat(this.settings, entrant.seat ?? 0))
+      ? carAssists(assistsOfSeat(this.settings, entrant.seat ?? this.soloSeat()))
       : { abs: true, tcs: 'low', esc: false, autoShift: true, steeringAssist: 0, autoClutch: true };
     const g = world.track.grid[Math.min(slot, world.track.grid.length - 1)];
     if (slot < world.track.grid.length) vehicle.placeOnGround(g.position, g.quaternion, 0);
@@ -721,9 +722,15 @@ export class Game {
     const splitRace = !!config.player2 && config.mode !== 'timeTrial' && !config.championship;
     this.endSplit();
     if (!splitRace) this.input.unbindPlayers();
+    else if (this.seatPicks[0] !== null && this.seatPicks[1] !== null) this.applySeats();
+    else {
+      // a split race started from the address: nobody has picked, so the seats get what the players step would start them with,
+      // and a controller that turns up takes a seat with A, as it does there
+      this.seatTouched = [false, false];
+      this.startSeats();
+      this.input.beginJoin();
+    }
     this.input.menuOwner = null;
-    // (a split race started from the address with nobody joined: A on a second pad, or Enter, gives player 2 a device)
-    if (splitRace && !this.input.split) this.input.beginJoin();
     this.ui.setRaceConfig(config);
     this.ui.show('loading');
     this.ui.setLoading(0.05, getTrackName(config.trackId));
@@ -760,7 +767,8 @@ export class Game {
       : [champ
           ? Math.max(0, champ.grid.findIndex((g) => g.isPlayer))
           : config.mode !== 'race' ? 0 : config.startPosition === 'pole' ? 0 : config.startPosition === 'back' ? total - 1 : Math.floor(total / 2), -1];
-    const playerLivery: Livery = { ...def.defaultLivery, ...config.livery, driver: this.settings.playerName || 'You' };
+    // (a race that is player 2's alone is driven under player 2's name)
+    const playerLivery: Livery = { ...def.defaultLivery, ...config.livery, driver: (!splitRace && config.soloSeat === 1 ? this.settings.player2Name || 'Player 2' : this.settings.playerName) || 'You' };
     const playerLivery2: Livery = { ...def2.defaultLivery, ...config.player2?.livery, driver: config.player2?.livery?.driver || this.settings.player2Name || 'Player 2' };
     this.hudChampionship = champ ? { name: champ.name, round: champ.round, rounds: champ.rounds } : null;
     let slot = 0;
@@ -824,7 +832,7 @@ export class Game {
     const driver = (seat: Seat, car: RaceCar, rig: CameraRig): Driver => {
       // the driving guide of this human's car (the AI's racing line and speeds for it), the braking assist that follows it, the line drawn from it
       const aids = new DriverAids(track, car.def, { wetness: wet, weatherMayChange: !!this.wx?.plan });
-      aids.setAssists(assistsOfSeat(this.settings, seat));
+      aids.setAssists(assistsOfSeat(this.settings, car2 ? seat : this.soloSeat()));
       car.mech.add(aids, car.visual.damage?.state.mech);
       const line = createDrivingLine(track, aids.guide, seat);
       line.setMode(aids.line);
@@ -1093,7 +1101,8 @@ export class Game {
         this.startReplay();
         break;
       case 'split':
-        this.onSplitIntent(i.action);
+        if (i.action === 'device') this.onSeatDevice(i.seat, i.step);
+        else this.onSplitIntent(i.action);
         break;
       case 'nextTrack':
         skipTrack(this.audio);
@@ -1202,7 +1211,7 @@ export class Game {
     }
     // each human's aids, live (from the pause menu too): the car's own, the braking assist and the line
     for (const d of this.drivers) {
-      const set = assistsOfSeat(s, d.seat);
+      const set = assistsOfSeat(s, this.drivers.length > 1 ? d.seat : this.soloSeat());
       d.car.vehicle.assists = carAssists(set);
       d.aids.setAssists(set);
       d.line.setMode(set.line);
@@ -1246,37 +1255,97 @@ export class Game {
   /** The seat whose controller is unplugged while the race waits behind the pause menu. */
   private pausedMissing: Seat | null = null;
   private lastPadCount = -1;
+  /**
+   * What each seat drives with, as picked in the players step of a two-player setup: a half of the keyboard, a controller, or
+   * nothing (the seat is off; or, outside such a setup, nobody has picked at all). Both picked, the input is bound seat by seat
+   * and the race is a split screen; one, the race is that player's alone and every device drives them, as in any one-player race.
+   */
+  private seatPicks: [SeatPick, SeatPick] = [null, null];
+  /** The seat was changed by hand (left empty, too): it is not given a device to start with again. */
+  private seatTouched: [boolean, boolean] = [false, false];
 
-  /** The join step of the split-screen setup (UIIntent 'split'). */
+  /** Whose set of aids the human of a one-player race drives with: player 1's, unless the race is player 2's alone. */
+  private soloSeat(): Seat {
+    const c = this.config;
+    return c && !c.player2 && c.soloSeat === 1 ? 1 : 0;
+  }
+
+  /** The players step of a two-player setup (UIIntent 'split'). */
   private onSplitIntent(action: 'join' | 'cancel' | 'swap' | 'unbind'): void {
     const input = this.input;
     if (action === 'join') {
-      // (a binding left from the last split race stands if both its devices are still there; else the second player joins again)
-      if (input.split && input.missingSeat() !== null) input.unbindPlayers();
-      if (!input.split) input.beginJoin();
+      this.startSeats();
+      input.beginJoin();
     } else if (action === 'cancel') input.endJoin();
-    else if (action === 'swap') input.swapPlayers();
-    else {
+    else if (action === 'swap') {
+      this.seatPicks = [this.seatPicks[1], this.seatPicks[0]];
+      this.seatTouched = [this.seatTouched[1], this.seatTouched[0]];
+      this.applySeats();
+    } else {
       input.endJoin();
-      input.unbindPlayers();
+      this.seatPicks = [null, null];
+      this.seatTouched = [false, false];
+      this.applySeats();
     }
     this.pushPlayers();
   }
 
+  /** A seat takes the next or the previous device of the list (keyboard left, keyboard right, the controllers, off). */
+  private onSeatDevice(seat: Seat, step: -1 | 1): void {
+    this.seatPicks = stepSeatPick(this.seatPicks, this.input.connectedPads(), seat, step);
+    this.seatTouched[seat] = true;
+    this.applySeats();
+    this.pushPlayers();
+  }
+
   /**
-   * Every frame: a second player who asks to join gets the seat, and a change in the controllers connected reaches the join card.
-   * True when someone joined this frame: the press that did it (the keyboard's Enter is a menu press too) is theirs alone, the
-   * menus must not take it as a confirmation of whatever comes next.
+   * The players step opens: a seat whose controller has gone is empty again, and a seat that has nothing (and was not left so by
+   * hand) gets a device to start with: player 1 what the menus were last driven with, player 2 a controller nobody holds, or a
+   * half of the keyboard.
+   */
+  private startSeats(): void {
+    const input = this.input;
+    const pads = input.connectedPads();
+    for (const seat of [0, 1] as const) {
+      const p = this.seatPicks[seat];
+      if (p !== null && p.kind === 'pad' && !pads.includes(p.index)) {
+        this.seatPicks[seat] = null;
+        this.seatTouched[seat] = false;
+      }
+    }
+    const primary = input.device === 'keyboard' ? KEYBOARD_LEFT : input.primarySource();
+    this.seatPicks = startingPicks(this.seatPicks, this.seatTouched, primary, pads);
+    this.applySeats();
+  }
+
+  /** The input follows the picks: two seats with a device each are bound to them; fewer, and every device drives the one player. */
+  private applySeats(): void {
+    const input = this.input;
+    const [a, b] = this.seatPicks;
+    if (a !== null && b !== null) {
+      const [ia, ib] = input.sources;
+      if (!input.split || !sameSource(ia, a) || !sameSource(ib, b)) input.bindPlayers(a, b);
+    } else if (input.split) input.unbindPlayers();
+  }
+
+  /**
+   * Every frame: a controller nobody holds that presses A takes a seat (while the players step is on show), and a change in the
+   * controllers connected reaches the screens. True when a controller took a seat this frame: the press that did it is theirs
+   * alone, the menus must not take it as a confirmation of whatever comes next.
    */
   private pollJoin(): boolean {
     const input = this.input;
     let joined = false;
     if (input.joining) {
-      const joiner = input.takeJoiner();
-      if (joiner) {
-        input.bindPlayers(input.primarySource(), joiner);
-        this.pushPlayers();
-        joined = true;
+      const pad = input.takeJoiner();
+      if (pad !== null && !sameSource(pad, this.seatPicks[0]) && !sameSource(pad, this.seatPicks[1])) {
+        const seat = seatForNewPad(this.seatPicks, this.seatTouched);
+        if (seat !== null) {
+          this.seatPicks[seat] = pad;
+          this.applySeats();
+          this.pushPlayers();
+          joined = true;
+        }
       }
     }
     if (input.padCount !== this.lastPadCount) {
@@ -1289,11 +1358,27 @@ export class Game {
   /** Tell the UI who plays on what. */
   private pushPlayers(): void {
     const input = this.input;
-    const [a, b] = input.sources;
+    const pads = input.connectedPads();
+    // (outside a two-player setup nobody has picked anything: player 1 is whoever drives the menus)
+    const picked = this.seatPicks[0] !== null || this.seatPicks[1] !== null || this.seatTouched[0] || this.seatTouched[1];
+    const picks: readonly [SeatPick, SeatPick] = picked ? this.seatPicks : [input.primarySource(), null];
+    const device = (seat: Seat): SeatDevice => {
+      const p = picks[seat];
+      if (p === null) return { kind: 'off' };
+      const other = picks[seat === 0 ? 1 : 0];
+      if (p.kind === 'keyboard') return { kind: 'keyboard', half: p.half, whole: other === null || other.kind !== 'keyboard' };
+      return { kind: 'pad', name: input.deviceName(p) ?? 'Controller', present: pads.includes(p.index), index: p.index };
+    };
+    const name = (seat: Seat): string | null => {
+      const p = picks[seat];
+      if (p === null) return null;
+      return p.kind === 'keyboard' ? keyboardLabel(p, picks[seat === 0 ? 1 : 0]) : input.deviceName(p) ?? 'Controller';
+    };
     const info: PlayersInfo = {
-      devices: [input.deviceName(a ?? input.primarySource()), input.deviceName(b)],
+      devices: [name(0), name(1)],
+      seats: [device(0), device(1)],
       pads: input.padCount,
-      joined: input.split,
+      joined: picks[0] !== null && picks[1] !== null,
       owner: input.menuOwner,
       missing: this.pausedMissing,
     };

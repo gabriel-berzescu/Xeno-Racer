@@ -12,6 +12,7 @@ import type {
   Difficulty,
   Forecast,
   GraphicsSettings,
+  KeyboardHalf,
   Livery,
   PlayerAssists,
   PlayersInfo,
@@ -19,6 +20,7 @@ import type {
   RaceConfig,
   RaceMode,
   Seat,
+  SeatDevice,
   Settings,
   SplitDuel,
   SplitLayout,
@@ -162,11 +164,11 @@ export type SetupStep = 'track' | 'car' | 'race';
 /** Where, then how, then who drives what: the car comes last, and its step starts the race. */
 export const SETUP_STEPS: readonly SetupStep[] = ['track', 'race', 'car'];
 /**
- * A split-screen setup has a fourth step, the second player's car (behind the join), last: two players chosen on the race step add the
- * step ahead of them, not behind.
+ * A two-player setup has two steps more: the players (who drives with what: a side of the keyboard, a controller, or not at all)
+ * and the second player's car, last. Two players chosen on the race step add the steps ahead of them, not behind.
  */
-export type WizardStep = SetupStep | 'car2';
-export const SPLIT_SETUP_STEPS: readonly WizardStep[] = ['track', 'race', 'car', 'car2'];
+export type WizardStep = SetupStep | 'players' | 'car2';
+export const SPLIT_SETUP_STEPS: readonly WizardStep[] = ['track', 'race', 'players', 'car', 'car2'];
 
 /** The setup wizard serves the three race modes and the championship. */
 export type SetupMode = RaceMode | 'championship';
@@ -236,7 +238,7 @@ export const modeLabel = (mode: SetupMode): string => (mode === 'championship' ?
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** The line under the Split screen entry of the main menu. */
-export const SPLIT_BLURB = 'Two players, one screen: race a friend on two controllers.';
+export const SPLIT_BLURB = 'Two players, one screen: race a friend on controllers, or share the keyboard, one side each.';
 
 /** A second human can drive in a race and in free roam; a time trial and a championship are for one. */
 export const splitAllowed = (mode: SetupMode): boolean => mode === 'race' || mode === 'freeRoam';
@@ -244,8 +246,27 @@ export const splitAllowed = (mode: SetupMode): boolean => mode === 'race' || mod
 /** The humans this setup will really run with: two only where it is allowed. */
 export const playersNow = (s: Pick<SetupState, 'mode' | 'players'>): 1 | 2 => (splitAllowed(s.mode) && s.players === 2 ? 2 : 1);
 
-/** The steps of the wizard for this setup: two players add the second player's car after the first's. */
-export const setupSteps = (s: Pick<SetupState, 'mode' | 'players'>): readonly WizardStep[] => (playersNow(s) === 2 ? SPLIT_SETUP_STEPS : SETUP_STEPS);
+/** Which seats race: [player 1, player 2]. A seat with no device (off in the players step) does not. */
+export type SeatsOn = readonly [boolean, boolean];
+export const BOTH_SEATS: SeatsOn = [true, true];
+
+/** The seats that have a device, from what the game knows (`PlayersInfo.seats`). */
+export const seatsOn = (info: Pick<PlayersInfo, 'seats'>): [boolean, boolean] => [info.seats[0].kind !== 'off', info.seats[1].kind !== 'off'];
+
+/** The steps of a two-player setup for each pair of seats (index: 1 for player 1 on, plus 2 for player 2 on). */
+const SPLIT_STEPS_BY_SEATS: readonly (readonly WizardStep[])[] = [
+  ['track', 'race', 'players'],
+  ['track', 'race', 'players', 'car'],
+  ['track', 'race', 'players', 'car2'],
+  SPLIT_SETUP_STEPS,
+];
+
+/**
+ * The steps of the wizard for this setup. Two players add the players step and a car step for each seat that races (`on`: both,
+ * until the players step says otherwise): a seat that is off has none, and with both off the players step is the last.
+ */
+export const setupSteps = (s: Pick<SetupState, 'mode' | 'players'>, on: SeatsOn = BOTH_SEATS): readonly WizardStep[] =>
+  playersNow(s) === 2 ? SPLIT_STEPS_BY_SEATS[(on[0] ? 1 : 0) + (on[1] ? 2 : 0)] : SETUP_STEPS;
 
 /** The most opponents the setup can have beside its humans (11 beside one, 10 beside two). */
 export const opponentsMax = (s: Pick<SetupState, 'mode' | 'players'>): number => opponentLimit(playersNow(s));
@@ -257,10 +278,11 @@ export const NAME_MAX = 16;
 export const seatName = (settings: Pick<Settings, 'playerName' | 'player2Name'>, seat: Seat): string =>
   (seat === 0 ? settings.playerName.trim() || 'You' : settings.player2Name.trim() || 'Player 2');
 
-/** The tab text of a step of a race or free roam: "Car" for one player, "P1 car" and "P2 car" for two. */
+/** The tab text of a step of a race or free roam: "Car" for one player, "Players", "P1 car" and "P2 car" for two. */
 export function setupStepLabel(step: WizardStep, players: 1 | 2): string {
   switch (step) {
     case 'track': return 'Track';
+    case 'players': return 'Players';
     case 'car': return players === 2 ? 'P1 car' : 'Car';
     case 'car2': return 'P2 car';
     default: return 'Race';
@@ -280,56 +302,118 @@ export function contrastLivery(first: number): number {
   return first === pink ? teal : pink;
 }
 
-// ── the join step ──
+// ── the players step ──
 
-export interface JoinSlot {
+/** What the device selector of a seat says: the entry of the list the seat is on. */
+export function seatDeviceLabel(d: SeatDevice): string {
+  if (d.kind === 'off') return 'Off';
+  if (d.kind === 'pad') return d.name;
+  return d.half === 'left' ? 'Keyboard, left side' : 'Keyboard, right side';
+}
+
+/** The seat a half of the keyboard drives: the player who chose it, or the one who is alone on the keyboard (both halves are theirs); null: nobody's. */
+export function keyboardHolder(info: Pick<PlayersInfo, 'seats'>, half: KeyboardHalf): Seat | null {
+  const at = info.seats.findIndex((d) => d.kind === 'keyboard' && (d.whole || d.half === half));
+  return at < 0 ? null : (at as Seat);
+}
+
+/** A player's column of the players step. */
+export interface SeatView {
   seat: Seat;
   /** "Player 1" / "Player 2". */
   title: string;
   /** The driver's name. */
   name: string;
-  /** What they play on ("Logitech Gamepad F310", "Keyboard"); null while nobody is there. */
-  device: string | null;
   color: string;
+  kind: SeatDevice['kind'];
+  /** The device selector: "Keyboard, left side", "Logitech Gamepad F310", "Off". */
+  device: string;
+  /** The halves of the keyboard that drive this seat: its own, or both while the other player is not on the keyboard; none on a controller or off. */
+  halves: readonly KeyboardHalf[];
+  /** A controller's place in the browser's list, when the game tells: the column lights while a button of it is held. */
+  padIndex: number | null;
+  /** The seat's controller is unplugged. */
+  missing: boolean;
+  /** The line under the picture. */
+  note: string;
 }
 
-/** What the join card of the setup says, from what the game knows about the devices (`PlayersInfo`). */
-export interface JoinView {
-  slots: readonly [JoinSlot, JoinSlot];
-  /** The second player is in (their device is bound). */
-  joined: boolean;
-  /** The big line: "Player 2, press A to join" while waiting, "Sam is in" after. */
-  heading: string;
-  /** Under it: where to press ("on a second controller"), or what they play on once in. */
-  sub: string;
-  /** The way in that needs no second controller ("Or press Enter to play on the keyboard"), while it is one; else null. */
-  keyboard: string | null;
-  /** "1 controller connected". */
-  pads: string;
-  /** Both players are known, so the swap button has something to swap. */
+/** What the players step of a two-player setup shows, from what the game knows about the devices (`PlayersInfo`). */
+export interface PlayersView {
+  seats: readonly [SeatView, SeatView];
+  /** How many of the two race. */
+  racing: 0 | 1 | 2;
+  /** The player who races alone (the other is off), else null. */
+  solo: Seat | null;
+  /** There is somebody to race, on a device that is there. */
+  canContinue: boolean;
+  /** Both race, so the swap has something to swap. */
   canSwap: boolean;
+  /** Who races, in a sentence; with nobody, that somebody has to. */
+  status: string;
+  /** "2 controllers connected". */
+  pads: string;
+  /** How a controller takes a seat (the screen draws the " A " of it as the button). */
+  padHint: string;
+  /** Both players are on the keyboard: what to check before racing; else null. */
+  keyboardNote: string | null;
 }
 
-const isKeyboard = (device: string | null): boolean => device !== null && device.toLowerCase().includes('keyboard');
+/** What two players who share a keyboard are told. */
+export const KEYBOARD_SHARE_NOTE = 'Some keyboards cannot read every combination of keys held together. Check the keys together: if one stays dark, one of you should use a controller.';
 
-export function joinView(info: PlayersInfo, names: readonly [string, string]): JoinView {
-  const [d1, d2] = info.devices;
-  const joined = info.joined && d2 !== null;
-  const slot = (seat: Seat, device: string | null): JoinSlot => ({ seat, title: 'Player ' + (seat + 1), name: names[seat], device, color: SEAT_COLOR[seat] });
-  const firstOnKeyboard = isKeyboard(d1);
-  let sub: string;
-  if (joined) sub = 'on ' + d2;
-  else if (firstOnKeyboard) sub = info.pads > 0 ? 'on a controller' : 'on a controller, once it is plugged in';
-  else sub = info.pads > 1 ? 'on the controller for player 2' : 'on a second controller';
+/** `roam`: free roam, where nobody races anybody. */
+export function playersView(info: PlayersInfo, names: readonly [string, string], roam = false): PlayersView {
+  const verb = roam ? 'drive' : 'race';
+  const out = roam ? 'Not driving' : 'Not racing';
+  const seat = (s: Seat): SeatView => {
+    const d = info.seats[s];
+    const other = (s === 0 ? 1 : 0) as Seat;
+    let note: string;
+    if (d.kind === 'off') note = out;
+    else if (d.kind === 'pad') note = !d.present ? 'Unplugged. Plug it in again, or choose something else.' : d.index !== undefined ? 'Press any button on it to see that it is yours.' : 'Connected';
+    else if (d.whole) note = 'The whole keyboard: both sides drive while nobody shares it.';
+    else note = `The ${d.half} side of the keyboard. The ${d.half === 'left' ? 'right' : 'left'} side is ${possessive(names[other])}.`;
+    return {
+      seat: s,
+      title: 'Player ' + (s + 1),
+      name: names[s],
+      color: SEAT_COLOR[s],
+      kind: d.kind,
+      device: seatDeviceLabel(d),
+      halves: d.kind !== 'keyboard' ? [] : d.whole ? ['left', 'right'] : [d.half],
+      padIndex: d.kind === 'pad' && d.present && d.index !== undefined ? d.index : null,
+      missing: d.kind === 'pad' && !d.present,
+      note,
+    };
+  };
+  const seats = [seat(0), seat(1)] as const;
+  const [on0, on1] = seatsOn(info);
+  const racing = ((on0 ? 1 : 0) + (on1 ? 1 : 0)) as 0 | 1 | 2;
+  const solo: Seat | null = racing === 1 ? (on0 ? 0 : 1) : null;
+  const gone = seats.find((v) => v.missing);
+  let status: string;
+  if (racing === 0) status = 'At least one player needs a device: choose one to go on.';
+  else if (gone) status = `${possessive(gone.name)} controller is unplugged: plug it in, or choose something else.`;
+  else if (solo !== null) status = `${names[solo]} ${verb}s alone, on the whole screen. ${names[solo === 0 ? 1 : 0]} is ${out.toLowerCase()}.`;
+  else status = `${names[0]} and ${names[1]} ${verb} on a split screen.`;
   const n = info.pads;
+  const held = info.seats.filter((d) => d.kind === 'pad' && d.present).length;
+  const free = Math.max(0, n - held);
+  let padHint: string;
+  if (n === 0) padHint = 'Plug one in and press A on it to take a seat.';
+  else if (free === 0) padHint = n === 1 ? 'It is in use.' : 'All are in use.';
+  else padHint = n === 1 ? 'Press A on it to take a seat.' : 'Press A on one nobody holds to take a seat.';
   return {
-    slots: [slot(0, d1), slot(1, joined ? d2 : null)],
-    joined,
-    heading: joined ? names[1] + ' is in' : 'Player 2, press A to join',
-    sub,
-    keyboard: !joined && !firstOnKeyboard ? 'Or press Enter to play on the keyboard' : null,
+    seats,
+    racing,
+    solo,
+    canContinue: racing > 0 && !gone,
+    canSwap: racing === 2,
+    status,
     pads: n === 0 ? 'No controller connected' : n + (n === 1 ? ' controller' : ' controllers') + ' connected',
-    canSwap: joined && d1 !== null,
+    padHint,
+    keyboardNote: info.seats[0].kind === 'keyboard' && info.seats[1].kind === 'keyboard' ? KEYBOARD_SHARE_NOTE : null,
   };
 }
 
@@ -468,28 +552,48 @@ export const newForecastSeed = newSeed;
 /**
  * The race the setup describes. With two players (a race or free roam, `players` 2) the config carries the second player's car and
  * name (`player2Name`, "Player 2" when blank) and the opponents are limited to what the grid has room for beside both (10).
+ *
+ * `seats` is who of the two really races (the players step: a seat with no device is off). Both: as above. Player 1 alone: the
+ * one-player race of player 1. Player 2 alone: a one-player race in player 2's car, livery and name, marked `soloSeat: 1` so that
+ * the game gives them their own aids. Nobody: null, there is no race to start. It means nothing in a one-player setup.
  */
-export function buildRaceConfig(s: SetupState, tracks: readonly TrackInfo[], cars: readonly CarDefinition[], playerName: string, forecastSeed: number = newForecastSeed(), player2Name = ''): RaceConfig {
+export function buildRaceConfig(s: SetupState, tracks: readonly TrackInfo[], cars: readonly CarDefinition[], playerName: string, forecastSeed?: number, player2Name?: string): RaceConfig;
+export function buildRaceConfig(s: SetupState, tracks: readonly TrackInfo[], cars: readonly CarDefinition[], playerName: string, forecastSeed: number | undefined, player2Name: string, seats: SeatsOn): RaceConfig | null;
+export function buildRaceConfig(
+  s: SetupState,
+  tracks: readonly TrackInfo[],
+  cars: readonly CarDefinition[],
+  playerName: string,
+  forecastSeed: number = newForecastSeed(),
+  player2Name = '',
+  seats: SeatsOn = BOTH_SEATS,
+): RaceConfig | null {
   const track = tracks[clamp(s.trackIndex, 0, tracks.length - 1)];
   const car = cars[clamp(s.carIndex, 0, cars.length - 1)];
   const mode: RaceMode = s.mode === 'championship' ? 'race' : s.mode;
   const info = MODE_INFO[mode];
   const preset = LIVERY_PRESETS[clamp(s.liveryIndex, 0, LIVERY_PRESETS.length - 1)];
   const forecast = forecastNow(s);
-  const two = playersNow(s) === 2;
+  const split = playersNow(s) === 2;
+  if (split && !seats[0] && !seats[1]) return null;
+  const two = split && seats[0] && seats[1];
+  /** Player 2 races alone: the one car of the race is theirs. */
+  const lone2 = split && !seats[0];
   const car2 = cars[clamp(s.car2Index, 0, cars.length - 1)];
-  const preset2 = LIVERY_PRESETS[clamp(s.liveryIndex2, 0, LIVERY_PRESETS.length - 1)];
+  const livery2 = liveryFor(LIVERY_PRESETS[clamp(s.liveryIndex2, 0, LIVERY_PRESETS.length - 1)], player2Name.trim() || 'Player 2');
   return {
     mode,
     trackId: track.id,
-    carId: car.id,
-    livery: liveryFor(preset, playerName),
+    carId: lone2 ? car2.id : car.id,
+    livery: lone2 ? livery2 : liveryFor(preset, playerName),
     laps: info.usesLaps ? clamp(Math.round(s.laps), LAPS_MIN, LAPS_MAX) : 0,
+    // (what the setup's stepper allowed: ten beside two players, and no more when one of the two then sits out)
     opponents: info.usesOpponents ? clamp(Math.round(s.opponents), 0, opponentsMax(s)) : 0,
     difficulty: info.usesDifficulty ? s.difficulty : 'amateur',
     environment: { timeOfDay: s.timeOfDay, weather: s.weather },
     startPosition: info.usesStart ? s.startPosition : 'pole',
-    ...(two ? { player2: { carId: car2.id, livery: liveryFor(preset2, player2Name.trim() || 'Player 2') } } : {}),
+    ...(two ? { player2: { carId: car2.id, livery: livery2 } } : {}),
+    ...(lone2 ? { soloSeat: 1 as const } : {}),
     ...(forecast !== 'stable' ? { forecast, forecastSeed } : {}),
     ...(info.usesOpponents ? { opponentSeed: newSeed() } : {}),
   };
@@ -582,12 +686,13 @@ export interface TabDef {
 }
 
 /**
- * Does a second human matter to the settings right now? They do while a split-screen race is on or a second player has joined, and
- * while two controllers are plugged in (somebody is waiting for a turn): then the Assists have a tab for player 2, who may drive
- * with other aids than player 1 (a manual gearbox and no help for one, everything on for a child).
+ * Does a second human matter to the settings right now? They do while a split-screen race is on or a second player has a device
+ * (beside player 1, or alone: a lone player 2 drives with their own aids), and while two controllers are plugged in (somebody is
+ * waiting for a turn): then the Assists have a tab for player 2, who may drive with other aids than player 1 (a manual gearbox
+ * and no help for one, everything on for a child).
  */
 export function secondPlayerMatters(players: PlayersInfo, split: SplitLayout | null): boolean {
-  return players.joined || players.pads >= 2 || split !== null;
+  return players.joined || players.seats[1].kind !== 'off' || players.pads >= 2 || split !== null;
 }
 
 const opts = (pairs: [string, string][]): { value: string; label: string }[] => pairs.map(([value, label]) => ({ value, label }));
@@ -626,7 +731,7 @@ function assistRows(seat: Seat): RowDef[] {
       get: (s) => A(s).tcs, set: (s, v) => { A(s).tcs = v as PlayerAssists['tcs']; },
     },
     { kind: 'toggle', id: 'esc', label: 'Stability control', desc: 'Brakes individual wheels to stop a spin before it starts.', get: (s) => A(s).esc, set: (s, v) => { A(s).esc = v; } },
-    { kind: 'toggle', id: 'autoShift', label: 'Automatic gearbox', desc: 'Shifts for you. Turn it off to use RB / LB as paddles (X shifts down too).', get: (s) => A(s).autoShift, set: (s, v) => { A(s).autoShift = v; } },
+    { kind: 'toggle', id: 'autoShift', label: 'Automatic gearbox', desc: 'Shifts for you. Turn it off to shift yourself: RB and LB on a controller (X shifts down too), the two keys either side of the throttle on the keyboard.', get: (s) => A(s).autoShift, set: (s, v) => { A(s).autoShift = v; } },
     {
       kind: 'slider', id: 'steeringAssist', label: 'Steering assist', min: 0, max: 1, step: 0.05,
       desc: 'Catches slides with automatic counter-steer and limits lock to what the tires can use.',
@@ -815,7 +920,7 @@ export const SETTINGS_TABS: TabDef[] = [
       },
       {
         kind: 'toggle', id: 'nitro', label: 'Nitro',
-        desc: 'Two shots of nitro a lap for every car on track, the AI drivers too: B or E fires one, for four seconds of extra power. Off: no car has nitro, and B and E do nothing.',
+        desc: 'Two shots of nitro a lap for every car on track, the AI drivers too: B on a controller or the nitro key of your side of the keyboard fires one, for four seconds of extra power. Off: no car has nitro, and they do nothing.',
         get: (s) => s.nitro, set: (s, v) => { s.nitro = v; },
       },
       {
@@ -829,7 +934,7 @@ export const SETTINGS_TABS: TabDef[] = [
         get: (s) => s.camera.shake, set: (s, v) => { s.camera.shake = v; }, fmt: pct,
       },
       {
-        kind: 'select', id: 'defaultMode', label: 'Default camera', desc: 'The view you start every race in. Press Y or C to cycle in the race.',
+        kind: 'select', id: 'defaultMode', label: 'Default camera', desc: 'The view you start every race in. Y on a controller, or the camera key of your side of the keyboard, cycles in the race.',
         options: CAMERA_MODES.map((m) => ({ value: m, label: CAMERA_LABEL[m] })),
         get: (s) => s.camera.defaultMode, set: (s, v) => { s.camera.defaultMode = v as CameraMode; }, wrap: true,
       },
