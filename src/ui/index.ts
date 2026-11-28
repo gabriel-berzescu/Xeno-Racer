@@ -25,6 +25,7 @@ import './styles/hud.css';
 import type { ChampionshipSetup, ChampionshipView, HudState, InputFrame, MinimapTrack, NowPlaying, PlayersInfo, RaceConfig, RaceResults, Seat, Settings, SplitLayout, UIIntent, UiSound } from '../core/contracts';
 import type { ReplayInfo, ScreenId, UIDeps, UISystem } from '../core/systems';
 import { nonStandardPadWarning, prettyPadName } from '../input/processing';
+import { loadKeyCaps } from './keycaps';
 import type { Device, UiCtx } from './ctx';
 import { createHud, type HudView } from './hud';
 import { dividerBackground, paneLayout } from './hud/panes';
@@ -183,6 +184,8 @@ class UiImpl implements XenoUI {
     } catch {
       /* fonts API unavailable */
     }
+    // what this keyboard prints on its keys, where the browser tells: the prompts and the key pictures redraw when it answers
+    loadKeyCaps();
     this.prewarmTimer = window.setTimeout(() => this.prewarm(), 600);
   }
 
