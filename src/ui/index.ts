@@ -127,7 +127,7 @@ class UiImpl implements XenoUI {
       results: null,
       championship: deps.championship ?? null,
       championshipDef: deps.championshipDef ?? null,
-      players: { devices: [null, null], pads: 0, joined: false, owner: null, missing: null },
+      players: { devices: [null, null], seats: [{ kind: 'off' }, { kind: 'off' }], pads: 0, joined: false, owner: null, missing: null },
       nowPlaying: null,
       split: null,
       pxScale: 1,

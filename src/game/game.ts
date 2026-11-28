@@ -36,6 +36,7 @@ import type {
   Livery,
   MinimapTrack,
   PlayersInfo,
+  SeatDevice,
   RaceConfig,
   RaceResults,
   Seat,
@@ -1093,7 +1094,8 @@ export class Game {
         this.startReplay();
         break;
       case 'split':
-        this.onSplitIntent(i.action);
+        if (i.action === 'device') this.onSeatDevice(i.seat, i.step);
+        else this.onSplitIntent(i.action);
         break;
       case 'nextTrack':
         skipTrack(this.audio);
@@ -1286,12 +1288,20 @@ export class Game {
     return joined;
   }
 
+  /** A seat takes the next or the previous device of the list (the players step of the setup). */
+  private onSeatDevice(_seat: Seat, _step: -1 | 1): void {
+    this.pushPlayers();
+  }
+
   /** Tell the UI who plays on what. */
   private pushPlayers(): void {
     const input = this.input;
     const [a, b] = input.sources;
+    const seat = (s: PlayerSource | null): SeatDevice =>
+      s === null ? { kind: 'off' } : s.kind === 'keyboard' ? { kind: 'keyboard', half: 'left', whole: true } : { kind: 'pad', name: input.deviceName(s) ?? 'Controller', present: true };
     const info: PlayersInfo = {
       devices: [input.deviceName(a ?? input.primarySource()), input.deviceName(b)],
+      seats: [seat(a ?? input.primarySource()), seat(b)],
       pads: input.padCount,
       joined: input.split,
       owner: input.menuOwner,

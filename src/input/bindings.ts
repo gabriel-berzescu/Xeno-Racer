@@ -30,19 +30,60 @@ export interface Binding {
   hint: string;
 }
 
+/**
+ * The keyboard is two halves, each a whole set of driving keys, so that two players can share it: the left one is W A S D and the
+ * keys round it, the right one the arrows and the keys round Enter. A player who is alone on the keyboard drives with both.
+ * Keys are physical positions (`KeyboardEvent.code`), so the halves are where they are on every layout; what is printed on a key
+ * is `KEY_CAPS` on a US keyboard and whatever the player's own layout says elsewhere (src/ui shows that when the browser tells).
+ *
+ * No Ctrl, Alt or Shift on either side: the browser cannot tell the left one from the right, so one player's held Ctrl and the
+ * other's W would be Ctrl+W (the tab closes, and a page cannot stop it), Alt and the left arrow is "back", and five presses of
+ * Shift in a row call up the Sticky Keys prompt of Windows.
+ */
+export type HalfAction = 'steerLeft' | 'steerRight' | 'throttle' | 'brake' | 'handbrake' | 'nitro' | 'shiftDown' | 'shiftUp' | 'camera' | 'lookBack' | 'reset';
+
+export const HALF_ACTIONS: readonly HalfAction[] = ['steerLeft', 'steerRight', 'throttle', 'brake', 'handbrake', 'nitro', 'shiftDown', 'shiftUp', 'camera', 'lookBack', 'reset'];
+
+/** Each half is laid out as the pad is: the stick, A (handbrake), B (nitro), LB and RB (the gears), Y (camera), the stick's click (look back), Back (reset). */
+export const KEY_HALVES: Record<'left' | 'right', Record<HalfAction, string>> = {
+  left: { steerLeft: 'KeyA', steerRight: 'KeyD', throttle: 'KeyW', brake: 'KeyS', handbrake: 'Space', nitro: 'KeyF', shiftDown: 'KeyQ', shiftUp: 'KeyE', camera: 'KeyC', lookBack: 'KeyV', reset: 'KeyR' },
+  right: { steerLeft: 'ArrowLeft', steerRight: 'ArrowRight', throttle: 'ArrowUp', brake: 'ArrowDown', handbrake: 'Enter', nitro: 'Quote', shiftDown: 'BracketLeft', shiftUp: 'BracketRight', camera: 'Period', lookBack: 'Slash', reset: 'Backspace' },
+};
+
+/** What each action of a half is called on the screens. */
+export const HALF_ACTION_LABEL: Record<HalfAction, string> = {
+  steerLeft: 'Steer left', steerRight: 'Steer right', throttle: 'Throttle', brake: 'Brake', handbrake: 'Handbrake', nitro: 'Nitro',
+  shiftDown: 'Shift down', shiftUp: 'Shift up', camera: 'Camera', lookBack: 'Look back', reset: 'Reset car',
+};
+
+/** Keys that belong to neither half: either player's, and a lone player's. */
+export const SHARED_KEYS = { pause: ['Escape', 'KeyP'], hud: ['KeyH'], telemetry: ['KeyT'], nextTrack: ['KeyN'] } as const;
+
+/** Free look, for a player who has the keyboard to themselves (two players on it have no keys left for it; look back stays). */
+export const LOOK_KEYS = { up: 'KeyI', left: 'KeyJ', down: 'KeyK', right: 'KeyL' } as const;
+
+/** What is printed on the keys the game uses, on a US keyboard, by `KeyboardEvent.code`. */
+export const KEY_CAPS: Record<string, string> = {
+  KeyA: 'A', KeyC: 'C', KeyD: 'D', KeyE: 'E', KeyF: 'F', KeyH: 'H', KeyI: 'I', KeyJ: 'J', KeyK: 'K', KeyL: 'L', KeyN: 'N', KeyP: 'P',
+  KeyQ: 'Q', KeyR: 'R', KeyS: 'S', KeyT: 'T', KeyV: 'V', KeyW: 'W', KeyX: 'X', KeyY: 'Y',
+  ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down',
+  Space: 'Space', Enter: 'Enter', Backspace: 'Backspace', Escape: 'Esc',
+  Quote: "'", BracketLeft: '[', BracketRight: ']', Period: '.', Slash: '/',
+};
+
 export const BINDINGS: readonly Binding[] = [
   { id: 'steer', label: 'Steer', pad: ['ls'], keys: ['A', 'D', 'Left', 'Right'], hint: 'Left stick. Keyboard steering ramps in and recenters.' },
   { id: 'throttle', label: 'Throttle', pad: ['rt'], keys: ['W', 'Up'], hint: 'Analog right trigger.' },
   { id: 'brake', label: 'Brake', pad: ['lt'], keys: ['S', 'Down'], hint: 'Analog left trigger.' },
-  { id: 'handbrake', label: 'Handbrake', pad: ['a'], keys: ['Space'], hint: 'Locks the rear wheels while held.' },
-  { id: 'shiftUp', label: 'Shift up', pad: ['rb'], keys: ['Shift'], hint: 'Manual gearbox only.' },
-  { id: 'shiftDown', label: 'Shift down', pad: ['lb', 'x'], keys: ['Q', 'Ctrl'], hint: 'Manual gearbox only.' },
-  { id: 'nitro', label: 'Nitro', pad: ['b'], keys: ['E'], hint: 'Four seconds of extra power. Two shots a lap.' },
-  { id: 'camera', label: 'Camera', pad: ['y'], keys: ['C'], hint: 'Cycles chase, hood, cockpit, TV and more.' },
-  { id: 'reset', label: 'Reset car', pad: ['back'], keys: ['R'], hint: 'Puts you back on the track.' },
+  { id: 'handbrake', label: 'Handbrake', pad: ['a'], keys: ['Space', 'Enter'], hint: 'Locks the rear wheels while held.' },
+  { id: 'shiftUp', label: 'Shift up', pad: ['rb'], keys: ['E', ']'], hint: 'Manual gearbox only.' },
+  { id: 'shiftDown', label: 'Shift down', pad: ['lb', 'x'], keys: ['Q', '['], hint: 'Manual gearbox only.' },
+  { id: 'nitro', label: 'Nitro', pad: ['b'], keys: ['F', "'"], hint: 'Four seconds of extra power. Two shots a lap.' },
+  { id: 'camera', label: 'Camera', pad: ['y'], keys: ['C', '.'], hint: 'Cycles chase, hood, cockpit, TV and more.' },
+  { id: 'reset', label: 'Reset car', pad: ['back'], keys: ['R', 'Backspace'], hint: 'Puts you back on the track.' },
   { id: 'pause', label: 'Pause', pad: ['start'], keys: ['Esc', 'P'], hint: 'Opens the pause menu.' },
   { id: 'look', label: 'Look', pad: ['rs'], keys: ['I', 'J', 'K', 'L'], hint: 'Right stick. Free look in the camera views.' },
-  { id: 'lookBack', label: 'Look back', pad: ['rsClick'], keys: ['V'], hint: 'Hold to look behind you.' },
+  { id: 'lookBack', label: 'Look back', pad: ['rsClick'], keys: ['V', '/'], hint: 'Hold to look behind you.' },
   { id: 'hud', label: 'Toggle HUD', pad: ['dUp'], keys: ['H'], hint: 'Hides the whole HUD for clean shots.' },
   { id: 'telemetry', label: 'Telemetry', pad: ['dDown'], keys: ['T'], hint: 'Tires, g-meter and live traces.' },
   { id: 'nextTrack', label: 'Next track', pad: ['dRight'], keys: ['N'], hint: 'Skips to the next song of the race music.' },

@@ -5,7 +5,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { getCar } from '../src/cars';
 import { applyAssistPreset, ASSIST_PRESETS, assistsOfSeat, carAssists, matchAssistPreset } from '../src/core/aids';
-import type { PlayerAssists } from '../src/core/contracts';
+import type { PlayerAssists, PlayersInfo } from '../src/core/contracts';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/core/settings';
 import { PhysicsWorld, createFlatTrack } from '../src/physics';
 import { secondPlayerMatters, SETTINGS_TABS } from '../src/ui/model';
@@ -197,7 +197,7 @@ describe('the aids of each seat reach the car of that seat', () => {
 });
 
 describe('player 2\'s Assists tab', () => {
-  const none = { devices: [null, null] as [string | null, string | null], pads: 0, joined: false, owner: null, missing: null };
+  const none: PlayersInfo = { devices: [null, null], seats: [{ kind: 'off' }, { kind: 'off' }], pads: 0, joined: false, owner: null, missing: null };
 
   it('is there only while a second player matters: joined, two controllers plugged in, or a split screen on', () => {
     expect(secondPlayerMatters({ ...none, pads: 1 }, null)).toBe(false);

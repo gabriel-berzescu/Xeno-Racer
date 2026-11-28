@@ -40,7 +40,7 @@ const TRACKS: TrackInfo[] = [
   { id: 'b', name: 'Beta', location: 'There', description: '', difficulty: 4, defaultLaps: 3, defaultTimeOfDay: 'night', lengthHint: 3000, color: '#f0f' },
 ];
 
-const info = (over: Partial<PlayersInfo> = {}): PlayersInfo => ({ devices: ['Logitech Gamepad F310', null], pads: 1, joined: false, owner: null, missing: null, ...over });
+const info = (over: Partial<PlayersInfo> = {}): PlayersInfo => ({ devices: ['Logitech Gamepad F310', null], seats: [{ kind: 'pad', name: 'Logitech Gamepad F310', present: true }, { kind: 'off' }], pads: 1, joined: false, owner: null, missing: null, ...over });
 
 describe('two players in the setup', () => {
   it('only a race and free roam can have a second player', () => {
