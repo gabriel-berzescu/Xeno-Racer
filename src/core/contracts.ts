@@ -890,12 +890,13 @@ export type KeyboardHalf = 'left' | 'right';
  * What a seat plays on, as the screens show it. `off`: nobody sits there (one off, the race is the other player's alone; both
  * off, there is nobody to race). A keyboard seat names its half; `whole` says the other player is not on the keyboard, and then
  * both halves drive this one. A pad that was unplugged stays the seat's, with `present` false, until it is back or the seat
- * takes something else.
+ * takes something else. A pad's `index` is its place in the browser's list (`navigator.getGamepads()`): with it the players step
+ * lights a seat while a button of its controller is held, so that two players with the same controller see which is whose.
  */
 export type SeatDevice =
   | { kind: 'off' }
   | { kind: 'keyboard'; half: KeyboardHalf; whole: boolean }
-  | { kind: 'pad'; name: string; present: boolean };
+  | { kind: 'pad'; name: string; present: boolean; index?: number };
 
 /**
  * Who is playing on what, for the screens that deal with the two players (the players step of the setup, the pause menu):

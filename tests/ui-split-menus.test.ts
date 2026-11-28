@@ -1,9 +1,10 @@
 /**
- * The menus of split screen (src/ui/model.ts): what the setup wizard turns into with two players, the join card's words, the
- * head-to-head of the results and the lines of the pause menu. Pure logic: the DOM screens that draw it are checked by eye.
+ * The menus of split screen (src/ui/model.ts): what the setup wizard turns into with two players, the players step (who drives
+ * with what, who races, and the race that makes), the head-to-head of the results and the lines of the pause menu. Pure logic:
+ * the DOM screens that draw it are checked by eye.
  */
 import { describe, expect, it } from 'vitest';
-import type { PlayersInfo, SplitDuel, TrackInfo } from '../src/core/contracts';
+import type { PlayersInfo, SeatDevice, SplitDuel, TrackInfo } from '../src/core/contracts';
 import { DEFAULT_SETTINGS } from '../src/core/settings';
 import { MAX_SPLIT_OPPONENTS } from '../src/core/split';
 import { CARS } from '../src/cars';
@@ -14,7 +15,8 @@ import {
   duelMargin,
   duelSummary,
   duelTitle,
-  joinView,
+  KEYBOARD_SHARE_NOTE,
+  keyboardHolder,
   lapRows,
   LIVERY_PRESETS,
   missingPadLine,
@@ -22,9 +24,12 @@ import {
   parseDuelGap,
   pauseOwnerLine,
   playersNow,
+  playersView,
   NAME_MAX,
   possessive,
+  seatDeviceLabel,
   seatName,
+  seatsOn,
   SETTINGS_TABS,
   SETUP_STEPS,
   setupStepLabel,
@@ -93,20 +98,31 @@ describe('two players in the setup', () => {
     expect(defaultSetup('race', TRACKS, CARS, { car2Index: 99 }).car2Index).toBe(CARS.length - 1);
   });
 
-  it('two players add the second player\'s car as a fourth step, the last; one player and a championship keep three, the car last', () => {
+  it('two players add the players step and a car step each, the cars last; one player and a championship keep three, the car last', () => {
     expect(SETUP_STEPS).toEqual(['track', 'race', 'car']);
     expect(setupSteps(defaultSetup('race', TRACKS, CARS))).toEqual(SETUP_STEPS);
-    // (the Players row is on the race step: the step it adds comes after it)
-    expect(setupSteps(defaultSetup('race', TRACKS, CARS, { players: 2 }))).toEqual(['track', 'race', 'car', 'car2']);
-    expect(SPLIT_SETUP_STEPS).toEqual(['track', 'race', 'car', 'car2']);
+    // (the Players row is on the race step: the steps it adds come after it)
+    expect(setupSteps(defaultSetup('race', TRACKS, CARS, { players: 2 }))).toEqual(['track', 'race', 'players', 'car', 'car2']);
+    expect(SPLIT_SETUP_STEPS).toEqual(['track', 'race', 'players', 'car', 'car2']);
     expect(setupSteps({ mode: 'championship', players: 2 })).toEqual(SETUP_STEPS);
     expect(setupSteps({ mode: 'timeTrial', players: 2 })).toEqual(SETUP_STEPS);
   });
 
+  it('a seat that is off has no car step, and with both off the players step is the last', () => {
+    const two = defaultSetup('race', TRACKS, CARS, { players: 2 });
+    expect(setupSteps(two, [true, true])).toEqual(SPLIT_SETUP_STEPS);
+    expect(setupSteps(two, [true, false])).toEqual(['track', 'race', 'players', 'car']);
+    expect(setupSteps(two, [false, true])).toEqual(['track', 'race', 'players', 'car2']);
+    expect(setupSteps(two, [false, false])).toEqual(['track', 'race', 'players']);
+    // the seats are a matter of two players: a setup for one has its three steps whatever they say
+    expect(setupSteps(defaultSetup('race', TRACKS, CARS), [false, false])).toEqual(SETUP_STEPS);
+    expect(setupSteps({ mode: 'timeTrial', players: 2 }, [false, true])).toEqual(SETUP_STEPS);
+  });
+
   it('labels the steps for one player and for two, and knows whose car a step picks', () => {
     expect(SETUP_STEPS.map((s) => setupStepLabel(s, 1))).toEqual(['Track', 'Race', 'Car']);
-    expect(SPLIT_SETUP_STEPS.map((s) => setupStepLabel(s, 2))).toEqual(['Track', 'Race', 'P1 car', 'P2 car']);
-    expect(SPLIT_SETUP_STEPS.map(stepSeat)).toEqual([0, 0, 0, 1]);
+    expect(SPLIT_SETUP_STEPS.map((s) => setupStepLabel(s, 2))).toEqual(['Track', 'Race', 'Players', 'P1 car', 'P2 car']);
+    expect(SPLIT_SETUP_STEPS.map(stepSeat)).toEqual([0, 0, 0, 0, 1]);
   });
 
   it('names the drivers: the settings\' own, never empty', () => {
@@ -160,51 +176,182 @@ describe('the race config of two players', () => {
     expect('player2' in ch).toBe(false);
   });
 
-  it('has a line for the main menu', () => {
+  it('has a line for the main menu, which does not ask for two controllers: the keyboard seats two', () => {
     expect(SPLIT_BLURB.length).toBeGreaterThan(20);
+    expect(SPLIT_BLURB).not.toMatch(/two controllers/i);
+    expect(SPLIT_BLURB).toMatch(/keyboard/i);
   });
 });
 
-describe('the join card', () => {
+describe('the race config of who really races', () => {
+  const pink = LIVERY_PRESETS.findIndex((p) => p.id === 'pink');
+  const state = (over = {}) => ({ ...defaultSetup('race', TRACKS, CARS, { players: 2 }), carIndex: 0, car2Index: 2, liveryIndex2: pink, ...over });
+  const build = (seats: readonly [boolean, boolean], over = {}) => buildRaceConfig(state(over), TRACKS, CARS, 'Alex', 7, 'Sam', seats);
+
+  it('both seats on: two players, as ever', () => {
+    const c = build([true, true])!;
+    expect(c.carId).toBe(CARS[0].id);
+    expect(c.livery).toMatchObject({ driver: 'Alex' });
+    expect(c.player2?.carId).toBe(CARS[2].id);
+    expect(c.player2?.livery).toMatchObject({ driver: 'Sam' });
+    expect('soloSeat' in c).toBe(false);
+    // (and it is what the config is without the seats)
+    expect({ ...c, opponentSeed: 0 }).toEqual({ ...buildRaceConfig(state(), TRACKS, CARS, 'Alex', 7, 'Sam'), opponentSeed: 0 });
+  });
+
+  it('only player 1 on: the one-player race of player 1', () => {
+    const c = build([true, false])!;
+    expect(c.carId).toBe(CARS[0].id);
+    expect(c.livery).toMatchObject({ driver: 'Alex' });
+    expect('player2' in c).toBe(false);
+    expect('soloSeat' in c).toBe(false);
+  });
+
+  it('only player 2 on: a one-player race in player 2\'s car, livery and name, marked as theirs', () => {
+    const c = build([false, true])!;
+    expect(c.carId).toBe(CARS[2].id);
+    expect(c.livery).toMatchObject({ primary: LIVERY_PRESETS[pink].livery!.primary, driver: 'Sam' });
+    expect(c.soloSeat).toBe(1);
+    expect('player2' in c).toBe(false);
+    // a blank name is "Player 2" here too
+    expect(buildRaceConfig(state(), TRACKS, CARS, 'Alex', 7, '  ', [false, true])!.livery?.driver).toBe('Player 2');
+  });
+
+  it('both off: there is no race to start', () => {
+    expect(build([false, false])).toBeNull();
+  });
+
+  it('a lone player keeps the opponents the setup of two allowed, and the rest of the race', () => {
+    const c = build([false, true], { opponents: 11, laps: 4 })!;
+    expect(c.opponents).toBe(MAX_SPLIT_OPPONENTS);
+    expect(c).toMatchObject({ mode: 'race', trackId: 'a', laps: 4 });
+    const fr = buildRaceConfig({ ...defaultSetup('freeRoam', TRACKS, CARS, { players: 2 }), car2Index: 1 }, TRACKS, CARS, 'Alex', 7, 'Sam', [false, true])!;
+    expect(fr).toMatchObject({ mode: 'freeRoam', carId: CARS[1].id, soloSeat: 1, opponents: 0 });
+  });
+
+  it('the seats mean nothing in a setup for one', () => {
+    const one = defaultSetup('race', TRACKS, CARS);
+    for (const seats of [[false, false], [false, true], [true, false]] as const) {
+      const c = buildRaceConfig(one, TRACKS, CARS, 'Alex', 7, 'Sam', seats)!;
+      expect(c.carId).toBe(CARS[one.carIndex].id);
+      expect(c.livery).toMatchObject({ driver: 'Alex' });
+      expect('player2' in c).toBe(false);
+      expect('soloSeat' in c).toBe(false);
+    }
+    expect(buildRaceConfig({ ...defaultSetup('timeTrial', TRACKS, CARS), players: 2 }, TRACKS, CARS, 'Alex', 7, 'Sam', [false, false])).not.toBeNull();
+  });
+});
+
+describe('the players step', () => {
   const names: [string, string] = ['Alex', 'Sam'];
+  const left = (whole = false): SeatDevice => ({ kind: 'keyboard', half: 'left', whole });
+  const right = (whole = false): SeatDevice => ({ kind: 'keyboard', half: 'right', whole });
+  const pad = (name = 'Logitech Gamepad F310', over: Partial<Extract<SeatDevice, { kind: 'pad' }>> = {}): SeatDevice => ({ kind: 'pad', name, present: true, ...over });
+  const off: SeatDevice = { kind: 'off' };
+  const seats = (a: SeatDevice, b: SeatDevice, pads = 0): PlayersInfo => info({ seats: [a, b], devices: [null, null], pads, joined: a.kind !== 'off' && b.kind !== 'off' });
 
-  it('waits for a button on a second controller, and offers the keyboard', () => {
-    const v = joinView(info(), names);
-    expect(v.joined).toBe(false);
-    expect(v.heading).toBe('Player 2, press A to join');
-    expect(v.sub).toBe('on a second controller');
-    expect(v.keyboard).toMatch(/Enter/);
+  it('names what a seat is on, as the list of devices has it', () => {
+    expect(seatDeviceLabel(left())).toBe('Keyboard, left side');
+    expect(seatDeviceLabel(right(true))).toBe('Keyboard, right side');
+    expect(seatDeviceLabel(pad('Xbox Wireless Controller'))).toBe('Xbox Wireless Controller');
+    expect(seatDeviceLabel(off)).toBe('Off');
+  });
+
+  it('knows which seats race', () => {
+    expect(seatsOn(seats(left(), right()))).toEqual([true, true]);
+    expect(seatsOn(seats(off, pad()))).toEqual([false, true]);
+    expect(seatsOn(seats(left(true), off))).toEqual([true, false]);
+    expect(seatsOn(seats(off, off))).toEqual([false, false]);
+    // (an unplugged controller is still the seat's)
+    expect(seatsOn(seats(pad('X', { present: false }), off))).toEqual([true, false]);
+  });
+
+  it('both on the keyboard: a side each, both race, and the keys are worth checking together', () => {
+    const v = playersView(seats(left(), right()), names);
+    expect(v.seats.map((s) => s.title)).toEqual(['Player 1', 'Player 2']);
+    expect(v.seats.map((s) => s.name)).toEqual(['Alex', 'Sam']);
+    expect(v.seats.map((s) => s.kind)).toEqual(['keyboard', 'keyboard']);
+    expect(v.seats.map((s) => s.device)).toEqual(['Keyboard, left side', 'Keyboard, right side']);
+    expect(v.seats.map((s) => s.halves)).toEqual([['left'], ['right']]);
+    expect(v.seats[0].note).toBe("The left side of the keyboard. The right side is Sam's.");
+    expect(v.seats[1].note).toBe("The right side of the keyboard. The left side is Alex's.");
+    expect(v.seats[0].color).not.toBe(v.seats[1].color);
+    expect(v).toMatchObject({ racing: 2, solo: null, canContinue: true, canSwap: true });
+    expect(v.status).toBe('Alex and Sam race on a split screen.');
+    expect(v.keyboardNote).toBe(KEYBOARD_SHARE_NOTE);
+    expect(v.keyboardNote).toMatch(/cannot read every combination/);
+    expect(v.keyboardNote).toMatch(/Check the keys together/);
+    expect(v.keyboardNote).toMatch(/use a controller/);
+    expect(v.pads).toBe('No controller connected');
+    expect(v.padHint).toBe('Plug one in and press A on it to take a seat.');
+  });
+
+  it('a controller and the keyboard: the keyboard player has both sides, and nothing needs checking', () => {
+    const v = playersView(seats(left(true), pad('Logitech Gamepad F310', { index: 0 }), 1), names);
+    expect(v.seats[0].halves).toEqual(['left', 'right']);
+    expect(v.seats[0].note).toMatch(/whole keyboard/);
+    expect(v.seats[1]).toMatchObject({ kind: 'pad', device: 'Logitech Gamepad F310', halves: [], padIndex: 0, missing: false });
+    expect(v.seats[1].note).toBe('Press any button on it to see that it is yours.');
+    expect(v.keyboardNote).toBeNull();
+    expect(v).toMatchObject({ racing: 2, canContinue: true, canSwap: true });
     expect(v.pads).toBe('1 controller connected');
-    expect(v.canSwap).toBe(false);
-    expect(v.slots.map((s) => s.device)).toEqual(['Logitech Gamepad F310', null]);
-    expect(v.slots.map((s) => s.name)).toEqual(['Alex', 'Sam']);
-    expect(v.slots.map((s) => s.title)).toEqual(['Player 1', 'Player 2']);
-    expect(v.slots[0].color).not.toBe(v.slots[1].color);
+    expect(v.padHint).toBe('It is in use.');
+    // (the game may not say where the controller is in the browser's list: then nothing promises a light)
+    const blind = playersView(seats(left(true), pad(), 1), names).seats[1];
+    expect(blind.padIndex).toBeNull();
+    expect(blind.note).toBe('Connected');
   });
 
-  it('with the keyboard as player 1, the way in is a controller; there is no keyboard hint', () => {
-    const none = joinView(info({ devices: ['Keyboard', null], pads: 0 }), names);
-    expect(none.keyboard).toBeNull();
-    expect(none.sub).toMatch(/controller/);
-    expect(none.pads).toBe('No controller connected');
-    expect(joinView(info({ devices: ['Keyboard', null], pads: 1 }), names).sub).toBe('on a controller');
+  it('says how a controller takes a seat, by how many there are and how many are free', () => {
+    expect(playersView(seats(left(), right(), 1), names)).toMatchObject({ pads: '1 controller connected', padHint: 'Press A on it to take a seat.' });
+    expect(playersView(seats(left(), right(), 2), names)).toMatchObject({ pads: '2 controllers connected', padHint: 'Press A on one nobody holds to take a seat.' });
+    expect(playersView(seats(pad('A'), right(true), 2), names).padHint).toBe('Press A on one nobody holds to take a seat.');
+    expect(playersView(seats(pad('A'), pad('B'), 2), names).padHint).toBe('All are in use.');
+    // (every hint that names the button has it as a word of its own, for the screen to draw)
+    for (const n of [0, 1, 2]) expect(playersView(seats(left(), right(), n), names).padHint.split(' A ').length).toBe(2);
   });
 
-  it('knows when a second controller is already there', () => {
-    expect(joinView(info({ pads: 2 }), names).sub).toBe('on the controller for player 2');
-    expect(joinView(info({ pads: 2 }), names).pads).toBe('2 controllers connected');
+  it('one seat off: the other races alone, and is said to', () => {
+    const p1 = playersView(seats(left(true), off), names);
+    expect(p1).toMatchObject({ racing: 1, solo: 0, canContinue: true, canSwap: false, keyboardNote: null });
+    expect(p1.status).toBe('Alex races alone, on the whole screen. Sam is not racing.');
+    expect(p1.seats[1]).toMatchObject({ kind: 'off', device: 'Off', note: 'Not racing', halves: [] });
+    const p2 = playersView(seats(off, right(true)), names);
+    expect(p2).toMatchObject({ racing: 1, solo: 1, canContinue: true, canSwap: false });
+    expect(p2.status).toBe('Sam races alone, on the whole screen. Alex is not racing.');
+    // free roam has no race in it
+    const roam = playersView(seats(off, right(true)), names, true);
+    expect(roam.status).toBe('Sam drives alone, on the whole screen. Alex is not driving.');
+    expect(roam.seats[0].note).toBe('Not driving');
+    expect(playersView(seats(left(), right()), names, true).status).toBe('Alex and Sam drive on a split screen.');
   });
 
-  it('once the second player is in: who is on what, and the swap is possible', () => {
-    const v = joinView(info({ devices: ['Logitech Gamepad F310', 'Keyboard'], joined: true }), names);
-    expect(v.joined).toBe(true);
-    expect(v.heading).toBe('Sam is in');
-    expect(v.sub).toBe('on Keyboard');
-    expect(v.keyboard).toBeNull();
-    expect(v.canSwap).toBe(true);
-    expect(v.slots.map((s) => s.device)).toEqual(['Logitech Gamepad F310', 'Keyboard']);
-    // "joined" without a device is not joined
-    expect(joinView(info({ joined: true }), names).joined).toBe(false);
+  it('both off: nobody races, the step cannot be left forward, and it says why', () => {
+    const v = playersView(seats(off, off), names);
+    expect(v).toMatchObject({ racing: 0, solo: null, canContinue: false, canSwap: false });
+    expect(v.status).toMatch(/At least one player needs a device/);
+    expect(v.seats.map((s) => s.kind)).toEqual(['off', 'off']);
+  });
+
+  it('a controller that came out holds the step until it is back or the seat takes something else', () => {
+    const v = playersView(seats(left(true), pad('Logitech Gamepad F310', { present: false, index: 0 }), 0), names);
+    expect(v.seats[1]).toMatchObject({ missing: true, padIndex: null });
+    expect(v.seats[1].note).toMatch(/Unplugged/);
+    expect(v.canContinue).toBe(false);
+    expect(v.status).toBe("Sam's controller is unplugged: plug it in, or choose something else.");
+    // (it is not counted as a controller in use)
+    expect(v.padHint).toBe('Plug one in and press A on it to take a seat.');
+  });
+
+  it('says whose a half of the keyboard is: the one who chose it, or the one alone on the keyboard', () => {
+    const two = seats(right(), left());
+    expect(keyboardHolder(two, 'left')).toBe(1);
+    expect(keyboardHolder(two, 'right')).toBe(0);
+    const lone = seats(pad(), right(true), 1);
+    expect(keyboardHolder(lone, 'left')).toBe(1);
+    expect(keyboardHolder(lone, 'right')).toBe(1);
+    expect(keyboardHolder(seats(pad('A'), pad('B'), 2), 'left')).toBeNull();
+    expect(keyboardHolder(seats(off, off), 'right')).toBeNull();
   });
 });
 

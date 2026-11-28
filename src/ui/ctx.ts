@@ -24,7 +24,7 @@ export interface UiCtx {
   championship: ChampionshipView | null;
   /** The fixed calendar and rules; null when this build has no championship. */
   readonly championshipDef: ChampionshipDef | null;
-  /** Split screen: who plays on what (the join step, the pause menu); the game updates it through `setPlayers()`. */
+  /** Split screen: who plays on what (the players step of the setup, the pause menu); the game updates it through `setPlayers()`. */
   players: PlayersInfo;
   /** The song of the race music being heard (the pause menu says so), or null; the game updates it through `setNowPlaying()`. */
   nowPlaying: NowPlaying | null;

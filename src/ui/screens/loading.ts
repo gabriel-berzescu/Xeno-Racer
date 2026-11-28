@@ -32,8 +32,9 @@ export const CHAMPIONSHIP_TIPS: readonly string[] = [
 
 /** Shown first on the loading screen of a split-screen race. */
 export const SPLIT_TIPS: readonly string[] = [
-  'Split screen: Y changes your own camera, and the right stick looks around from it. Each player has their own HUD, lap timer and rain on the glass.',
-  'Either player can pause with Start, and the menu follows that player\'s controller. If a controller comes out, the race waits for it.',
+  'Split screen: Y on a controller, or the camera key of your side of the keyboard, changes your own camera. Each player has their own HUD, lap timer and rain on the glass.',
+  'Either player can pause: Start on a controller, Esc or P on the keyboard. A controller that pauses takes the menu with it, and if one comes out, the race waits for it.',
+  'Two on one keyboard: one side each, the keys under the left hand and the arrows with the keys round them. Settings, Controls shows every key.',
   'Pull up beside each other on the grid: the HUD edge glows amber, then red, while a car is alongside you.',
 ];
 
