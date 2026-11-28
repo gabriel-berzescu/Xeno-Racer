@@ -31,6 +31,8 @@ export class SettingsScreen extends BaseScreen {
   private readonly help = h('div', 'help', h('div', 'help-k', 'About this setting'), this.helpTitle, this.helpBody);
   private readonly side = h('div', 'set-side');
   private readonly controls: ControlsPane;
+  /** The screen is on show (the Controls pane reads the keyboard only while it is, and its tab is open). */
+  private shownNow = false;
   private readonly dialog: Dialog;
   private readonly osk: Osk;
 
@@ -186,6 +188,7 @@ export class SettingsScreen extends BaseScreen {
     this.controls.el.style.display = controlsTab ? '' : 'none';
     this.help.style.display = controlsTab ? 'none' : '';
     this.setHelp(v, Math.max(0, v.list.index));
+    this.controls.setActive(controlsTab && this.shownNow);
     if (controlsTab) this.controls.resize();
   }
 
@@ -204,6 +207,7 @@ export class SettingsScreen extends BaseScreen {
   // ── lifecycle ──────────────────────────────────────────────────────────────
 
   enter(from: ScreenId): void {
+    this.shownNow = true;
     if (from === 'pause' || from === 'main') this.returnTo = from;
     this.dialog.hide();
     this.osk.open = false;
@@ -214,6 +218,8 @@ export class SettingsScreen extends BaseScreen {
   }
 
   leave(): void {
+    this.shownNow = false;
+    this.controls.setActive(false);
     this.dialog.hide();
   }
 
