@@ -28,21 +28,24 @@ window (**Alt+F4** in full screen).
 
 ## Controls
 
-| | Gamepad (Xbox layout) | Keyboard |
-|---|---|---|
-| Steer | Left stick | A / D or ← / → |
-| Throttle / brake | RT / LT (analog) | W / S or ↑ / ↓ |
-| Handbrake | A | Space |
-| Nitro (two a lap) | B | E |
-| Shift up / down | RB / LB or X (manual gearbox) | Shift / Q |
-| Camera | Y | C |
-| Look around / look back | Right stick / click right stick | I J K L / V |
-| Reset car to track | Back | R |
-| Pause | Start | Esc |
-| HUD / telemetry | D-pad up / D-pad down | H / T |
-| Next track (race music) | D-pad right | N |
+| | Gamepad (Xbox layout) | Keyboard, left side | Keyboard, right side |
+|---|---|---|---|
+| Steer | Left stick | A / D | ← / → |
+| Throttle / brake | RT / LT (analog) | W / S | ↑ / ↓ |
+| Handbrake | A | Space | Enter |
+| Nitro (two a lap) | B | F | ' |
+| Shift down / up | LB or X / RB (manual gearbox) | Q / E | [ / ] |
+| Camera | Y | C | . |
+| Look back | Click right stick | V | / |
+| Reset car to track | Back | R | Backspace |
+| Look around | Right stick | I J K L (one player on the keyboard) | |
+| Pause | Start | Esc or P | |
+| HUD / telemetry | D-pad up / D-pad down | H / T | |
+| Next track (race music) | D-pad right | N | |
 
-Menus use the D-pad or left stick: A confirms, B goes back, and LB/RB step between setup pages and settings tabs (in split screen, either player's pad works in the menus). Settings, Assists has the driving line, the braking assist and a Pro / Standard / Beginner preset, and a tab of its own for player 2 while a second controller is plugged in.
+The keyboard is two sets of driving keys, laid out as the pad is. One player drives with either set, or with both at once. Two players on one keyboard take a side each (see Split screen), and then nobody has the keys to look around with. The keys are places on the keyboard, not letters, so they are where they are on any layout, and the game shows what is printed on yours. No Ctrl, Alt or Shift is used: held by one player with a key of the other's they would be shortcuts of the browser (Ctrl+W closes the tab).
+
+Menus use the D-pad or left stick: A confirms, B goes back, and LB/RB step between setup pages and settings tabs (in split screen, either player's pad works in the menus). On the keyboard the arrows or W A S D move, Enter or Space confirms, Esc or Backspace goes back, and Q / E or [ / ] step. Settings, Assists has the driving line, the braking assist and a Pro / Standard / Beginner preset, and a tab of its own for player 2 while a second player is there.
 During a replay, LB/RB switch cars, Y changes the camera and B exits. On a pad with rumble
 motors, kerbs, wheelspin and impacts rumble. The race pauses itself when the
 window loses focus.
@@ -79,7 +82,7 @@ Two players, one screen, two controllers. Choose **Split screen** in the main me
 - **Driving line:** a Forza-style racing line on the road ahead (Settings, Assists: Off, Braking zones or Full): the AI's own line and speed profile, worked out for your car (an LMP-X brakes later than a Ronin) and the water on the road, drawn as chevrons that fade into the distance. Green means keep going, amber lift or brake soon, red brake now, measured against your speed, so it asks for earlier braking in the rain and follows a changing forecast. It shows in the chase, far chase, hood, bumper and cockpit views (not the TV, orbit or replay cameras, the photo mode or the attract race), and each split-screen view shows its own player's line. It costs no measurable GPU time (under 0.1 ms at 1080p High) and builds no shader after the lights go out.
 - **Braking assist:** (Settings, Assists; off by default, meant for a young driver.) Brakes the car, smoothly and through ABS, when it comes into a corner faster than the driving line allows, and lifts the throttle while it does. You still steer and accelerate, and your own harder brake wins. The BRK bar shows what it adds in blue, with a "brake assist" cue. With the throttle flat out and the brake never touched, a car whose steering follows the line (the AI's path follower at the wheel, with the Beginner aids) laps all five circuits, dry and wet, in all seven cars without a reset, and all but two of those 70 runs without a wall hit or more than 0.8 m past the edge of the asphalt: at Kuroyama in the wet the LMP-X and the Volta run wide out of the hairpin at 3.4 km (the counter-steer aid adds lock on top of the path follower's own, and their front tyres run at nearly three times their peak slip angle) and touch the wall twice at 2 m/s (`tests/probes/brake-assist.test.ts`).
 - **Mirrors:** in the cockpit, a working interior mirror and door mirrors (the LMP-X has a rear-camera screen on the dash and the Taccola one where the mirror would hang; the Volta has two mirrors on stalks from the chassis and the Dieci two on stalks from the front of its sidepods, and nothing inside their open cockpits); in the hood and bumper views, a mirror strip at the top of the screen. Headlights behind you glare in them at night and rain beads on them.
-- **Nitro:** every car carries two shots of nitro a lap (B on the pad, E on the keyboard). A shot burns for four seconds: half as much torque again and a push from the bottle, both with the throttle, so lifting or braking takes it away. In the Volta a shot is its electric motor instead: up to 350 kW (470 hp) more, with the throttle. The tank fills again as you cross the line (a shot you did not use is not carried over, and backing over the line fills nothing). Flames with a blue glow at the tip come out of the tail pipes (the Dieci's out of its two periscopes, up and back; the Volta's boost burns nothing: the lights on its rear wing pulse instead), the camera opens up, and the NITRO gauge above the speedometer shows the shots left and drains while one burns. The AI drivers have nitro too: they fire it on a straight, flat out, with nothing to brake for within reach and nobody ahead in their lane, and while it burns they drive to what the corners ahead and their brakes allow (`tests/probes/nitro-probe.test.ts` races the same grid with and without it on every circuit). Settings, Gameplay, Nitro turns it off for every car on track: the gauge goes, and B and E do nothing.
+- **Nitro:** every car carries two shots of nitro a lap (B on the pad, F or ' on the keyboard). A shot burns for four seconds: half as much torque again and a push from the bottle, both with the throttle, so lifting or braking takes it away. In the Volta a shot is its electric motor instead: up to 350 kW (470 hp) more, with the throttle. The tank fills again as you cross the line (a shot you did not use is not carried over, and backing over the line fills nothing). Flames with a blue glow at the tip come out of the tail pipes (the Dieci's out of its two periscopes, up and back; the Volta's boost burns nothing: the lights on its rear wing pulse instead), the camera opens up, and the NITRO gauge above the speedometer shows the shots left and drains while one burns. The AI drivers have nitro too: they fire it on a straight, flat out, with nothing to brake for within reach and nobody ahead in their lane, and while it burns they drive to what the corners ahead and their brakes allow (`tests/probes/nitro-probe.test.ts` races the same grid with and without it on every circuit). Settings, Gameplay, Nitro turns it off for every car on track: the gauge goes, and the nitro button and keys do nothing.
 - **Spotter:** the edge of the screen glows amber, then red, while a car is alongside you.
 - **Cameras:** chase, far chase, hood, bumper, cockpit, TV and orbit. The right stick looks around, and clicking it looks back.
 - **Replays:** every race can be watched again from start to finish, from any car and camera.

@@ -111,11 +111,28 @@ is everything that belongs to a view.
 - **Who is who:** `Game.drivers` holds one `Driver` per human in seat order (seat 0 is player 1): their car, their `CameraRig`,
   steering filter, banners, spotter state and the lap they are on. A single-player race has one driver and runs the same code with
   the same numbers as before.
-- **Input:** `XenoInputSystem.bindPlayers(a, b)` gives each seat a device (a pad index, or the keyboard). `poll()` still returns the
-  one merged frame the menus use, whose navigation is the union of the devices (or only the pad that paused a race: `menuOwner`);
-  `players[seat]` are the drivers' own frames and read their own device only. The join step (`beginJoin`, `takeJoiner`) binds the
-  first other pad that presses A, or the keyboard's Enter. A seat whose pad is unplugged is reported by `missingSeat()` and the game
-  pauses.
+- **Input:** `XenoInputSystem.bindPlayers(a, b)` gives each seat a device: a pad index, or a half of the keyboard. `poll()` still
+  returns the one merged frame the menus use, whose navigation is the union of the devices (or only the pad that paused a race:
+  `menuOwner`); `players[seat]` are the drivers' own frames and read their own device only. A seat whose pad is unplugged is
+  reported by `missingSeat()` and the game pauses.
+- **The keyboard is two halves** (`KEY_HALVES` in `src/input/bindings.ts`): W A S D with Space, F, Q, E, C, V, R, and the arrows
+  with Enter, ', [, ], ., /, Backspace. Each is a whole set of driving keys laid out as the pad is (stick, A, B, LB and RB, Y, the
+  stick's click, Back), by physical key (`KeyboardEvent.code`), with no Ctrl, Alt or Shift: the browser cannot tell a left
+  modifier from a right one, so one player's held Ctrl with the other's W would be Ctrl+W, which closes the tab and which a page
+  cannot stop, and five Shift presses in a row call up the Sticky Keys prompt of Windows. One player, and a seat that is alone on
+  the keyboard, reads both halves as one set (and I J K L to look around); two seats on the keyboard read a half each, with no
+  free look, H, T and N for both and Esc as nobody's in particular. The halves are menu keys as a pad's buttons are: the four
+  directions move, the handbrake key confirms, the gear keys step the tabs. A keyboard cannot always read six keys held at once
+  (which ones it drops depends on the keyboard): the game cannot see a key that never arrives, so the players step has a key check
+  where the players hold their keys and see which light.
+- **Who sits where** is the game's (`Game.seatPicks`): what each seat was given in the players step of a two-player setup, a
+  half of the keyboard, a controller, or nothing. `src/input/seats.ts` has the rules, pure: the list a seat steps through
+  (`stepSeatPick`: keyboard left, keyboard right, the controllers, off; a device the other seat holds is taken from it and the
+  two swap), what the seats start with (`startingPicks`: player 1 what the menus were last driven with, player 2 a controller
+  nobody holds or a half of the keyboard) and the seat a controller takes when A is pressed on it while the step is on show
+  (`seatForNewPad`, through `beginJoin` / `takeJoiner`). Both seats picked, the input is bound to them and the race is a split
+  screen. One picked, the race is that player's alone, every device drives them as in any one-player race, and if it is player 2
+  they race under their own name with their own aids (`RaceConfig.soloSeat`). None, and there is nobody to race.
 - **Render:** `setSplit(layout)` cuts the canvas into two views (`src/core/split.ts`: a 4 px gap, rows or columns). The post chain
   (one `EffectComposer`) works at the size of a view and `renderViews()` runs it twice a frame, each time into its own viewport, so
   bloom, AO, SMAA, motion blur, sun shafts, wet-road reflections and windscreen droplets are the 1P passes. A view has its own
@@ -133,7 +150,7 @@ is everything that belongs to a view.
   small left/right swing tells the two engines apart), opponents are heard from the nearer human, and each human's gains are trimmed
   so that two player voices are not twice as loud (`src/audio/spatial.ts`).
 - **UI:** `UISystem.setSplit(layout)` shows one HUD per seat in a pane over its view (`src/ui/hud/panes.ts`) and a divider;
-  `updateHud(state, seat)` feeds each. `PlayersInfo` tells the setup's join card and the pause menu who plays on what.
+  `updateHud(state, seat)` feeds each. `PlayersInfo` tells the setup's players step and the pause menu who plays on what (`seats`: a half of the keyboard, a controller, or off).
 - **Aids:** each seat has a set of its own (`Settings.assists` for seat 0, `Settings.assists2` for seat 1: the gearbox, ABS, TCS, ESC, the steering assist, the
   driving line and the braking assist), given to the car of that seat when it is built and whenever the settings change (`assistsOfSeat`, `carAssists`); see
   Driving aids below. An old save that has only `assists` starts player 2 with a copy of it.
