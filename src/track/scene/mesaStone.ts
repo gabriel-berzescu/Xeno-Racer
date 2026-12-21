@@ -93,6 +93,47 @@ export class StoneBuf {
   }
 }
 
+/** Turn the faces of the vertices from `from` on to look outward, if they look inward (by the sign of the volume they enclose). */
+export function orientOutward(b: StoneBuf, from: number): void {
+  let cx = 0;
+  let cy = 0;
+  let cz = 0;
+  for (let i = from; i < b.n; i++) {
+    cx += b.pos[i * 3];
+    cy += b.pos[i * 3 + 1];
+    cz += b.pos[i * 3 + 2];
+  }
+  const n = Math.max(1, b.n - from);
+  cx /= n;
+  cy /= n;
+  cz /= n;
+  let vol = 0;
+  const faces: number[] = [];
+  for (let i = 0; i < b.idx.length; i += 3) {
+    if (b.idx[i] < from) continue;
+    faces.push(i);
+    const p = b.idx[i] * 3;
+    const q = b.idx[i + 1] * 3;
+    const r = b.idx[i + 2] * 3;
+    const ax = b.pos[p] - cx;
+    const ay = b.pos[p + 1] - cy;
+    const az = b.pos[p + 2] - cz;
+    const bx = b.pos[q] - cx;
+    const by = b.pos[q + 1] - cy;
+    const bz = b.pos[q + 2] - cz;
+    const ex = b.pos[r] - cx;
+    const ey = b.pos[r + 1] - cy;
+    const ez = b.pos[r + 2] - cz;
+    vol += ax * (by * ez - bz * ey) + ay * (bz * ex - bx * ez) + az * (bx * ey - by * ex);
+  }
+  if (vol >= 0) return;
+  for (const i of faces) {
+    const t = b.idx[i + 1];
+    b.idx[i + 1] = b.idx[i + 2];
+    b.idx[i + 2] = t;
+  }
+}
+
 /** Smooth normals of an indexed mesh (each face's weighs by its area). `from`: the first vertex to do. */
 export function smoothNormals(pos: ArrayLike<number>, idx: ArrayLike<number>): Float32Array {
   const nor = new Float32Array(pos.length);
@@ -122,6 +163,58 @@ export function smoothNormals(pos: ArrayLike<number>, idx: ArrayLike<number>): F
     nor[i + 2] /= l;
   }
   return nor;
+}
+
+/**
+ * The mesh with an edge wherever two faces meet at more than an angle (its cosine: `cos`), and smooth elsewhere: a block that broke
+ * along flat faces keeps them flat. Not indexed: three corners to a face, each with the normal of its own side of the edge.
+ */
+export function creased(b: StoneBuf, cos: number): { pos: Float32Array; nor: Float32Array; rock: Float32Array } {
+  const nf = b.idx.length / 3;
+  const fn = new Float32Array(nf * 3);
+  const fu = new Float32Array(nf * 3);
+  const of: number[][] = Array.from({ length: b.n }, () => []);
+  for (let f = 0; f < nf; f++) {
+    const a = b.idx[f * 3] * 3;
+    const c = b.idx[f * 3 + 1] * 3;
+    const d = b.idx[f * 3 + 2] * 3;
+    const ux = b.pos[c] - b.pos[a];
+    const uy = b.pos[c + 1] - b.pos[a + 1];
+    const uz = b.pos[c + 2] - b.pos[a + 2];
+    const vx = b.pos[d] - b.pos[a];
+    const vy = b.pos[d + 1] - b.pos[a + 1];
+    const vz = b.pos[d + 2] - b.pos[a + 2];
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    fn.set([nx, ny, nz], f * 3);
+    fu.set([nx / l, ny / l, nz / l], f * 3);
+    for (let k = 0; k < 3; k++) of[b.idx[f * 3 + k]].push(f);
+  }
+  const pos = new Float32Array(nf * 9);
+  const nor = new Float32Array(nf * 9);
+  const rock = new Float32Array(nf * 9);
+  for (let f = 0; f < nf; f++) {
+    for (let k = 0; k < 3; k++) {
+      const v = b.idx[f * 3 + k];
+      let nx = 0;
+      let ny = 0;
+      let nz = 0;
+      for (const g of of[v]) {
+        if (fu[g * 3] * fu[f * 3] + fu[g * 3 + 1] * fu[f * 3 + 1] + fu[g * 3 + 2] * fu[f * 3 + 2] < cos) continue;
+        nx += fn[g * 3];
+        ny += fn[g * 3 + 1];
+        nz += fn[g * 3 + 2];
+      }
+      const l = Math.hypot(nx, ny, nz) || 1;
+      const o = (f * 3 + k) * 3;
+      pos.set([b.pos[v * 3], b.pos[v * 3 + 1], b.pos[v * 3 + 2]], o);
+      nor.set([nx / l, ny / l, nz / l], o);
+      rock.set([b.rock[v * 3], b.rock[v * 3 + 1], b.rock[v * 3 + 2]], o);
+    }
+  }
+  return { pos, nor, rock };
 }
 
 /**
