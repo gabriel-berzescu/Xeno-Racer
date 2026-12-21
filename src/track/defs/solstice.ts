@@ -279,8 +279,9 @@ const terrain: TerrainParams = {
   detailScale: 40,
   // the pool in the Amphitheatre, between the two legs of the hairpin
   lake: { x: 1070, z: 846, rx: 78, rz: 30, rot: 0.3, level: 5.4, depth: 2.6, shore: 12 },
-  reach: 60,
-  falloff: 40,
+  // (the canyons are the land's own shape here: the road's carving has only its own shoulders to settle)
+  reach: 20,
+  falloff: 10,
   xfade: 1.5,
 };
 

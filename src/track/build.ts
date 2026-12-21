@@ -129,7 +129,9 @@ export function buildRuntime(def: TrackDef): TrackRuntimeImpl {
     for (const tn of def.tunnels ?? []) {
       const s0 = resolveMark(plan.marks, L, tn.from);
       const s1 = resolveMark(plan.marks, L, tn.to);
-      for (let i = Math.ceil((s0 + 12) / spacing); i <= Math.floor((s1 - 12) / spacing) && i < N; i++) skip[i] = 1;
+      // (from a little before each portal: the floor a sample keeps clear is a disc round it, and the cliff the tunnel goes into
+      // should cross the road at the portal, not a floor's width behind it)
+      for (let i = Math.ceil((s0 - 8) / spacing); i <= Math.floor((s1 + 8) / spacing) && i < N; i++) if (i >= 0) skip[i] = 1;
     }
     const all: Key[] = [{ at: 'main', v: 0.3 }];
     canyonFn = makeCanyon({
