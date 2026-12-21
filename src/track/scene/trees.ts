@@ -886,6 +886,9 @@ export function instantiateTrees(inst: Record<SpeciesId, Inst[]>, tier: number, 
         mesh.boundingSphere!.radius += 28;
         const proxied = winter && (sp === 'spruce' || sp === 'pine' || sp === 'snowbirch');
         mesh.castShadow = !proxied;
+        // (it casts only while the camera is near, and is hidden while it is far: the warm-up frame must still know its kind,
+        // see render/casters.ts)
+        if (!proxied) mesh.userData.xrNearCaster = true;
         mesh.receiveShadow = true;
         mesh.name = `tree0_${sp}_${key}_${vi}`;
         group.add(mesh);

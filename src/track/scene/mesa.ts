@@ -13,6 +13,7 @@ import { archRibbon, archSpec, emitArch, inArch } from './mesaArch';
 import { balancedShape, emitStone, finShape, hoodooShape, placeStones, standingReach, stoneReach, type StandingShape } from './mesaLoose';
 import { makeMesaMaterials } from './mesaMat';
 import { emitSpire, needleSpires, spireHull } from './mesaNeedle';
+import { emitMouth, inMouth, mouthLintel, mouthSpecs } from './mesaPortal';
 import { bakeZenith, creased, smoothNormals, StoneBuf } from './mesaStone';
 
 /** The share of the fallen stone that lies at all, by quality tier. */
@@ -141,6 +142,26 @@ export function buildMesa(ctx: Ctx): THREE.Object3D | null {
     add(b, 'mesa_arch');
     cast(archRibbon(a));
     ctx.reserved.push((x, z, m) => inArch(a, x, z, m));
+  }
+
+  // the mouths of the tunnels that go into the rock
+  {
+    const b = new StoneBuf();
+    for (const td of rt.def.tunnels ?? []) {
+      if (!td.rockMouths) continue;
+      mouthSpecs(rt, td, seed + 701).forEach((m) => {
+        // (the ground over the tube: the land where it is higher than the cover rocks.ts lays over the tube's sides)
+        const over = (x: number, z: number): number => {
+          const across = Math.abs((x - m.cx) * m.lx + (z - m.cz) * m.lz);
+          const k = Math.min(1, Math.max(0, (across - (m.a + 0.5)) / 8.5));
+          return Math.max(rt.fieldHeight(x, z), m.cy + m.cover * (1 - k * k * (3 - 2 * k))) - 0.5;
+        };
+        emitMouth(b, m, over, ground, detail);
+        cast(mouthLintel(m));
+        ctx.reserved.push((x, z, mg) => inMouth(m, x, z, mg));
+      });
+    }
+    add(b, 'mesa_mouths');
   }
 
   // the standing rock: each kind one shape, set down where the def says

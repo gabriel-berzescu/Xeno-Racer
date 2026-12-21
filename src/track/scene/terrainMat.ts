@@ -59,6 +59,10 @@ vec3 gCityGlow;
 #ifdef XR_SHORE
 float gShore;
 #endif
+#ifdef XR_MESA
+float gMesaSteep;
+float gMesaBedY;
+#endif
 float gWRock;
 float gWDirt;
 float gWMoss;
@@ -92,7 +96,8 @@ vec3 xrGrassMacro(vec4 n0, vec4 n1, vec4 n2, vec4 n3, vec3 tint) {
  * ground (mesaMat.ts). Both chunks are statements, not functions, and read what the terrain's shader has in scope where they stand:
  * `vWPos` (the world position; its y picks the bed), `vWNormal`, `slope`, `wuv`, the noise samples `gN1` and `gN2` (`gN3` and
  * `wB` for the slickrock), `uNoise`, `uRock`, `uAvgRock` and `flattenTex`. The first leaves `nw`, `steep`, `bed`, `grain`, `sw`
- * and the wall's colour `cWall`; the second the colour of the same stone seen from above, `cSlick`.
+ * and the wall's colour `cWall`, and sets the globals `gMesaSteep` and `gMesaBedY` for the ledges of the normal; the second leaves
+ * the colour of the same stone seen from above, `cSlick`.
  */
 export const MESA_WALL_GLSL = /* glsl */ `    vec3 nw = normalize(vWNormal);
     float steep = smoothstep(0.3, 0.62, slope);
@@ -107,6 +112,8 @@ export const MESA_WALL_GLSL = /* glsl */ `    vec3 nw = normalize(vWNormal);
     cBed = mix(cBed, vec3(0.72, 0.5, 0.33), smoothstep(0.6, 0.74, bed));
     // thin beds within the thick ones, and a ledge of shadow under the hard ones
     cBed *= 0.86 + 0.28 * bedC;
+    gMesaSteep = steep;
+    gMesaBedY = bedY;
     // the rock's own grain, from above on the flats and from the side on the walls
     vec2 sw = nw.xz * nw.xz;
     sw /= max(sw.x + sw.y, 1e-4);
@@ -287,6 +294,17 @@ const FRAG_NORMAL = /* glsl */ `
   if (uLayers > 2.5) nxy += (unpackN(texture2D(uDirtN, wuv / 4.2), 1.0).xy - unpackN(textureLod(uDirtN, wuv / 4.2, 4.0), 1.0).xy) * gWDirt;
   vec3 mapN = normalize(vec3(nxy, 1.0));
   normal = normalize( tbn * mapN );
+#ifdef XR_MESA
+  // The beds of a cliff stand out of it by their hardness: every hard one is a ledge, lit on top and dark beneath under a light that
+  // falls straight down. The face's normal is tipped up and down by the slope of the beds' own profile (the thin beds, and a little
+  // of the thick ones), where the face is steep.
+  {
+    float thin = texture2D(uNoise, vec2(0.127, (gMesaBedY + 0.28) * 0.21)).b - texture2D(uNoise, vec2(0.127, (gMesaBedY - 0.28) * 0.21)).b;
+    float thick = texture2D(uNoise, vec2(0.713, (gMesaBedY + 1.1) * 0.043)).g - texture2D(uNoise, vec2(0.713, (gMesaBedY - 1.1) * 0.043)).g;
+    vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    normal = normalize(normal - upV * ((thin * 1.3 + thick * 1.1) * gMesaSteep * (1.0 - 0.6 * gFar)));
+  }
+#endif
 #endif
 `;
 
@@ -441,7 +459,7 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
   if (groves) mat.defines = { ...(mat.defines ?? {}), XR_WOOD: '' };
   // canyon country is rock and sand from end to end
   if (mesa) mat.defines = { ...(mat.defines ?? {}), XR_MESA: '' };
-  mat.customProgramCacheKey = () => 'terrain-splat-v11-' + ctx.q.splatLayers + (neon ? '-neon' : '') + (shore ? '-shore' : '') + (groves ? '-wood' : '') + (mesa ? '-mesa' : '');
+  mat.customProgramCacheKey = () => 'terrain-splat-v12-' + ctx.q.splatLayers + (neon ? '-neon' : '') + (shore ? '-shore' : '') + (groves ? '-wood' : '') + (mesa ? '-mesa' : '');
   mat.userData.wetShader = true;
   return mat;
 }

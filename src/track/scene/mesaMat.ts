@@ -54,6 +54,8 @@ uniform float uWet;
 varying vec3 vWPos;
 varying vec3 vWNormal;
 varying vec4 vRock;
+float gMesaSteep;
+float gMesaBedY;
 vec3 flattenTex(sampler2D t, vec2 uv, vec3 avg, float lod) {
   vec3 c = texture2D(t, uv).rgb;
   vec3 low = textureLod(t, uv, lod).rgb;
@@ -96,6 +98,13 @@ const FRAG_NORMAL = /* glsl */ `#include <normal_fragment_maps>
     vec3 bump = vec3(0.0, tx.y, tx.x) * bw.x + vec3(ty.x, 0.0, ty.y) * bw.y + vec3(tz.x, tz.y, 0.0) * bw.z;
     vec3 nb = normalize(nwd + 1.1 * bump);
     normal = normalize((viewMatrix * vec4(nb, 0.0)).xyz);
+    // the beds are ledges of light and shadow, as on the ground's own cliffs (terrainMat.ts, the XR_MESA part of its normal: the
+    // same statements, kept in step with it by hand)
+    float thin = texture2D(uNoise, vec2(0.127, (gMesaBedY + 0.28) * 0.21)).b - texture2D(uNoise, vec2(0.127, (gMesaBedY - 0.28) * 0.21)).b;
+    float thick = texture2D(uNoise, vec2(0.713, (gMesaBedY + 1.1) * 0.043)).g - texture2D(uNoise, vec2(0.713, (gMesaBedY - 1.1) * 0.043)).g;
+    vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float far = smoothstep(60.0, 300.0, length(vViewPosition));
+    normal = normalize(normal - upV * ((thin * 1.3 + thick * 1.1) * gMesaSteep * (1.0 - 0.6 * far)));
   }`;
 
 /** The direct light, times the share of it that comes down past the ledges. */
@@ -124,7 +133,7 @@ export function makeMesaMaterials(ctx: Ctx): MesaMaterials {
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_fragment_begin>', FRAG_LIGHT);
   };
-  rock.customProgramCacheKey = () => 'mesa-rock-1';
+  rock.customProgramCacheKey = () => 'mesa-rock-2';
   // (its shader darkens it in the rain itself)
   rock.userData.wetShader = true;
 
