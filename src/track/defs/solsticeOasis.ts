@@ -13,7 +13,7 @@ export const solsticeOasis: OasisDef = {
   seed: 18,
   birds: {
     count: 56,
-    scale: 1.3,
+    scale: 1.6,
     cliffs: [
       // the two walls of the Narrows: a slot
       { from: m('Umbra', 30), to: m('Penumbra/e', -70), side: 'B', share: 0.42, slot: true },
@@ -22,8 +22,8 @@ export const solsticeOasis: OasisDef = {
     ],
     wheels: [
       // over the Narrows, above the rim: seen from the road as birds crossing the strip of sky
-      { x: 624, z: 250, r: [26, 52], y: [80, 110], cliffs: [0] },
-      { x: 716, z: 436, r: [24, 48], y: [80, 106], cliffs: [0] },
+      { x: 624, z: 250, r: [26, 52], y: [77, 96], cliffs: [0] },
+      { x: 716, z: 436, r: [24, 48], y: [77, 94], cliffs: [0] },
       // round the Gnomon
       { x: 1210, z: 798, r: [42, 66], y: [44, 112], cliffs: [1] },
       // over the pool

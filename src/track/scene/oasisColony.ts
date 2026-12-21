@@ -132,9 +132,20 @@ export function findPerches(rt: TrackRuntimeImpl, def: ColonyDef): Perch[] {
           // the lip: a cliff has just been climbed, and the ground goes on level
           if (risen && y - prev < 0.3 && y - roadY >= PERCH_UP && y - h(d - 2.5) > 4.5 && h(d + 1) - y < 0.6) {
             const far = h(d + 14);
-            // (open air in front of it: a place at the back of an alcove of the wall is no place to land on)
+            // (open air in front of it, and to both sides of the way in: a place at the back of an alcove of the wall, or beside
+            // a spur of it, is no place to come down to)
             let open = true;
-            for (const back of [6, 12, 20, 34]) if (d - back > wall && h(d - back) > y - 9) open = false;
+            const room = cl.slot ? 5 : 11;
+            for (const back of cl.slot ? [6, 11] : [12, 22, 34]) {
+              const bx = rt.X[i] + ox * (d - back);
+              const bz = rt.Z[i] + oz * (d - back);
+              // (to the sides and outward: behind it is the cliff it stands on)
+              for (const a of [-1.6, -0.8, 0, 0.8, 1.6]) {
+                const cx = -ox * Math.cos(a) + oz * Math.sin(a);
+                const cz = -oz * Math.cos(a) - ox * Math.sin(a);
+                if (rt.heightFast(bx + cx * room, bz + cz * room) > y - 7) open = false;
+              }
+            }
             if (open)
               out.push({ x: rt.X[i] + ox * (d + 0.25), y: h(d + 0.25), z: rt.Z[i] + oz * (d + 0.25), nx: -ox, nz: -oz, cliff: ci, s, sgn, d: d + 0.25, rim: far - y < 3, up: y - roadY });
             found++;
