@@ -3,6 +3,7 @@
  * The final ground = T + E, where E (see runtime.ts) carves the terrain around the road corridor.
  * Pure math (headless).
  */
+import { canyonRun, canyonWall, type CanyonFn, type CanyonSample } from './canyon';
 import type { CoastFn, CoastSample } from './coast';
 import { Noise2, smoothstep } from './math';
 import type { LakeDef, MapRect, RingFloor, TerrainParams } from './types';
@@ -47,7 +48,7 @@ export interface TerrainBounds {
   halfH: number;
 }
 
-export function makeTerrain(p: TerrainParams, b: TerrainBounds, ice?: LakeDef | null, coast?: CoastFn | null): TerrainFn {
+export function makeTerrain(p: TerrainParams, b: TerrainBounds, ice?: LakeDef | null, coast?: CoastFn | null, canyonFn?: CanyonFn | null): TerrainFn {
   const n1 = new Noise2(p.seed);
   const n2 = new Noise2(p.seed * 31 + 7);
   const n3 = new Noise2(p.seed * 131 + 11);
@@ -65,6 +66,25 @@ export function makeTerrain(p: TerrainParams, b: TerrainBounds, ice?: LakeDef | 
   const warp = ocean?.warp ?? [34, 300];
   const islets = ocean?.islets ?? [];
   const cs: CoastSample = { d: 0, width: 0, rise: 0.07, bed: 10, slope: 0.05 };
+  const canyon = canyonFn ? p.canyon : undefined;
+  const cwarp = canyon?.warp ?? [9, 150];
+  const skirt = canyon?.skirt ?? [1.6, 11];
+  const stacks = canyon?.stacks ?? [];
+  const cn: CanyonSample = { d: 0, y: 0, width: 0, sheer: 0.3 };
+  // the edge of the land: its unit normal (pointing into the land, the left of the line), how far the wall runs, how it wanders
+  const scarp = canyon?.scarp;
+  let scNx = 0;
+  let scNz = 0;
+  if (scarp) {
+    const tx = scarp.to[0] - scarp.from[0];
+    const tz = scarp.to[1] - scarp.from[1];
+    const tl = Math.hypot(tx, tz) || 1;
+    // (heading along the line, the left is (tz, -tx) on the world's map, whose x runs west)
+    scNx = tz / tl;
+    scNz = -tx / tl;
+  }
+  const scRun = canyon ? canyonRun(canyon) : 0;
+  const scWarp = scarp?.warp ?? [40, 500];
   // the sea on the layout's map (east = -x, north = +z): water minus the land standing in it
   const seaDistance = (x: number, z: number): number => {
     if (!sea) return Infinity;
@@ -109,6 +129,39 @@ export function makeTerrain(p: TerrainParams, b: TerrainBounds, ice?: LakeDef | 
       const dx = x - bp.x;
       const dz = z - bp.z;
       h += bp.h * Math.exp(-(dx * dx + dz * dz) / (bp.r * bp.r));
+    }
+    if (scarp && canyon) {
+      // the edge of the land: beyond its line the ground goes down the same cliffs and benches to the plain, and the plain goes on
+      const inside = (x - scarp.from[0]) * scNx + (z - scarp.from[1]) * scNz;
+      const dw = inside + scRun + scWarp[0] * (n3.noise(x / scWarp[1] + 7.9, z / scWarp[1] + 2.4) + 0.3 * n3.noise(x / (scWarp[1] * 0.23) - 1.1, z / (scWarp[1] * 0.23) + 5.7));
+      const rel = h - p.base;
+      const cap = scarp.plain + rel + (dw > 0 ? canyonWall(canyon, dw, 0.3) : Math.max(-14, dw * 0.02));
+      if (cap < h) h = cap;
+    }
+    if (canyon && canyonFn) {
+      // canyon country: the land is capped by the canyon's own profile, from the road outward (a floor, a skirt of scree, the wall)
+      canyonFn(x, z, cn);
+      // (the wall's line wanders outward only, in alcoves: the floor is never narrower than its keyed width, which is what keeps the
+      // cliff off the strips of ground that the road's own mesh lays beside the barrier. By up to three tenths of that width.)
+      const wk = Math.min(cwarp[0], 0.3 * cn.width);
+      const wn = 0.5 + 0.36 * (n3.noise(x / cwarp[1] + 13.7, z / cwarp[1] - 4.2) + 0.4 * n3.noise(x / (cwarp[1] * 0.27) - 6.1, z / (cwarp[1] * 0.27) + 9.9));
+      const d = cn.d - wk * Math.min(1, Math.max(0, wn));
+      const cap = d <= 0 ? cn.y + skirt[0] * smoothstep(-skirt[1], 0, d) : cn.y + skirt[0] + canyonWall(canyon, d, cn.sheer);
+      if (cap < h) h = cap;
+      for (let i = 0; i < stacks.length; i++) {
+        const it = stacks[i];
+        const dx = x - it.x;
+        const dz = z - it.z;
+        const r = Math.sqrt(dx * dx + dz * dz);
+        if (r > it.r * 1.3 + 20) continue;
+        // (a ragged outline, a top that is not a table, and a foot of scree)
+        const rr = it.r * (1 + 0.2 * n3.noise(x / (it.r * 0.9) + 3.3, z / (it.r * 0.9) - 7.1));
+        const di = rr - r;
+        const sheer = it.sheer ?? 0.8;
+        const top = it.h * (0.9 + 0.1 * n2.noise(x / 23 + 1.9, z / 23 + 5.5));
+        const hi = h + (di >= 0 ? top * smoothstep(0, rr * (1 - 0.85 * sheer), di) + 2.2 : 2.2 * Math.max(0, 1 + di / 14));
+        if (di > -14 && hi > h) h = hi;
+      }
     }
     if (lake) {
       const dx = x - lake.x;

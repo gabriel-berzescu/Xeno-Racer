@@ -114,7 +114,8 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   ctx.progress(0.65, 'trees');
   const trees = await buildTrees(ctx);
   if (trees) root.add(trees);
-  const tufts = rt.def.winter ? null : buildTufts(ctx);
+  // (no grass grows on snow, nor on the rock and sand of canyon country)
+  const tufts = rt.def.winter || rt.def.terrain.canyon ? null : buildTufts(ctx);
   if (tufts) root.add(tufts);
 
   // every plain material below the root gets a wetness-aware tint (the road and terrain shaders do their own)

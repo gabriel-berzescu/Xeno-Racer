@@ -23,6 +23,7 @@ import {
 import { LUT_E0, type SkyModel } from './atmosphere';
 import type { EnvSolution } from './environment';
 import { makeCloudNoise } from './noise';
+import { shadeSunPhase, SOLAR } from './orbital';
 import { skyFragmentShader, skyVertexShader } from './skyShader';
 
 /**
@@ -40,6 +41,8 @@ export class SkyDome {
   readonly orbitalMaterial: ShaderMaterial;
   /** And with the sky of a great ring (archShader.ts): the ordinary sky, and the arch of the ring across it. */
   readonly archMaterial: ShaderMaterial;
+  /** And with the sky of a ring that goes round its star: the arch in stripes of day and night, the shades, the walls of the band. */
+  readonly shadeMaterial: ShaderMaterial;
   private lutTexture: DataTexture | null = null;
   /** The sky model the LUT texture was made from: a solution made of the same model (a blend) keeps the texture. */
   private lutModel: SkyModel | null = null;
@@ -116,6 +119,14 @@ export class SkyDome {
         uFogDens: { value: 0 },
         uLocalLight: { value: new Vector3() },
         uLocalAmb: { value: new Vector3() },
+        uShade: { value: new Vector4(90, 0.3, 9, 1e9) },
+        uShadeBand: { value: new Vector4(0, 1e6, 16, 0) },
+        uFilmE: { value: new Vector4(1, 1, 1, 1) },
+        uFilmM: { value: new Vector4(1, 1, 1, 1) },
+        uFilmDepth: { value: new Vector2(1, 1) },
+        uFilmDeepE: { value: new Vector3(1, 1, 1) },
+        uFilmDeepM: { value: new Vector3(1, 1, 1) },
+        uSunFilter: { value: new Vector3(1, 1, 1) },
         uLutB: { value: null },
         uSkyScaleB: { value: 1 },
         uLutMix: { value: 0 },
@@ -147,6 +158,19 @@ export class SkyDome {
       name: 'xr.sky.arch',
       uniforms: this.material.uniforms,
       defines: { XR_ARCH: '' },
+      vertexShader: skyVertexShader,
+      fragmentShader: skyFragmentShader,
+      depthWrite: false,
+      depthTest: true,
+      depthFunc: LessEqualDepth,
+      toneMapped: false,
+      fog: false,
+    });
+
+    this.shadeMaterial = new ShaderMaterial({
+      name: 'xr.sky.shades',
+      uniforms: this.material.uniforms,
+      defines: { XR_ARCH: '', XR_SHADES: '' },
       vertexShader: skyVertexShader,
       fragmentShader: skyFragmentShader,
       depthWrite: false,
@@ -235,7 +259,7 @@ export class SkyDome {
     (u.uSunAz.value as Vector2).set(sol.skyAz[0], sol.skyAz[1]);
     // a circuit inside an orbital ring wears the ring's sky
     const ob = sol.orbital;
-    const mat = ob ? (ob.ring.great ? this.archMaterial : this.orbitalMaterial) : this.material;
+    const mat = ob ? (ob.ring.shades ? this.shadeMaterial : ob.ring.great ? this.archMaterial : this.orbitalMaterial) : this.material;
     this.mesh.material = mat;
     this.envMesh.material = mat;
     if (ob) {
@@ -248,6 +272,19 @@ export class SkyDome {
       (u.uLandAmb.value as Vector3).set(ob.landAmb[0], ob.landAmb[1], ob.landAmb[2]);
       u.uLandLights.value = ob.lights;
       (u.uStructure.value as Vector3).set(ob.structure[0], ob.structure[1], ob.structure[2]);
+      const sh = ob.ring.shades;
+      if (sh && ob.sunFilter) {
+        // (the shades are as wide across the band as hides the drawn sun, with a third to spare)
+        const half = ob.ring.radius * (1 - sh.orbit) * Math.tan(1.3 * SOLAR.sunRadius);
+        (u.uShade.value as Vector4).set(ob.phase, sh.orbit, sh.count, half);
+        (u.uShadeBand.value as Vector4).set((ob.ring.rims[0] + ob.ring.rims[1]) / 2, sh.wall, shadeSunPhase(sh), 0);
+        (u.uFilmE.value as Vector4).set(SOLAR.evening.tint[0], SOLAR.evening.tint[1], SOLAR.evening.tint[2], SOLAR.evening.width);
+        (u.uFilmM.value as Vector4).set(SOLAR.morning.tint[0], SOLAR.morning.tint[1], SOLAR.morning.tint[2], SOLAR.morning.width);
+        (u.uFilmDepth.value as Vector2).set(SOLAR.evening.depth, SOLAR.morning.depth);
+        (u.uFilmDeepE.value as Vector3).set(SOLAR.evening.deep[0], SOLAR.evening.deep[1], SOLAR.evening.deep[2]);
+        (u.uFilmDeepM.value as Vector3).set(SOLAR.morning.deep[0], SOLAR.morning.deep[1], SOLAR.morning.deep[2]);
+        (u.uSunFilter.value as Vector3).set(ob.sunFilter[0], ob.sunFilter[1], ob.sunFilter[2]);
+      }
       u.uFogDens.value = sol.fogDensity;
       const li = sol.lightIntensity / Math.PI;
       (u.uLocalLight.value as Vector3).set(sol.lightColor[0] * li, sol.lightColor[1] * li, sol.lightColor[2] * li);
@@ -298,6 +335,7 @@ export class SkyDome {
     this.material.dispose();
     this.orbitalMaterial.dispose();
     this.archMaterial.dispose();
+    this.shadeMaterial.dispose();
     this.lutTexture?.dispose();
     for (const t of this.dayLuts.values()) t.dispose();
     this.dayLuts.clear();

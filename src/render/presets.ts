@@ -48,6 +48,11 @@ export interface TodPreset {
   /** The sky's radiance scale, in place of sunE * skyGain (the light there is not always the sun's), and the phase of the ring's day (degrees). */
   skyScale?: number;
   phaseDeg?: number;
+  /**
+   * What stands between the sun and the air lets this much of its light through, per colour (on a ring that goes round its star: the
+   * shade's edge, orbital.ts): the light, and the whole sky with it, are that colour. The sun's disc is drawn through it by the sky.
+   */
+  sunFilter?: [number, number, number];
 }
 
 export const TOD: Record<TimeOfDay, TodPreset> = {

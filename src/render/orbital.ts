@@ -22,7 +22,7 @@
  * the north in the evening, overhead at midnight, to the south before dawn. One directional light does both: it dims to nothing as
  * the sun goes behind the land and comes up again from the other side.
  */
-import type { OrbitalRing, TimeOfDay } from '../core/contracts';
+import type { OrbitalRing, RingShades, TimeOfDay } from '../core/contracts';
 import type { RGB } from './atmosphere';
 import { TOD, type TodPreset } from './presets';
 
@@ -295,6 +295,8 @@ export interface OrbitalLook {
   lights: number;
   /** The light on the white structure of the glass (ambient radiance per unit albedo). */
   structure: RGB;
+  /** On a ring that goes round its star: what the shade over the sun lets through of its disc as a whole (the phase is the day's). */
+  sunFilter: RGB | null;
 }
 
 const _planet: [number, number, number] = [0, 0, 0];
@@ -314,7 +316,7 @@ export function orbitalTurn(look: OrbitalLook, phaseDeg: number): OrbitalLook {
 }
 
 export function orbitalLook(ring: OrbitalRing, phaseDeg: number, planetLum: number, skyAmbient: RGB, light: RGB): OrbitalLook {
-  const world = ring.great ? GREAT : ORBITAL;
+  const world = ring.shades ? SOLAR : ring.great ? GREAT : ORBITAL;
   return orbitalTurn(
     {
       ring,
@@ -327,6 +329,7 @@ export function orbitalLook(ring: OrbitalRing, phaseDeg: number, planetLum: numb
       landAmb: world.landAmb,
       lights: world.lights,
       structure: [skyAmbient[0] * 0.5 + light[0] * 0.05, skyAmbient[1] * 0.5 + light[1] * 0.05, skyAmbient[2] * 0.5 + light[2] * 0.05],
+      sunFilter: ring.shades ? shadeLight(ring.shades, phaseDeg) : null,
     },
     phaseDeg,
   );
@@ -429,6 +432,165 @@ export function greatHour(timeOfDay: TimeOfDay): TodPreset {
     trueSunAzDeg: sun.az,
     // the daylight of a world, given back: white, a little to the blue of its seas and its air
     lightRGB: [0.84, 0.91, 1.0],
+    phaseDeg: phase,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// A ring that goes round its star: `OrbitalRing.shades`
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// The same sum once more. A floor that turns once in nine days weighs 1 g at 150.2 million km from its axis: the size of the Earth's
+// orbit, within half a part in a hundred. So this ring does go round its star, with the star at its centre, and three things follow:
+//
+//   the sun     is at the zenith (the axis is overhead, and the star is on it), at every hour and for ever. It does not rise or set
+//               and nothing on the ground ever casts a long shadow by it.
+//   the day     is made by shades: nine sheets of foil on a circle three tenths of the way out from the star, each a twentieth of
+//               the way round. They stand still (the star's light holds them up against its pull: what they stop is what carries
+//               them) and the ring turns under them, so every place passes under one of them once in a ninth of a turn: a day of
+//               twenty-four hours, half of it night. One number says where a place is in it, as on the other rings: the phase of
+//               its day in degrees (0 = the edge of the foil uncovers the middle of the sun, 90 = noon, 180 = it covers it again,
+//               270 = midnight). The land to the north is later in its day (the ring turns northward): 40 degrees of the ring to a
+//               day, so the arch has nine days and nine nights along it.
+//   the evening is the edge of a shade. A bare edge would only dim a white light for half an hour; the foil is edged with film, a
+//               few hours wide, rose on the side that brings the morning and amber on the side that brings the evening, deeper
+//               toward the foil. The golden hour of this place is a gold sun straight overhead.
+//
+// At night the light is the arch's: the stripes of it that are in their day, on both sides, the nearer one to the south (where the
+// evening has gone) and low. The game's sun is drawn three times life size, and so the shades are: what is drawn is kept true to
+// itself (the phases of the six hours are where the drawn disc is as far behind the drawn film as it should look).
+
+export const SOLAR = {
+  /** Seconds of a day: a turn of the ring (2 pi sqrt(r / g)) over the number of its shades. */
+  daySeconds: 86400,
+  /** The drawn sun's angular radius (radians): the sky dome's own. */
+  sunRadius: 0.0135,
+  /**
+   * The film along a shade's two edges: its colour at depth 1, how deep it is where it meets the foil, its width (degrees of
+   * phase), and what its inner half goes over to, which is what it lets through beside the foil itself: amber into crimson on the
+   * side that brings the evening (the last light is an ember under a sky gone to plum), rose into violet on the side that brings
+   * the morning.
+   */
+  evening: { tint: [1.0, 0.6, 0.27] as RGB, depth: 2.0, width: 46, deep: [0.5, 0.11, 0.2] as RGB },
+  morning: { tint: [1.0, 0.68, 0.6] as RGB, depth: 1.8, width: 44, deep: [0.44, 0.2, 0.5] as RGB },
+  /** The phase of the hour called night (degrees): three hours after the sun went out. */
+  nightPhase: 225,
+  /** The light of the arch on the circuit at night (the directional light's strength), and how far from the zenith it leans to the south (degrees). */
+  archLight: 0.92,
+  archLean: 20,
+  nightSky: 0.62,
+  nightExposure: 3.4,
+  nightStars: 0.85,
+  /** Dry air over rock: the visibility is this many times an ordinary day's. */
+  clarity: 2.1,
+  /** Sunlight on the ring's land, radiance per unit albedo (the stripes of the arch that are in their day). */
+  landSun: [1.0, 0.97, 0.92] as RGB,
+  landAmb: [0.06, 0.075, 0.1] as RGB,
+  lights: 0.1,
+  /** What the ground gives back of the light that falls on it: sandstone, in place of a meadow's grey-green. */
+  ground: [0.4, 0.25, 0.17] as RGB,
+};
+
+/** The phase of a shaded ring's day at each of the game's times of day (degrees). */
+export const SHADE_PHASE: Record<TimeOfDay, number> = { dawn: 356, morning: 46, noon: 90, golden: 156, dusk: 185, night: SOLAR.nightPhase };
+
+/** How many degrees of the phase of the day the drawn sun's radius is, on a ring with these shades. */
+export function shadeSunPhase(shades: RingShades): number {
+  // (near the zenith a shade's edge crosses f / (1 - f) of a degree of sky for a degree round the star, and a day is 360 / count of those)
+  const skyPerPhase = shades.orbit / ((1 - shades.orbit) * shades.count);
+  return SOLAR.sunRadius / DEG / skyPerPhase;
+}
+
+/** What a shade lets through at a phase of the day, on a line of sight: nothing under the foil, the film's colour beside it. Written into `out`. */
+export function shadeFilm(phaseDeg: number, out: RGB = [0, 0, 0]): RGB {
+  const e = wrap360(phaseDeg - 90) - 180; // from the middle of the night: negative before it (the evening), positive after (the morning)
+  const a = Math.abs(e) - 90;
+  if (a < 0) {
+    out[0] = out[1] = out[2] = 0;
+    return out;
+  }
+  const film = e < 0 ? SOLAR.evening : SOLAR.morning;
+  const u = Math.max(0, 1 - a / film.width);
+  const g = film.depth * Math.pow(u, 1.5);
+  const t = Math.min(1, Math.max(0, (u - 0.5) / 0.5));
+  const k = t * t * (3 - 2 * t);
+  out[0] = Math.pow(film.tint[0], g) * (1 - k) + film.deep[0] * k;
+  out[1] = Math.pow(film.tint[1], g) * (1 - k) + film.deep[1] * k;
+  out[2] = Math.pow(film.tint[2], g) * (1 - k) + film.deep[2] * k;
+  return out;
+}
+
+const _film: RGB = [0, 0, 0];
+
+/** The light of the sun as a whole at a phase of the day: `shadeFilm` over the disc (the edge of the foil is a straight line across it). */
+export function shadeLight(shades: RingShades, phaseDeg: number, out: RGB = [0, 0, 0]): RGB {
+  const S = shadeSunPhase(shades);
+  const n = 48;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let w = 0;
+  for (let i = 0; i < n; i++) {
+    const x = ((i + 0.5) / n) * 2 - 1;
+    const c = Math.sqrt(1 - x * x);
+    shadeFilm(phaseDeg + S * x, _film);
+    r += _film[0] * c;
+    g += _film[1] * c;
+    b += _film[2] * c;
+    w += c;
+  }
+  out[0] = r / w;
+  out[1] = g / w;
+  out[2] = b / w;
+  return out;
+}
+
+/** Unit direction toward the star from the circuit: over the middle of the band, so a hair off the zenith. (World x; the circuit is near x = 0.) */
+export function shadeSun(ring: OrbitalRing, out: [number, number, number] = [0, 0, 0]): [number, number, number] {
+  const mid = (ring.rims[0] + ring.rims[1]) / 2;
+  const l = Math.hypot(mid, ring.radius);
+  out[0] = mid / l;
+  out[1] = ring.radius / l;
+  out[2] = 0;
+  return out;
+}
+
+/** The dials of each hour that are not the ground's own: exposure for a light that falls straight on the ground, and the mist of a canyon morning. */
+const SHADE_DIALS: Record<TimeOfDay, Partial<TodPreset>> = {
+  dawn: { sunE: 3.5, skyGain: 2.7, exposure: 3.6, darkness: 0.3, stars: 0.3, haze: 1.5, hemi: 0.75, warmth: 0.25 },
+  morning: { sunE: 3.6, skyGain: 2.6, exposure: 1.25, darkness: 0, stars: 0, haze: 1.25, hemi: 0.7, warmth: 0.12 },
+  noon: { sunE: 3.7, skyGain: 2.6, exposure: 1.1, darkness: 0, stars: 0, haze: 0.8, hemi: 0.7, warmth: 0 },
+  golden: { sunE: 3.7, skyGain: 2.6, exposure: 1.9, darkness: 0.05, stars: 0.04, haze: 1.0, hemi: 0.75, warmth: 0.3 },
+  dusk: { sunE: 3.7, skyGain: 2.8, exposure: 6.0, darkness: 0.6, stars: 0.45, haze: 1.1, hemi: 0.8, warmth: 0.15 },
+  night: {},
+};
+
+/**
+ * The look of a circuit on a ring that goes round its star at one of the game's times of day, as a preset the solver understands:
+ * the sun at the zenith at every hour, with what the shade lets through of it (`sunFilter`); and at night the light of the arch.
+ */
+export function shadeHour(ring: OrbitalRing, timeOfDay: TimeOfDay): TodPreset {
+  const shades = ring.shades;
+  if (!shades) return greatHour(timeOfDay);
+  const base = TOD[timeOfDay];
+  const phase = SHADE_PHASE[timeOfDay];
+  const sun = angles(shadeSun(ring, _sun));
+  if (timeOfDay !== 'night') {
+    return { ...base, ...SHADE_DIALS[timeOfDay], elDeg: sun.el, azDeg: sun.az, moon: false, sunFilter: shadeLight(shades, phase), phaseDeg: phase };
+  }
+  return {
+    ...base,
+    elDeg: 90 - SOLAR.archLean,
+    azDeg: 180,
+    sunE: SOLAR.archLight,
+    skyGain: SOLAR.nightSky / SOLAR.archLight,
+    exposure: SOLAR.nightExposure,
+    stars: SOLAR.nightStars,
+    moon: true,
+    trueSunElDeg: sun.el,
+    trueSunAzDeg: sun.az,
+    skyElDeg: 60,
+    lightRGB: [0.86, 0.91, 1.0],
     phaseDeg: phase,
   };
 }

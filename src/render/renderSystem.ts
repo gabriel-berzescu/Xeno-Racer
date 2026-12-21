@@ -600,8 +600,10 @@ class RenderSystemImpl implements XenoRenderSystem {
   private syncSunVis(): Promise<void> {
     const sol = this.solution;
     if (!sol) return Promise.resolve();
-    // (a turning day has no one sun to make the map for: the ring's own land hiding the sun at the ends of the day is in the light itself)
-    const run = this.sunVis.update(this.day ? null : this.terrainSrc, sol.sunDir, SUN_ANGULAR_RADIUS, yieldToBrowser).catch((e: unknown) => {
+    // (a turning day has no one sun to make the map for: the ring's own land hiding the sun at the ends of the day is in the light itself.
+    // And on a ring that goes round its star the sun is at the zenith: no hill hides it from anywhere, and the map, which is made for a
+    // sun at a slant, would put the foot of every cliff in the cliff's shade)
+    const run = this.sunVis.update(this.day || sol.orbital?.ring.shades ? null : this.terrainSrc, sol.sunDir, SUN_ANGULAR_RADIUS, yieldToBrowser).catch((e: unknown) => {
       console.warn('The sun visibility map could not be made; the picture has no terrain shade.', e);
     });
     this.sunMap = run;

@@ -40,6 +40,8 @@ const LIMITS: Record<string, Limits> = {
   xenon: { minRadius: 23, maxGrade: 0.06, minCrestR: 600, minSagR: 500, maxBankDeg: 8.5, elev: [30, 38], length: [4600, 5000], maxFieldStep: 1.0 },
   hyperion: { minRadius: 30, maxGrade: 0.05, minCrestR: 600, minSagR: 500, maxBankDeg: 4.5, elev: [15, 20], length: [5100, 5450], maxFieldStep: 1.0 },
   halcyon: { minRadius: 40, maxGrade: 0.07, minCrestR: 600, minSagR: 500, maxBankDeg: 4.5, elev: [20, 26], length: [5200, 5550], maxFieldStep: 1.0 },
+  // (canyon country: beyond the barrier the ground is a cliff, and is meant to be)
+  solstice: { minRadius: 30, maxGrade: 0.08, minCrestR: 600, minSagR: 500, maxBankDeg: 4.5, elev: [58, 66], length: [4900, 5150], maxFieldStep: 6.0 },
 };
 
 function newGround(): GroundSample {

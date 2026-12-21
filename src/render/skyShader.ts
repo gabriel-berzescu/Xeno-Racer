@@ -50,6 +50,9 @@ uniform float uStars;
 uniform vec3 uMoonDir;
 uniform float uMoonVis;
 uniform vec3 uTrueSunDir;
+#ifdef XR_SHADES
+uniform vec3 uSunFilter;  // what the shade over the sun lets through of its disc, as a whole
+#endif
 uniform vec3 uMoonLight;
 uniform float uQuality;
 uniform float uDeck;      // 1 under a rain-bearing deck (replaces cumulus, sun, stars), 0 for the dry skies, between while one closes in or lifts
@@ -362,6 +365,12 @@ void main() {
 #ifdef XR_ARCH
   // on a great ring: the rest of the ring, an arch beyond the air and in front of the stars
   vec4 arch = archOf(d);
+#ifdef XR_SHADES
+  // (the shades stand between here and the far side of the ring, and between here and the sun)
+  vec3 shadeNear;
+  vec3 shadeAll = shadesOver(d, shadeNear);
+  arch.rgb *= shadeAll;
+#endif
   col += arch.rgb;
 #endif
 
@@ -372,7 +381,12 @@ void main() {
     float disc = 1.0 - smoothstep(0.96, 1.03, x);
     float limb = 0.5 + 0.5 * sqrt(max(1.0 - x * x, 0.0));
     float halo = exp(-max(x - 1.0, 0.0) * 0.55) * 0.045 + exp(-max(x - 1.0, 0.0) * 0.07) * 0.006;
+#ifdef XR_SHADES
+    // the disc is seen through whatever of a shade is in front of it, and its glare is of the light that gets through
+    col += uSunRadiance * (disc * limb * shadeNear + halo * uSunFilter);
+#else
     col += uSunRadiance * (disc * limb + halo);
+#endif
   }
 
   // night: stars, galaxy, moon
@@ -381,8 +395,15 @@ void main() {
 #ifdef XR_ARCH
     horizonFade *= 1.0 - arch.a;
 #endif
+#ifdef XR_SHADES
+    // a shade hides the stars behind it, and its underside has the light of the land's day on it, as the dark of the moon has the Earth's
+    float foil = 1.0 - max(shadeAll.r, max(shadeAll.g, shadeAll.b));
+    col += (stars(d) * 2.4 + galaxy(d) * 0.07) * uStars * horizonFade * (1.0 - foil) + uLandAmb * (0.05 * foil * uStars);
+  }
+#else
     col += (stars(d) * 2.4 + galaxy(d) * 0.07) * uStars * horizonFade;
   }
+#endif
   if (uMoonVis > 0.01) col += moon(d, uMoonVis);
   if (uAurora > 0.01) col += aurora(d) * uAurora * 0.13;
 #endif

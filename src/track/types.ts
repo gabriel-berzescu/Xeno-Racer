@@ -238,8 +238,40 @@ export interface OceanDef {
   islets?: { x: number; z: number; r: number; h: number; sheer?: number }[];
 }
 
+/**
+ * Canyon country: the land is flat-topped rock (the terrain's own base, hills and tilts), and wherever the road runs lower than
+ * the land it runs in a canyon of its own (src/track/canyon.ts): a floor beside the road, then a wall of cliffs and benches up to
+ * the land. Where the road is as high as the land there is no canyon, only the land.
+ */
+export interface CanyonDef {
+  /** How far the floor of the canyon reaches from the centreline on each side (m), keyed along the lap: the wall begins there. */
+  left: Key[];
+  right: Key[];
+  /** The wall from its foot outward: [the height of a cliff (m), the width of the bench above it (m)], one after another. */
+  steps: [number, number][];
+  /** How sheer the wall is on each side (0..1), keyed along the lap: its benches are that much narrower. Default 0.3 all round. */
+  sheer?: { left?: Key[]; right?: Key[] };
+  /** Past the last cliff the ground goes on rising by this much (rise/run) until it meets the land. Default 0.15. */
+  beyond?: number;
+  /** The wall's line is pushed out by noise, in alcoves (never in: the floor keeps its keyed width): how far at most (m), and the wavelength (m). Default [9, 150]. */
+  warp?: [number, number];
+  /** The scree at the foot of the wall: [its height (m), its width (m)]. Default [1.6, 11]. */
+  skirt?: [number, number];
+  /**
+   * The edge of the land: a straight line on the world's map (x, z) from one point through another, the land on its left, and
+   * beyond it the same wall going down to a plain at this elevation. The line wanders as the walls do: amplitude and wavelength (m).
+   */
+  scarp?: { from: [number, number]; to: [number, number]; plain: number; warp?: [number, number] };
+  /** Buttes standing on the floor or on the land: world x and z, the radius (m), the height (m), how sheer the sides are (0..1, default 0.8). */
+  stacks?: { x: number; z: number; r: number; h: number; sheer?: number }[];
+  /** Stacks placed by track mark: lateral offset d (m, + = left of the road). */
+  stacksAt?: { at: Mark; d: number; r: number; h: number; sheer?: number }[];
+}
+
 export interface TerrainParams {
   seed: number;
+  /** Canyon country: the road's own canyons, cut into the land. */
+  canyon?: CanyonDef;
   /** An island circuit: the sea, and the land beside the road. */
   ocean?: OceanDef;
   /** The circuit lies inside an orbital ring: the ground curls up to the north and south, and ends at the rims. */
@@ -349,6 +381,8 @@ export interface VegetationDef {
   slopeMax: number;
   /** Tree height range (m) for the base species scale. */
   scale: number;
+  /** No tree stands on ground higher than this (m): in canyon country the trees keep to the floors, where the water is. */
+  maxY?: number;
 }
 
 export interface StandDef {

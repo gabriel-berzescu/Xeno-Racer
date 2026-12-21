@@ -560,6 +560,7 @@ function scatter(ctx: Ctx, veg: VegetationDef, far = 0): { near: Record<SpeciesI
       const p = accept0 * (0.04 + 0.96 * forest) * (0.15 + 0.85 * ramp);
       if (rnd() > p) continue;
       const y = rt.fieldHeight(px, pz);
+      if (veg.maxY !== undefined && y > veg.maxY) continue;
       if (lakeLevel !== null && y < lakeLevel + 0.9) continue;
       // (none on the ice of a frozen lake, and few on its shore)
       if (rt.iceLake && rt.terrain.iceMask(px, pz) > 0.04) continue;
@@ -664,6 +665,7 @@ function scatterFar(ctx: Ctx, veg: VegetationDef, far: number, pick: () => Speci
       const thin = FAR_DENSITY_IN + (FAR_DENSITY_OUT - FAR_DENSITY_IN) * smoothstep(veg.reach, veg.reach + 400, m);
       if (sp0 > accept0 * forest * thin * (1 - smoothstep(far * 0.75, far, m))) continue;
       const y = rt.fieldHeight(px, pz);
+      if (veg.maxY !== undefined && y > veg.maxY) continue;
       if (lakeLevel !== null && y < lakeLevel + 0.9) continue;
       if (rt.iceLake && rt.terrain.iceMask(px, pz) > 0.04) continue;
       const hx = (rt.fieldHeight(px + e, pz) - rt.fieldHeight(px - e, pz)) / (2 * e);

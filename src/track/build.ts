@@ -1,13 +1,14 @@
 /**
  * Builds a TrackRuntimeImpl from a TrackDef: plan -> samples -> elevation / bank / widths / zones.
  */
+import { makeCanyon, type CanyonFn } from './canyon';
 import { makeCoast, type CoastFn } from './coast';
 import { DEG } from './math';
 import { PlanSampler, buildPlan, resolveMark } from './plan';
 import { buildChannels, buildElevation, interpKeys } from './profile';
 import { TrackRuntimeImpl } from './runtime';
 import { makeTerrain } from './terrain';
-import type { LakeDef, TrackDef } from './types';
+import type { Key, LakeDef, TrackDef } from './types';
 
 export function buildRuntime(def: TrackDef): TrackRuntimeImpl {
   const plan = buildPlan(def.plan, def.dir);
@@ -120,6 +121,39 @@ export function buildRuntime(def: TrackDef): TrackRuntimeImpl {
       riseR: interpKeys(ocean.rise?.right ?? [{ at: 'main', v: 0.07 }], plan.marks, L, N, spacing),
     });
   }
+  // canyon country: the canyon is a distance from the road too, with the road's elevation in it; a road underground cuts none
+  let canyonFn: CanyonFn | null = null;
+  const canyon = def.terrain.canyon;
+  if (canyon) {
+    const skip = new Uint8Array(N + 1);
+    for (const tn of def.tunnels ?? []) {
+      const s0 = resolveMark(plan.marks, L, tn.from);
+      const s1 = resolveMark(plan.marks, L, tn.to);
+      for (let i = Math.ceil((s0 + 12) / spacing); i <= Math.floor((s1 - 12) / spacing) && i < N; i++) skip[i] = 1;
+    }
+    const all: Key[] = [{ at: 'main', v: 0.3 }];
+    canyonFn = makeCanyon({
+      canyon,
+      X,
+      Z,
+      PHI,
+      Y,
+      N,
+      spacing,
+      left: interpKeys(canyon.left, plan.marks, L, N, spacing),
+      right: interpKeys(canyon.right, plan.marks, L, N, spacing),
+      sheerL: interpKeys(canyon.sheer?.left ?? all, plan.marks, L, N, spacing),
+      sheerR: interpKeys(canyon.sheer?.right ?? all, plan.marks, L, N, spacing),
+      skip,
+    });
+    if (canyon.stacksAt?.length) {
+      const extra = canyon.stacksAt.map((b) => {
+        const i = Math.min(N - 1, Math.round(resolveMark(plan.marks, L, b.at) / spacing));
+        return { x: X[i] + Math.cos(PHI[i]) * b.d, z: Z[i] - Math.sin(PHI[i]) * b.d, r: b.r, h: b.h, sheer: b.sheer };
+      });
+      terrainParams = { ...terrainParams, canyon: { ...canyon, stacks: [...(canyon.stacks ?? []), ...extra] } };
+    }
+  }
   const terrain = makeTerrain(
     terrainParams,
     {
@@ -130,6 +164,7 @@ export function buildRuntime(def: TrackDef): TrackRuntimeImpl {
     },
     iceLake,
     coast,
+    canyonFn,
   );
 
   const sectors: [number, number] = [resolveMark(plan.marks, L, def.sectors[0]), resolveMark(plan.marks, L, def.sectors[1])];

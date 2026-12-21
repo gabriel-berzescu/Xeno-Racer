@@ -154,6 +154,22 @@ export interface OrbitalRing {
    * hour does not turn during a race. See src/render/orbital.ts.
    */
   great?: boolean;
+  /**
+   * A great ring that goes round its star (a ringworld), and not round a point of its own orbit: the star stands at the centre of
+   * the ring, so the sun is at the zenith of every place on its floor, at every hour, and never moves. What makes the night is a
+   * circle of shades between the star and the floor, which the floor passes under as the ring turns. Only with `great`.
+   */
+  shades?: RingShades;
+}
+
+/** The shades of a ring that goes round its star: sheets of foil that stand still on the star's light while the ring turns under them. */
+export interface RingShades {
+  /** How many stand round the star, evenly: the floor passes under every one of them in a turn of the ring, so a turn is this many days. */
+  count: number;
+  /** The radius of their circle, as a share of the ring's. */
+  orbit: number;
+  /** The height of the walls at the two edges of the band, which hold the air (m). */
+  wall: number;
 }
 
 /**
