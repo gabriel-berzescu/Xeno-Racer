@@ -12,13 +12,13 @@ import { m } from './dsl';
 export const solsticeOasis: OasisDef = {
   seed: 18,
   birds: {
-    count: 56,
+    count: 60,
     scale: 1.6,
     cliffs: [
       // the two walls of the Narrows: a slot
-      { from: m('Umbra', 30), to: m('Penumbra/e', -70), side: 'B', share: 0.42, slot: true },
+      { from: m('Umbra', 30), to: m('Penumbra/e', -70), side: 'B', share: 0.5, slot: true },
       // the wall of the Amphitheatre outside the hairpin, and round to where the road leaves the bowl
-      { from: m('S7', 120), to: m('Vespers', 40), side: 'L', share: 0.58 },
+      { from: m('S7', 120), to: m('Vespers', 40), side: 'L', share: 0.5 },
     ],
     wheels: [
       // over the Narrows, above the rim: seen from the road as birds crossing the strip of sky
@@ -52,9 +52,10 @@ export const solsticeOasis: OasisDef = {
   },
   shade: {
     // white, saffron, ochre
-    cloth: [0xf4efe2, 0xf4efe2, 0xf0a52a, 0xc8792e],
+    cloth: [0xf4efe2, 0xe9b44c, 0xf4efe2, 0xc98f4a],
     stands: [1, 2, 3],
     paddock: { from: m('main0', 300), to: m('main', 230), gap: 34, depth: 30 },
-    ledges: [{ from: m('Gnomon', -40), to: m('Gnomon/e', 60), side: 'L', parasols: 44 }],
+    // (round the outside of the hairpin thirty metres of lap are two hundred of the wall behind the stand)
+    ledges: [{ from: m('Gnomon/m', -18), to: m('Gnomon/m', 18), side: 'L', parasols: 44 }],
   },
 };

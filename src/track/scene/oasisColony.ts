@@ -349,10 +349,13 @@ function flySortie(w: World, def: ColonyDef, p: Perch, so: Sortie): Loop {
   // which way along the slot: toward the middle of the cliff's stretch (there is the most room)
   const dir = p.s < (ca + cb) / 2 ? 1 : -1;
   const lift = slot ? top + CLEAR + 4 - (p.y + 1.3) : 0;
-  const run = clampN(30 + lift * 3.6, 50, cb - ca - 30);
+  // (it keeps low in the slot for a while before it climbs: that is where it is seen from the road)
+  const climbRun = 30 + lift * 3.6;
+  const cruise = 40 + 150 * ((so.breath * 1.618) % 1);
+  const run = clampN(climbRun + cruise, 50, Math.max(50, (dir > 0 ? cb - p.s : p.s - ca) - 12));
   if (slot) {
     // out along the slot, climbing, on its own side of the middle, and out over the rim at the end of the run
-    slotRun(w, f, p, p.s, p.s + dir * run, p.sgn * 5, p.up + 1.3, top + CLEAR + 4 - rt.Y[sampleAt(rt, p.s + dir * run)], 0, out);
+    slotRun(w, f, p, p.s, p.s + dir * run, p.sgn * 5, p.up + 1.3, top + CLEAR + 4 - rt.Y[sampleAt(rt, p.s + dir * run)], Math.max(0, run - climbRun), out);
   } else {
     goTo(w, f, p, p.x + p.nx * 36, p.y + 4, p.z + p.nz * 36, 8, 6, out);
   }
@@ -464,19 +467,25 @@ export function planColony(rt: TrackRuntimeImpl, def: ColonyDef, tier: number, s
     if (!mine.length) return;
     const want = ci === def.cliffs.length - 1 ? count - pairs - chosen.length : Math.round(((count - pairs) * shares[ci]) / sum);
     let got = 0;
+    let onRim = 0;
     let guard = 0;
     while (got < want && guard++ < 4000) {
       const c = mine[Math.floor(rnd() * mine.length)];
+      // (a quarter of them at most on the rim: a ledge has a cliff over it, and a jackdaw likes that)
+      if (c.p.rim && onRim >= want * 0.25) continue;
       // a company: two to five on the same ledge, a couple of metres apart
-      const size = Math.min(want - got, 2 + Math.floor(rnd() * 3));
-      const row = mine.filter((e) => e.p.sgn === c.p.sgn && Math.abs(e.p.y - c.p.y) < 2.5 && Math.abs(e.p.s - c.p.s) < 16 && !taken.has(e.i));
+      let size = Math.min(want - got, 2 + Math.floor(rnd() * 3));
+      const row = mine.filter((e) => e.p.sgn === c.p.sgn && Math.abs(e.p.y - c.p.y) < 2.5 && Math.abs(e.p.s - c.p.s) < 24 && !taken.has(e.i));
+      // (a short ledge takes a smaller company)
+      if (row.length >= 2) size = Math.min(size, row.length);
       // (no two companies on one stretch of ledge)
-      if (row.length < size || mine.some((e) => taken.has(e.i) && e.p.sgn === c.p.sgn && Math.abs(e.p.y - c.p.y) < 2.5 && Math.abs(e.p.s - c.p.s) < 22)) continue;
+      if (row.length < size || mine.some((e) => taken.has(e.i) && e.p.sgn === c.p.sgn && Math.abs(e.p.y - c.p.y) < 2.5 && Math.abs(e.p.s - c.p.s) < 30)) continue;
       row.sort((a, b) => Math.abs(a.p.s - c.p.s) - Math.abs(b.p.s - c.p.s));
       for (let k = 0; k < size; k++) {
         taken.add(row[k].i);
         chosen.push({ perch: row[k].p, company });
         got++;
+        if (row[k].p.rim) onRim++;
       }
       company++;
     }

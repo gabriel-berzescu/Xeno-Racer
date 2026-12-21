@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import type { Ctx } from './ctx';
 import { buildBirds } from './oasisBirds';
+import { buildShade } from './oasisShade';
 import { buildVault } from './oasisVault';
 
 export function buildOasis(ctx: Ctx): THREE.Object3D | null {
@@ -27,6 +28,10 @@ export function buildOasis(ctx: Ctx): THREE.Object3D | null {
   };
   if (def.vault) add('vault', buildVault(ctx, def.vault, seed));
   if (def.birds) add('birds', buildBirds(ctx, def.birds, seed));
+  if (def.shade) {
+    const shade = buildShade(ctx, def.shade, seed);
+    add('shade', shade && { mesh: shade.group, triangles: shade.triangles });
+  }
   group.userData.xrOasis = { triangles, parts, meshes: group.children.length };
   return group;
 }
