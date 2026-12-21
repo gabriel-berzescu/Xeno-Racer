@@ -40,9 +40,9 @@ const MIN_ANGLE = 0.0014;
  * What the lights of the vault show at, after the exposure: a star of magnitude 0 at its middle, the glow at the foot of a wall, the
  * glow on the run-off beside it, the Milky Way where it is thickest.
  */
-const STAR_LEVEL = 9;
-const HORIZON_LEVEL = 0.34;
-const FLOOR_LEVEL = 0.2;
+export const STAR_LEVEL = 9;
+export const HORIZON_LEVEL = 0.34;
+export const FLOOR_LEVEL = 0.2;
 const MILKY_LEVEL = 0.05;
 /** The exposure of this world's hours by how dark they are (render/orbital.ts, SHADE_DIALS): the vault's lights are divided by it. */
 const EXPOSURE: [number, number][] = [
@@ -425,6 +425,8 @@ export function buildVault(ctx: Ctx, def: VaultDef, seed: number): VaultBuilt | 
   geo.setAttribute('aStar', new THREE.Float32BufferAttribute(star, 4));
   geo.setIndex(count > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   geo.computeBoundingSphere();
+  // (a star is a disc about its point)
+  geo.boundingSphere!.radius += 0.3;
   const uVault = { value: new THREE.Vector3(1, 0, 0) };
   const mat = new THREE.ShaderMaterial({ name: 'oasisVault', uniforms: { uVault }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
   // additive colour, but keep the destination alpha: the wet-road shader stores its reflection flag there
@@ -436,8 +438,6 @@ export function buildVault(ctx: Ctx, def: VaultDef, seed: number): VaultBuilt | 
   mat.blendDstAlpha = THREE.OneFactor;
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'oasis_vault';
-  // (its program is made with the scene, wherever the camera is then)
-  mesh.frustumCulled = false;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.matrixAutoUpdate = false;

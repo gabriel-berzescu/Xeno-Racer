@@ -81,7 +81,9 @@ const SHIRTS = [0xd8d2c4, 0x2f6f9e, 0xb8442e, 0xe0b040, 0x3d7a4f, 0x7a4a8a, 0xf0
 
 /** A point of a saddle of cloth between four corners: its edges hang inward (they are ropes in tension), its middle is where the corners put it. */
 export function sailPoint(c: Sail['corners'], u: number, v: number, out: V3): V3 {
-  const uu = 0.5 + (u - 0.5) * (1 - 0.17 * Math.sin(Math.PI * v));
+  // (the edges from the first corner to the second and from the third to the fourth hang in more than the other two: along a
+  // stand those are the front and the back, and the sides, which are a neighbour's sides too, are hauled taut)
+  const uu = 0.5 + (u - 0.5) * (1 - 0.07 * Math.sin(Math.PI * v));
   const vv = 0.5 + (v - 0.5) * (1 - 0.17 * Math.sin(Math.PI * u));
   for (let k = 0; k < 3; k++) out[k] = (c[0][k] * (1 - uu) + c[1][k] * uu) * (1 - vv) + (c[3][k] * (1 - uu) + c[2][k] * uu) * vv;
   return out;
@@ -112,9 +114,9 @@ function standSite(rt: TrackRuntimeImpl, st: StandDef, index: number, cloth: num
     const sb = sMid - st.length / 2 + (st.length * (b + 1)) / bays;
     const f0 = frame(sa);
     const f1 = frame(sb);
-    // (the cloth stops half a metre short of its masts: it hangs from them by its corners)
-    const g0 = frame(sa + 0.5);
-    const g1 = frame(sb - 0.5);
+    // (the cloth stops a foot short of its masts: it hangs from them by its corners)
+    const g0 = frame(sa + 0.3);
+    const g1 = frame(sb - 0.3);
     const hi = b % 2 === 0;
     const P = (f: typeof f0, q: number, y: number): V3 => [f.x + f.ox * q, f.y + y, f.z + f.oz * q];
     // (a saddle: a high corner is across from a high one)
@@ -313,10 +315,14 @@ export function shaded(site: ShadeSite, x: number, y: number, z: number): boolea
   const p: V3 = [0, 0, 0];
   for (const pr of site.parasols) if (Math.hypot(pr.x - x, pr.z - z) < pr.r * 0.96 && pr.y + pr.h - 0.5 > y) return true;
   for (const s of site.sails) {
-    // (a coarse walk over the cloth: the nearest of its points on the map)
+    const c = s.corners;
+    const mx = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) / 4;
+    const mz = (c[0][2] + c[1][2] + c[2][2] + c[3][2]) / 4;
+    if (Math.hypot(x - mx, z - mz) > Math.max(...c.map((k) => Math.hypot(k[0] - mx, k[2] - mz))) + 1) continue;
+    // (a walk over the cloth, a step of half a metre or so: the nearest of its points on the map)
     let best = Infinity;
     let by = 0;
-    const N = 12;
+    const N = 28;
     for (let j = 0; j <= N; j++) {
       for (let i = 0; i <= N; i++) {
         sailPoint(s.corners, i / N, j / N, p);
@@ -327,7 +333,7 @@ export function shaded(site: ShadeSite, x: number, y: number, z: number): boolea
         }
       }
     }
-    if (best < 0.75 * 0.75 && by > y) return true;
+    if (best < 0.55 * 0.55 && by > y) return true;
   }
   return false;
 }

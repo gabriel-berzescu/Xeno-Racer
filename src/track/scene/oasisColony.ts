@@ -228,11 +228,12 @@ function steer(w: World, f: Flyer, home: Perch, tx: number, ty: number, tz: numb
     // (heading within a quarter turn of it: turn until it is abeam, further the nearer it is)
     const need = Math.PI / 2 + 0.5 * clampN(1 - room / 12, 0, 1.6);
     if (Math.abs(off) < need) want = to - (off >= 0 ? 1 : -1) * need;
-    if (room < 2) {
-      // (it should never get here: out again, a step at a time)
-      f.x -= (dx / (d || 1)) * 0.8;
-      f.z -= (dz / (d || 1)) * 0.8;
-      f.pushed++;
+    if (room < 3) {
+      // (as near as it may come: it slides round)
+      const out = Math.min(0.5, 3 - room);
+      f.x -= (dx / (d || 1)) * out;
+      f.z -= (dz / (d || 1)) * out;
+      if (room < 1.5) f.pushed++;
     }
   }
   const limit = agile ? TURN_AGILE : TURN;
@@ -242,7 +243,7 @@ function steer(w: World, f: Flyer, home: Perch, tx: number, ty: number, tz: numb
   const under = Math.max(w.floor(f.x, f.z, home), w.floor(f.x + hx * 8, f.z + hz * 8, home));
   const vyT = clampN((Math.max(ty, under + 0.5) - f.y) / 1.6, -DIVE, climb);
   f.vy += clampN(vyT - f.vy, -6 * DT, 6 * DT);
-  const v = clampN((agile ? f.speed * 0.72 : f.speed) - 0.45 * f.vy, 7.5, 16.5);
+  const v = clampN((agile ? f.speed * 0.72 : f.speed) - 0.45 * f.vy, 7.5, 15.5);
   f.x += Math.cos(f.psi) * v * DT;
   f.z += Math.sin(f.psi) * v * DT;
   f.y += f.vy * DT;
@@ -503,7 +504,7 @@ export function planColony(rt: TrackRuntimeImpl, def: ColonyDef, tier: number, s
       const second = near[Math.floor(rnd() * near.length)];
       co = { wheels: rnd() < 0.45 && second !== first ? [first, second] : [first], sense: rnd() < 0.5 ? 1 : -1 };
       plans.set(c.company, co);
-      companies[c.company] = { keen: 0.34 + 0.4 * rnd(), rest: 22 + 34 * rnd(), day: 0, dusk: 0 };
+      companies[c.company] = { keen: 0.3 + 0.4 * rnd(), rest: 30 + 40 * rnd(), day: 0, dusk: 0 };
     }
     const two = co.wheels.length > 1;
     const sd = hash(seed * 7919 + i * 31 + 5);

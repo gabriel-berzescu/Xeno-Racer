@@ -32,6 +32,14 @@ export function buildOasis(ctx: Ctx): THREE.Object3D | null {
     const shade = buildShade(ctx, def.shade, seed);
     add('shade', shade && { mesh: shade.group, triangles: shade.triangles });
   }
-  group.userData.xrOasis = { triangles, parts, meshes: group.children.length };
+  let meshes = 0;
+  const materials = new Set<THREE.Material>();
+  group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    meshes++;
+    materials.add(m.material as THREE.Material);
+  });
+  group.userData.xrOasis = { triangles, parts, meshes, materials: materials.size };
   return group;
 }

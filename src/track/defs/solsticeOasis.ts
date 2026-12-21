@@ -31,7 +31,7 @@ export const solsticeOasis: OasisDef = {
       // over the top of the bowl's wall
       { x: 1352, z: 748, r: [26, 46], y: [82, 106], cliffs: [1] },
     ],
-    gather: { x: 1266, z: 776, r: [22, 56], y: [104, 128] },
+    gather: { x: 1288, z: 770, r: [22, 54], y: [104, 128] },
     keepOut: [
       // the Gnomon, and the arch over the road at the mouth of the Narrows
       { x: 1210, z: 798, r: 20, top: 98 },
