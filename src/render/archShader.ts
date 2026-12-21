@@ -137,8 +137,9 @@ vec4 archOf(vec3 d) {
         float ribs = WALL(vec2(wuv.x * 1.0, wuv.y * 0.16)).r * 0.6 + WALL(vec2(wuv.x * 3.1 + 0.4, wuv.y * 0.5)).a * 0.4 * (1.0 - smoothstep(0.02, 0.06, gw * 3.1));
         float strata = WALL(vec2(wuv.x * 0.07, wuv.y * 2.3)).g;
         #undef WALL
-        vec3 rock = mix(vec3(0.3, 0.235, 0.19), vec3(0.47, 0.39, 0.32), strata) * (0.55 + 0.9 * ribs);
-        vec3 wcol = rock * (uLandSun * lightW * 0.42 + uLandAmb * (0.3 + 0.7 * lightW));
+        // (pale rock in steps: the ledges of a wall a thousand kilometres high take the sun full on)
+        vec3 rock = mix(vec3(0.42, 0.33, 0.27), vec3(0.62, 0.53, 0.45), strata) * (0.5 + 0.95 * ribs);
+        vec3 wcol = rock * (uLandSun * lightW * 0.85 + uLandAmb * (0.3 + 0.7 * lightW));
         // the foot of it stands in the air of the land beyond the horizon
         float foot = 1.0 - smoothstep(2.0e4, 1.1e5, hw);
         wcol = mix(wcol, uLandSun * vec3(0.24, 0.37, 0.62) * lightW * 0.55, foot * 0.85);
