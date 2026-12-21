@@ -50,8 +50,9 @@ const FALLBACK_COLOR = '#8a93a3';
  * begin; a cloudy morning on the Kuroyama pass; a clear night at Isvik, under the northern lights. Then the weather of the season: at Porto
  * Vela the dusk starts dry under cloud and the rain comes during the race (when and how hard is fixed for the season, so a restart repeats
  * it), Brennwald is the thunderstorm, and the night at Xenon Ring starts in the rain, the road a mirror for the neon, and dries as the race
- * goes on. The last three rounds leave the ground: Hyperion Ring from its golden hour, where a sunset, a night and a sunrise go by before
- * the flag, Halcyon Ring at dawn, six thousand years on, and Solstice Ring at dusk. The cup came to five circuits twice (ten rounds) while
+ * goes on. The last three rounds leave the ground, each ten times further into the years to come: Hyperion Ring from its golden hour,
+ * where a sunset, a night and a sunrise go by before the flag, Halcyon Ring at dawn, and Solstice Ring at dusk, where the sun does not
+ * set but goes out (a season that began in a golden hour ends in the last light). The cup came to five circuits twice (ten rounds) while
  * there were fewer, to seven once before the eighth was built and to eight before the ninth; a season saved then keeps the calendar it was
  * saved with.
  */

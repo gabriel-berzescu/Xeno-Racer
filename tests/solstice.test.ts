@@ -8,6 +8,8 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { TimeOfDay } from '../src/core/contracts';
+import { CARS } from '../src/cars';
+import { CALENDAR, championshipDef, createChampionship, isPlayable, lapsFor, roundConfig } from '../src/game/championship';
 import { envKey, solveEnvironment, solveOrbitalHour } from '../src/render/environment';
 import { GREAT, SHADE_PHASE, SOLAR, shadeFilm, shadeHour, shadeLight, shadeSun, shadeSunPhase } from '../src/render/orbital';
 import { SUN_ANGULAR_RADIUS } from '../src/render/sky';
@@ -448,6 +450,37 @@ describe('Solstice Ring in the menus', () => {
     expect(TRACKS[TRACKS.length - 1].info.id).toBe('solstice');
     expect(new Set(TRACKS.map((t) => t.info.color.toLowerCase())).size).toBe(TRACKS.length);
     expect(new Set(TRACKS.map((t) => trackCode(t.info.name))).size).toBe(TRACKS.length);
+  });
+
+  it('is the last round of the Xeno Cup: once, at dusk, on a clear day, with nothing in the forecast (a season that began in a golden hour ends in the last light)', () => {
+    const rounds = CALENDAR.map((c, i) => ({ ...c, i })).filter((c) => c.trackId === 'solstice');
+    expect(rounds.map((r) => [r.i, r.environment.timeOfDay, r.environment.weather, r.forecast ?? 'stable'])).toEqual([[CALENDAR.length - 1, 'dusk', 'clear', 'stable']]);
+    expect(CALENDAR[0].environment.timeOfDay).toBe('golden');
+    // one round at each circuit, and the three off the ground last, each further into the years to come
+    expect(CALENDAR.length).toBe(TRACKS.length);
+    expect(CALENDAR.slice(-3).map((c) => c.trackId)).toEqual(['hyperion', 'halcyon', 'solstice']);
+    const tracks = TRACKS.map((t) => t.info);
+    const def = championshipDef(tracks);
+    const last = def.rounds[def.rounds.length - 1];
+    expect(last.trackId).toBe('solstice');
+    expect(last.laps.standard).toBe(lapsFor(info.defaultLaps, 'standard'));
+    const car = CARS[0];
+    const state = createChampionship({
+      setup: { carId: car.id, livery: { primary: '#16e0bd', driver: 'Alex' }, difficulty: 'pro', opponents: 7, length: 'standard', startPosition: 'back', grid: 'standings' },
+      tracks,
+      playerName: 'Alex',
+      playerLivery: { ...car.defaultLivery, driver: 'Alex' },
+      car,
+      seed: 4242,
+    });
+    expect(isPlayable(state, TRACKS.map((t) => t.info.id), CARS.map((c) => c.id))).toBe(true);
+    const cfg = roundConfig(state, def.rounds.length - 1);
+    expect(cfg).toMatchObject({ mode: 'race', trackId: 'solstice', environment: { timeOfDay: 'dusk', weather: 'clear' }, championship: { round: 9, rounds: 9 } });
+    expect(cfg.forecast).toBeUndefined();
+    // at dusk the foil's edge is across the sun: an ember of what noon has, and the floodlights are on
+    const ember = shadeLight(shades, SHADE_PHASE.dusk);
+    expect(lum(ember)).toBeLessThan(0.15);
+    expect(shadeHour(ring, 'dusk').darkness).toBeGreaterThan(0.5);
   });
 });
 

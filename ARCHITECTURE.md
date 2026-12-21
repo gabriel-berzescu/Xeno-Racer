@@ -29,6 +29,10 @@ round it is white composite, pale glass and living green, with warm window light
 Halcyon Ring, six thousand years on, is the rule itself, undisturbed: an island, a sea, a sky. What is new
 there is in the sky (see The great ring and the atoll), and nothing on the ground argues with it.
 
+Solstice Ring, sixty thousand years on, is the rule in another light: rock, sand, a sky. What is new there is
+the light itself, which falls straight down at every hour and changes only its colour (see The ring round its
+star and canyon country); the one bright thing a person made is the cloth people sit under.
+
 ## Layout and ownership
 
 | Path | Owner | What |
@@ -481,6 +485,75 @@ nothing of what a habitat ring changes applies to it. A circuit that is neither 
   median. On Low from the cockpit: 297 calls, 1.39 M triangles. A rainy night that clears: 81 programs at the start and 81 after the sky has opened.
 - **The last round but one of the Xeno Cup**: at dawn, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/halcyon.test.ts`). At dawn the
   lit half of the arch is the southern one, which stands over Meridian ahead of the grid, and the Causeway is driven toward the rising sun.
+
+## The ring round its star and canyon country: Solstice Ring
+
+Solstice Ring lies on a ring that goes round its star, sixty thousand years from now: 300 million km across, turning once in nine days. The
+radius is the one at which a nine-day turn weighs 1 g (`g = w^2 r` a third time: five minutes at 22.4 km, a day at 1.855 million km, nine days
+at 150.2 million km, which is the Earth's distance from the Sun and half a part in a hundred more: `SOLSTICE_RADIUS` is computed from the turn).
+The star, 18 Scorpii, a twin of the Sun, is at the centre of the ring. The race is a heritage event as on the two rings before it. It is
+`TrackInfo.orbital` with `great: true` and `shades` (`RingShades` in `src/core/contracts.ts`), and it is a great ring in everything (a flat
+floor, a whole atmosphere, an hour that does not turn during a race) but its sky's light. A circuit that is not on it gets the objects,
+numbers and shader programs it had.
+
+- **The sun is at the zenith** (`shadeSun`, `shadeHour`, `SOLAR`, `SHADE_PHASE` in `src/render/orbital.ts`): the axis of the ring is overhead and
+  the star is on it, so the sun stands straight up from every place on the floor, at every hour (a third of a degree off, toward the middle
+  of the band: the circuit is near the band's eastern edge). Nothing on the ground casts a long shadow by it, and the terrain hides it from
+  nowhere: no sun visibility map is made (`RenderSystemImpl.syncSunVis`; the map is built for a sun at a slant, and put the foot of every
+  cliff in the cliff's shade).
+- **The day is made by shades** (`RingShades`): nine sheets of foil on a circle three tenths of the way out from the star, each a twentieth of
+  the way round, standing still on the light they stop while the ring turns under them. Nine shades, nine days to a turn: every place has a
+  night in twenty-four hours. One number says where a place is in its day, as on the other rings: the phase, in degrees (0 the foil's edge
+  uncovers the middle of the sun, 90 noon, 180 it covers it again, 270 midnight); the land to the north is later in its day, 40 degrees of
+  the ring to a day.
+- **The evening is the edge of a shade.** A bare edge would dim a white light for a while and put it out: the six hours of the game would be
+  one look at six brightnesses. So the foil is edged with film (`SOLAR.evening`, `SOLAR.morning`: a colour, a depth, a width in degrees of
+  phase, and what the inner half goes over to): amber into crimson on the side that brings the evening, rose into violet on the side that
+  brings the morning. `shadeFilm(phase)` is what a line of sight gets through it; `shadeLight(shades, phase)` is that over the sun's disc (the
+  edge of the foil is a straight line across it), which is the light of the hour. The game's sun is drawn three times life size, and so the
+  shades are: the phases of the six hours are where the drawn disc is as far behind the drawn film as it should look.
+- **A sun seen through a film lights the whole sky that colour** (`TodPreset.sunFilter`, `filteredModel` in `src/render/environment.ts`): the
+  sky model of a sun at the zenith is taken, and every radiance in it is multiplied by the film's colour, channel by channel (scattering
+  does not mix the colours), so the light, the sky, the haze and the fog are all of the hour. The golden hour is a gold sun straight overhead
+  under a sky that has lost its blue; dusk is an ember under a sky gone to plum, with stars; dawn is the same in rose and violet. The disc
+  itself is given to the sky dome unfiltered, and the dome draws it through the shade pixel by pixel. The exposures of the hours are the
+  ring's own (`SHADE_DIALS`): a light that falls straight on the ground lights it three times as well as a low sun of the same strength.
+- **The ground gives back red** (`SOLAR.ground` for the solver's ground albedo, and a stronger hemisphere fill): the shade of a canyon is lit
+  by its other wall.
+- **The sky dome has a fourth program** (`XR_SHADES` with `XR_ARCH`, `SkyDome.shadeMaterial`, the parts of `src/render/archShader.ts` under
+  that define): the arch of a great ring, lit another way. A place on it is in its day when it is not under a shade (`shadeLand`), so the arch
+  is in stripes, a day and a night for each shade, with the film's two colours at the ends of every stripe of day. The shades are drawn
+  where a ray meets their circle (`shadesOver`: a ray and a circle in the plane of the ring, twice): the one over the sun at night, a blade
+  across its disc at dusk and dawn, the others in a line each side of the zenith, in front of the thread of the arch; their undersides
+  carry the land's light, as the dark of the moon has the Earth's. And the band has a wall at each edge, a thousand kilometres high
+  (`RingShades.wall`): a ray that would come down beyond an edge has gone through the wall's plane on the way, and is the wall if it is no
+  higher than the wall there (the height over the floor is written so that two lengths of a hundred million kilometres are never
+  subtracted). The near one stands ten degrees up the eastern sky, pale rock with a level top.
+- **At night the arch is the light** (`SOLAR.archLight`, `archLean`): the stripes of it that are in their day, on both sides; the nearer one is
+  to the south, where the evening has gone, and low, so the one directional light leans twenty degrees south of the zenith. The hour called
+  night is three hours after the sun went out (`SOLAR.nightPhase`): the last of the sunset is still at the foot of the southern stripe.
+- **Canyon country** (`TerrainParams.canyon`, `CanyonDef`, `src/track/canyon.ts`): the land is flat-topped rock (the terrain's own base and
+  hills), and wherever the road runs lower than the land it runs in a canyon of its own. The canyon is a field of the road, as the coast of
+  an island circuit is: a floor beside the road as wide as a width keyed along the lap on each side, then a wall of cliffs and benches
+  (`CanyonDef.steps`, `canyonWall`) up to the land, which caps the terrain (`min`). The floor is the union of what every sample of the road
+  keeps clear (the least of distance less width, not the nearest sample's: a slot that runs out into a bowl would otherwise have a step
+  along the line between them), baked into a 16 m grid with the road's elevation and the wall's sheerness. Where the road is in a tunnel
+  those samples are left out, from 8 m before each portal, and the rock closes over the road. The wall's line wanders outward only, in
+  alcoves. `CanyonDef.scarp` is the edge of the land (a line, the same wall going down to a plain), `stacks` the buttes.
+- **A cliff must keep off the road's own strips of ground.** The road's mesh carries the ground out to the barrier, the cross-fade and five
+  metres more, with normals and a density made for verges; a cliff standing in it is drawn black. So every keyed floor width is at least the
+  barrier's distance plus that (the cross-fade is 1.5 m here), `tests/solstice.test.ts` walks the lap for it, and
+  `CANYON=solstice npx vitest run tests/probes/canyon-probe.test.ts` lists the places while a layout is being changed.
+- **The ground's look** (`XR_MESA` in `src/track/scene/terrainMat.ts`): no meadow. Sandstone in level beds whose colour is a function of
+  height (a column of the noise is a stack of beds: the same bed at the same height on every wall of the land), read from the side on a
+  steep face (the map from above is stretched there), with the dark streaks water leaves down a cliff, and the beds standing out as ledges
+  (the face's normal is tipped by the slope of the beds' profile: lit on top, dark beneath, under a light that falls straight down); sand
+  on the flats, pale slickrock where the rock comes through. The height field is finer near the road (`cellsFor` in `terrainTiles.ts`:
+  3.2 m cells in place of 4.6), since its cliffs are steps of it. No grass tufts; trees keep below `VegetationDef.maxY`, where the water is.
+- **The warm-up frame and far trees** (`src/render/casters.ts`): the grid stands on bare rock, and the nearest tree is in the canyon. A block of
+  trees casts and is shown only while the camera is near, so the hidden warm-up frame never met its depth program, and it was built in the
+  race when the first car reached the Narrows. Such a block is marked (`userData.xrNearCaster`), its kind is taken though it is hidden, and
+  it is shown for that frame with the depth material of its own.
 
 ## The Mammoth: all-wheel drive and the all-terrain tyre
 
