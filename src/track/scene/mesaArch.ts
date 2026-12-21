@@ -110,8 +110,10 @@ export function emitArch(b: StoneBuf, a: ArchSpec, ground: (x: number, z: number
     const xi = Math.abs(u - a.mid) / a.half;
     const yb = archUnder(a, u);
     // the back: level with the bench, a little hollow over the road, rising a little into the walls
-    const yt = top0 + 0.9 * smoothstep(0.7, 1.3, xi) - 0.5 * (1 - smoothstep(0, 0.6, xi)) + 0.9 * n1.noise(u * 0.09, 6.1);
-    const hw = archHalfThick(a, u) + 0.8 * n1.noise(u * 0.07 + 3.1, 1.7);
+    // (and inside each wall it comes to an end: the last of it is under the wall's own rock)
+    const endIn = u > 0 ? smoothstep(a.endL - 7, a.endL, u) : smoothstep(a.endR - 7, a.endR, -u);
+    const yt = top0 + 0.9 * smoothstep(0.7, 1.3, xi) - 0.5 * (1 - smoothstep(0, 0.6, xi)) + 1.1 * n1.noise(u * 0.09, 6.1) + 0.022 * (u - a.mid) - 9 * endIn;
+    const hw = Math.max(1.2, (archHalfThick(a, u) + 0.9 * n1.noise(u * 0.07 + 3.1, 1.7)) * (1 - 0.8 * endIn));
     const wc = 1.3 * n2.noise(u * 0.045, 8.3);
     const hh = (yt - yb) / 2;
     const cy = (yt + yb) / 2;
@@ -174,7 +176,7 @@ export function emitArch(b: StoneBuf, a: ArchSpec, ground: (x: number, z: number
       let jd = 0;
       for (const j of joints) if (j.side * nw > 0.3) jd += j.d * Math.exp(-((u - j.u) * (u - j.u)) / (j.w * j.w)) * (0.5 + 0.5 * n2.noise(yw * 0.09, j.u));
       const face = n1.fbm(u * 0.06 + (nw > 0 ? 0 : 17.3), yw * 0.07, 3);
-      const dSide = (0.5 * led + 0.8 * face - 0.9 * jd) * Math.min(1, hh / 4);
+      const dSide = (0.6 * led + 1.1 * face - 1.0 * jd) * Math.min(1, hh / 4);
       const dTop = 0.5 * n2.fbm(u * 0.11, (wc + w) * 0.11, 2);
       const dBot = 0.4 * n2.noise(u * 0.13 + 4.4, (wc + w) * 0.13);
       const d = side * dSide + (1 - side) * (ny > 0 ? dTop : dBot);
@@ -184,7 +186,9 @@ export function emitArch(b: StoneBuf, a: ArchSpec, ground: (x: number, z: number
       const road = overRoad(x, z);
       if (road !== null && yy < road + a.clear + 0.25) yy = road + a.clear + 0.25;
       const g = ground(x, z);
-      b.v(x, yy, z, Math.min(1, 1 - 0.4 * side * Math.max(0, -led) - 0.5 * side * Math.min(1, jd)) * (ny < -0.5 ? 0.8 : 1), side * (1 - smoothstep(0.2, 2.6, yy - g)));
+      // (sand at the feet of its piers, and blown into the hollows of its back)
+      const sand = side * (1 - smoothstep(0.2, 2.6, yy - g)) + (ny > 0.6 ? (1 - side) * smoothstep(-0.3, 0.5, n1.noise(u * 0.21 + 9.9, (wc + w) * 0.21)) * 0.7 : 0);
+      b.v(x, yy, z, Math.min(1, 1 - 0.4 * side * Math.max(0, -led) - 0.5 * side * Math.min(1, jd)) * (ny < -0.5 ? 0.8 : 1), Math.min(1, sand));
     }
     rows++;
   }
@@ -193,6 +197,24 @@ export function emitArch(b: StoneBuf, a: ArchSpec, ground: (x: number, z: number
       const p = base + r * M + m;
       const q = base + r * M + ((m + 1) % M);
       b.quad(p, q, q + M, p + M);
+    }
+  }
+  // the two ends, closed
+  for (const r of [0, rows - 1]) {
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    for (let m = 0; m < M; m++) {
+      cx += b.pos[(base + r * M + m) * 3] / M;
+      cy += b.pos[(base + r * M + m) * 3 + 1] / M;
+      cz += b.pos[(base + r * M + m) * 3 + 2] / M;
+    }
+    const c = b.v(cx, cy, cz);
+    for (let m = 0; m < M; m++) {
+      const p = base + r * M + m;
+      const q = base + r * M + ((m + 1) % M);
+      if (r === 0) b.tri(c, q, p);
+      else b.tri(c, p, q);
     }
   }
   orientOutward(b, base);

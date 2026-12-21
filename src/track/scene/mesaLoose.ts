@@ -210,8 +210,23 @@ export function balancedShape(seed: number, detail: number): StandingShape {
       { segs: Math.round(18 * detail), rings: Math.round(18 * detail), aspect: 0.8, square: 3, relief: 0.34, wander: 0.4, stairs: 0.5 },
     ),
   );
-  emitStone(b, 2, seed + 5, 0.3, 11.3, -0.2, [3.3, 3.5, 3.0]);
-  return { buf: b, natural: 14, girth: 3.4, girthAt: 11.2 };
+  // the boulder: set down on the pedestal's top, a little into it (its underside is wherever it broke)
+  const from = b.n;
+  emitStone(b, 2, seed + 5, 0.3, 0, -0.2, [3.3, 3.5, 3.0]);
+  let low = Infinity;
+  let high = -Infinity;
+  for (let i = from; i < b.n; i++) {
+    if (Math.hypot(b.pos[i * 3] - 0.3, b.pos[i * 3 + 2] + 0.2) < 1.2) low = Math.min(low, b.pos[i * 3 + 1]);
+    high = Math.max(high, b.pos[i * 3 + 1]);
+  }
+  const lift = 9.2 - 0.35 - low;
+  for (let i = from; i < b.n; i++) {
+    b.pos[i * 3 + 1] += lift;
+    // (it has no sand on it up there)
+    b.rock[i * 3 + 2] = 0;
+  }
+  const top = high + lift;
+  return { buf: b, natural: top, girth: 3.4, girthAt: 9.2 - 0.35 + (top - 9.2) * 0.45 };
 }
 
 /** A fin, 12 m tall and 24 m long: what is left of a wall of rock between two joints, in three slabs of unequal height. */

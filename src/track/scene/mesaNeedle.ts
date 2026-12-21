@@ -245,9 +245,9 @@ export function spireGirth(s: SpireSpec, h: number): [number, number] {
  * narrows to a waist half way up and swells again where a hard bed runs through it, a neck, and a cap of harder rock over the neck.
  */
 const NEEDLE: [number, number][] = [
-  [0, 11.4],
-  [0.02, 10.6],
-  [0.05, 8.9],
+  [0, 10.6],
+  [0.02, 9.9],
+  [0.05, 8.6],
   [0.09, 7.2],
   [0.18, 6.4],
   [0.33, 5.5],

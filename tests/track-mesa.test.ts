@@ -11,6 +11,7 @@ import { overRoadOf } from '../src/track/scene/mesa';
 import { archHalfThick, archRibbon, archSpec, archUnder, emitArch, inArch } from '../src/track/scene/mesaArch';
 import { balancedShape, behindBarrier, cliffFoot, emitStone, finShape, hoodooShape, placeStones, STANDING_CLEAR, standingReach, STONE_CLEAR, stoneKind, stoneReach } from '../src/track/scene/mesaLoose';
 import { emitSpire, needleSpires, spireGirth, spireHull } from '../src/track/scene/mesaNeedle';
+import { emitMouth, inMouth, mouthArch, mouthLintel, mouthSpecs, MOUTH_REACH } from '../src/track/scene/mesaPortal';
 import { bakeZenith, bedRelief, keyed, mesaBed, noiseBand, smoothNormals, StoneBuf } from '../src/track/scene/mesaStone';
 import { makeNoiseTexture } from '../src/track/scene/textures';
 
@@ -347,6 +348,115 @@ describe('mesa: the fallen and the standing stone', () => {
   });
 });
 
+describe('mesa: the mouths of the tunnel', () => {
+  const td = rt.def.tunnels![0];
+  const mouths = mouthSpecs(rt, td, seed + 701);
+  const overOf = (m: (typeof mouths)[number]) => (x: number, z: number): number => {
+    const across = Math.abs((x - m.cx) * m.lx + (z - m.cz) * m.lz);
+    const k = Math.min(1, Math.max(0, (across - (m.a + 0.5)) / 8.5));
+    return Math.max(rt.fieldHeight(x, z), m.cy + m.cover * (1 - k * k * (3 - 2 * k))) - 0.5;
+  };
+  const built = mouths.map((m) => {
+    const b = new StoneBuf();
+    emitMouth(b, m, overOf(m), ground, 1);
+    return b;
+  });
+  /** A vertex in the mouth's own frame: across (+ = the road's left), up from the road, out of the tube. */
+  const local = (m: (typeof mouths)[number], b: StoneBuf, i: number): [number, number, number] => {
+    const dx = b.pos[i * 3] - m.cx;
+    const dz = b.pos[i * 3 + 2] - m.cz;
+    return [dx * m.lx + dz * m.lz, b.pos[i * 3 + 1] - m.cy, dx * m.fx + dz * m.fz];
+  };
+
+  it('are of rock: no portal of concrete is built at either end of this tunnel', () => {
+    expect(td.rockMouths).toBe(true);
+    expect(mouths.length).toBe(2);
+    // the lower one faces down the valley, the upper one up the cut onto the Table; each looks out of the hill
+    for (const m of mouths) {
+      expect(Math.hypot(m.fx, m.fz)).toBeCloseTo(1, 6);
+      expect(rt.tunnelMask[rt.nearestSample(m.cx + m.fx * 6, m.cz + m.fz * 6)]).toBe(0);
+      expect(rt.tunnelMask[rt.nearestSample(m.cx - m.fx * 12, m.cz - m.fz * 12)]).toBe(1);
+      expect(m.a).toBeGreaterThan(7);
+      expect(m.a).toBeLessThan(11);
+      expect(m.cover).toBe(9);
+    }
+    expect(mouths[0].cy).toBeLessThan(mouths[1].cy - 15);
+  });
+
+  it('leave the tube open: nothing of the rock inside its section, nor over the road in front of it lower than its roof', () => {
+    const p: [number, number] = [0, 0];
+    mouths.forEach((m, k) => {
+      const b = built[k];
+      sound(b);
+      for (let i = 0; i < b.n; i++) {
+        const [x, y, z] = local(m, b, i);
+        if (z < -0.6 || Math.abs(x) > m.a + 0.015) continue;
+        // (the roof over this place of the section: the tube's own arch)
+        const ang = Math.acos(Math.max(-1, Math.min(1, x / m.a)));
+        mouthArch(m, ang, 0, p);
+        expect(y, `mouth ${k}: vertex at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThanOrEqual(p[1] - 1e-6);
+      }
+    });
+  });
+
+  it('cover what a portal would: out past the edge of the ground over the tube, up to the top of the hill, and down to the land', () => {
+    mouths.forEach((m, k) => {
+      const b = built[k];
+      let left = 0;
+      let right = 0;
+      let top = -Infinity;
+      for (let i = 0; i < b.n; i++) {
+        const [x, y] = local(m, b, i);
+        left = Math.max(left, x);
+        right = Math.max(right, -x);
+        top = Math.max(top, y);
+      }
+      // (rocks.ts lays ground over the tube 12.5 m beyond its walls, at least `cover` over the road in the middle)
+      expect(left).toBeGreaterThan(m.a + 12.5);
+      expect(right).toBeGreaterThan(m.a + 12.5);
+      expect(left).toBeLessThan(m.a + MOUTH_REACH + 5);
+      expect(top).toBeGreaterThan(m.cover + 0.7);
+      // the last ring of its spokes is under the ground, but where the land falls away beside the road (49 spokes, the first and
+      // the last along the ground)
+      const ov = overOf(m);
+      const per = b.n / 49;
+      expect(Number.isInteger(per)).toBe(true);
+      let under = 0;
+      for (let s = 1; s < 48; s++) {
+        const i = s * per + per - 1;
+        if (b.pos[i * 3 + 1] <= ov(b.pos[i * 3], b.pos[i * 3 + 2]) - 0.5) under++;
+      }
+      expect(under, `mouth ${k}`).toBeGreaterThanOrEqual(40);
+    });
+    // the lower mouth is in a cliff 30 m high and the rock goes up it; the upper one is in the head of a cut, and stops at the plateau
+    const tops = mouths.map((m, k) => {
+      let top = -Infinity;
+      for (let i = 0; i < built[k].n; i++) top = Math.max(top, built[k].pos[i * 3 + 1]);
+      return top;
+    });
+    expect(tops[0] - mouths[0].cy).toBeGreaterThan(22);
+    expect(tops[0]).toBeLessThan(rt.def.terrain.base + 4);
+    expect(tops[1]).toBeGreaterThan(rt.def.terrain.base - 2);
+    expect(tops[1]).toBeLessThan(rt.def.terrain.base + 4);
+  });
+
+  it('claim the ground they stand on, and shade the road under the lip', () => {
+    for (const m of mouths) {
+      expect(inMouth(m, m.cx - m.fx * 4, m.cz - m.fz * 4, 0)).toBe(true);
+      expect(inMouth(m, m.cx + m.lx * (m.a + 10), m.cz + m.lz * (m.a + 10), 0)).toBe(true);
+      expect(inMouth(m, m.cx + m.fx * 30, m.cz + m.fz * 30, 0)).toBe(false);
+      const l = mouthLintel(m);
+      expect(l.idx.length).toBe(6);
+      for (let i = 0; i < l.pos.length; i += 3) {
+        expect(l.pos[i + 1] - m.cy).toBeGreaterThan(5.6);
+        const z = (l.pos[i] - m.cx) * m.fx + (l.pos[i + 2] - m.cz) * m.fz;
+        expect(z).toBeGreaterThanOrEqual(-1e-6);
+        expect(z).toBeLessThan(2.5);
+      }
+    }
+  });
+});
+
 describe('mesa: what it costs', () => {
   it('at High: under 150 000 triangles in all, in a dozen draw calls', () => {
     let tris = 0;
@@ -370,9 +480,16 @@ describe('mesa: what it costs', () => {
       tris += n * sh.buf.tris;
       if (n) calls++;
     }
-    console.info(`mesa: ${tris} triangles in ${calls} draw calls before the tunnel's mouths and the stand-in (needle ${b.tris}, arch ${arch.tris}, stones ${stones.length})`);
-    expect(tris).toBeLessThan(135_000);
-    expect(calls).toBeLessThanOrEqual(8);
+    const mouths = new StoneBuf();
+    for (const m of mouthSpecs(rt, rt.def.tunnels![0], seed + 701)) emitMouth(mouths, m, () => 1e9, ground, 1);
+    tris += mouths.tris;
+    calls++;
+    // (and the stand-in that casts for all of it)
+    calls++;
+    console.info(`mesa: ${tris} triangles in ${calls} draw calls (needle ${b.tris}, arch ${arch.tris}, mouths ${mouths.tris}, stones ${stones.length})`);
+    expect(tris).toBeLessThan(140_000);
+    expect(calls).toBeLessThanOrEqual(10);
+    expect(mouths.tris).toBeLessThan(6000);
     expect(b.tris).toBeLessThan(26_000);
     expect(arch.tris).toBeLessThan(14_000);
   });
