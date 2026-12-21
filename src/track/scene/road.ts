@@ -116,7 +116,10 @@ function backingMesh(ctx: Ctx, mat: THREE.Material, i0: number, i1: number): THR
     for (let c = 0; c < cols; c++) {
       const d = -dr + ((dl + dr) * c) / (cols - 1);
       rt.pointAt(s, d, p);
-      buf.v(p.x, rt.heightSD(s, d) - 0.3, p.z, 0, 1, 0, 0, 0);
+      // (in a tunnel through the rock of canyon country the ground beyond the walls is the land far above: a ribbon that followed
+      // it would climb through the lining, so there it keeps to the road's own level)
+      const dy = rt.def.terrain.canyon && rt.tunnelMask[k] ? Math.max(-rt.R.wall[k], Math.min(rt.L.wall[k], d)) : d;
+      buf.v(p.x, rt.heightSD(s, dy) - 0.3, p.z, 0, 1, 0, 0, 0);
     }
   }
   for (let r = 0; r + 1 < rows.length; r++) {

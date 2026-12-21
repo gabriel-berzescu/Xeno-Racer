@@ -1,0 +1,30 @@
+/**
+ * What lives in a canyon circuit (`SceneryDef.oasis`): the jackdaws of its walls (oasisBirds.ts), the cloth its people sit under
+ * (oasisShade.ts), the night sky on the vault of its tunnel (oasisVault.ts) and the scrub of its floors (oasisScrub.ts).
+ *
+ * Each is one mesh, one material and one program, made with the scene: nothing is built, and no program compiled, after the race
+ * has started (what an hour or the weather takes away is drawn at nothing, not hidden). A circuit without the block gets nothing
+ * of this: no object, no material, no program.
+ */
+import * as THREE from 'three';
+import type { Ctx } from './ctx';
+import { buildVault } from './oasisVault';
+
+export function buildOasis(ctx: Ctx): THREE.Object3D | null {
+  const def = ctx.rt.def.scenery?.oasis;
+  if (!def) return null;
+  const group = new THREE.Group();
+  group.name = 'oasis';
+  const seed = def.seed ?? 1;
+  const parts: Record<string, number> = {};
+  let triangles = 0;
+  const add = (name: string, built: { mesh: THREE.Object3D; triangles: number } | null): void => {
+    if (!built) return;
+    group.add(built.mesh);
+    parts[name] = built.triangles;
+    triangles += built.triangles;
+  };
+  if (def.vault) add('vault', buildVault(ctx, def.vault, seed));
+  group.userData.xrOasis = { triangles, parts, meshes: group.children.length };
+  return group;
+}
