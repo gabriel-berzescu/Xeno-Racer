@@ -345,8 +345,9 @@ describe('Halcyon Ring in the menus', () => {
     expect(info.winter).toBeUndefined();
     expect(info.megacity).toBeUndefined();
     expect(info.defaultTimeOfDay).toBe('golden');
-    expect(TRACKS.filter((t) => t.info.orbital?.great).map((t) => t.info.id)).toEqual(['halcyon']);
-    expect(TRACKS[TRACKS.length - 1].info.id).toBe('halcyon');
+    // (the other great ring goes round its star and has its own sky: Solstice Ring)
+    expect(TRACKS.filter((t) => t.info.orbital?.great && !t.info.orbital.shades).map((t) => t.info.id)).toEqual(['halcyon']);
+    expect(TRACKS[TRACKS.length - 2].info.id).toBe('halcyon');
     expect(new Set(TRACKS.map((t) => t.info.color.toLowerCase())).size).toBe(TRACKS.length);
     expect(new Set(TRACKS.map((t) => trackCode(t.info.name))).size).toBe(TRACKS.length);
   });

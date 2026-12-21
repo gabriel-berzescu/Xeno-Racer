@@ -112,28 +112,36 @@ export function makeCanyon(c: CanyonInput): CanyonFn {
   const YR = new Float32Array(nx * nz);
   const SH = new Float32Array(nx * nz);
   const ns = sx.length;
+  const cosP = si.map((i) => Math.cos(PHI[i]));
+  const sinP = si.map((i) => Math.sin(PHI[i]));
   for (let jz = 0; jz < nz; jz++) {
     const pz = z0 + jz * CELL;
     for (let jx = 0; jx < nx; jx++) {
       const px = x0 + jx * CELL;
+      // The floor is the union of what every sample of the road keeps clear on the node's side of it: the node is as far beyond
+      // the wall's foot as the least of (its distance from a sample, less the floor's width there). The nearest sample alone would
+      // do where the width is the same all round; where a slot runs out into a bowl it would put a step along the line between them.
       let best = Infinity;
       let bk = 0;
+      let bl = true;
       for (let k = 0; k < ns; k++) {
         const dx = px - sx[k];
         const dz = pz - sz[k];
-        const d2 = dx * dx + dz * dz;
-        if (d2 < best) {
-          best = d2;
+        const i = si[k];
+        // (the left of the road is (cos phi, -sin phi) on the map)
+        const left = dx * cosP[k] - dz * sinP[k] >= 0;
+        const d = Math.sqrt(dx * dx + dz * dz) - (left ? c.left[i] : c.right[i]);
+        if (d < best) {
+          best = d;
           bk = k;
+          bl = left;
         }
       }
       const i = si[bk];
-      // (the left of the road is (cos phi, -sin phi) on the map)
-      const lat = (px - sx[bk]) * Math.cos(PHI[i]) - (pz - sz[bk]) * Math.sin(PHI[i]);
-      const onLeft = lat >= 0;
+      const onLeft = bl;
       const k = jz * nx + jx;
       const width = onLeft ? c.left[i] : c.right[i];
-      D[k] = Math.sqrt(best) - width;
+      D[k] = best;
       W[k] = width;
       YR[k] = Y[i];
       SH[k] = onLeft ? c.sheerL[i] : c.sheerR[i];

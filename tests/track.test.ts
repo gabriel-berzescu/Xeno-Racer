@@ -449,6 +449,8 @@ describe.each(TRACKS.map((t) => t.info.id))('track %s', (id) => {
     for (const sFrac of [0.05, 0.22, 0.41, 0.63, 0.88]) {
       const s = sFrac * rt.length;
       const i = Math.floor(s / h);
+      // (in a tunnel the way out from the barrier is through the rock: the hill over it is no cliff of the open ground)
+      if ((rt as { tunnelMask?: Uint8Array }).tunnelMask?.[i]) continue;
       for (const sgn of [1, -1]) {
         let prev = NaN;
         let hint = -1;
