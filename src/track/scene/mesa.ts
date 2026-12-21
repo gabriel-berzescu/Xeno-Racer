@@ -44,8 +44,9 @@ function shapeGeometry(b: StoneBuf, ledges: number): THREE.BufferGeometry {
   return geo;
 }
 
-function meshOf(b: StoneBuf, mat: THREE.Material, name: string): THREE.Mesh {
-  const mesh = new THREE.Mesh(geometryOf(b, 0.5), mat);
+/** `edged`: with an edge where its faces meet sharply (a needle's ledges and joints), not smooth all over (an arch's worn faces). */
+function meshOf(b: StoneBuf, mat: THREE.Material, name: string, edged: boolean): THREE.Mesh {
+  const mesh = new THREE.Mesh(edged ? shapeGeometry(b, 0.5) : geometryOf(b, 0.5), mat);
   mesh.name = name;
   mesh.matrixAutoUpdate = false;
   // (the stand-ins cast for it)
@@ -112,9 +113,9 @@ export function buildMesa(ctx: Ctx): THREE.Object3D | null {
     for (const v of p.pos) castPos.push(v);
     for (const i of p.idx) castIdx.push(o + i);
   };
-  const add = (b: StoneBuf, name: string): void => {
+  const add = (b: StoneBuf, name: string, edged = false): void => {
     if (!b.n) return;
-    const m = meshOf(b, mats.rock, name);
+    const m = meshOf(b, mats.rock, name, edged);
     group.add(m);
     ctx.disposables.push(m.geometry);
     stats.triangles += b.tris;
@@ -131,7 +132,7 @@ export function buildMesa(ctx: Ctx): THREE.Object3D | null {
       }
       ctx.reserved.push((x, z, m) => (x - n.x) * (x - n.x) + (z - n.z) * (z - n.z) < (n.radius + m) * (n.radius + m));
     });
-    add(b, 'mesa_needles');
+    add(b, 'mesa_needles', true);
   }
 
   // the arch

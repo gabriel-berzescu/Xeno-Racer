@@ -71,7 +71,7 @@ function column(s: SpireSpec): Column {
     let v = 0.02 + 0.05 * rnd();
     while (v < 1) {
       at.push(v);
-      out.push(0.9 + 0.2 * rnd());
+      out.push(0.86 + 0.26 * rnd());
       v += (0.03 + 0.1 * rnd()) * (0.55 + 1.3 * v);
     }
     faces.push({ at, out });
@@ -84,7 +84,7 @@ function column(s: SpireSpec): Column {
     const w0 = keyed(s.profile, f.at[i]) * f.out[i];
     if (i + 1 >= f.at.length) return Math.min(w0, keyed(s.profile, t) * 1.15);
     // (the last half metre of a slab is the ledge it ends in)
-    const edge = smoothstep(f.at[i + 1] - 0.5 / H, f.at[i + 1], t);
+    const edge = smoothstep(f.at[i + 1] - 0.35 / H, f.at[i + 1], t);
     return w0 + (keyed(s.profile, f.at[i + 1]) * f.out[i + 1] - w0) * edge;
   };
   const ax: [number, number] = [0, 0];
@@ -104,7 +104,7 @@ function column(s: SpireSpec): Column {
       let wsum = 0;
       for (let k = 0; k < 4; k++) {
         const c = Math.max(0, Math.cos(a - (k * Math.PI) / 2));
-        const w = c * c * c;
+        const w = c * c * c * c * c;
         if (w <= 0) continue;
         sum += w * slabWidth(k, t);
         wsum += w;
