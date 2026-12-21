@@ -176,8 +176,8 @@ const canyon: CanyonDef = {
     { at: m('Terce/m'), v: 44 },
     { at: m('Terce/e', 20), v: 36 },
     { at: m('Terce/e', 80), v: 20 },
-    { at: m('Umbra', -30), v: 19 },
-    { at: m('Penumbra/e'), v: 19 },
+    { at: m('Umbra', -30), v: 20 },
+    { at: m('Penumbra/e'), v: 20 },
     { at: m('None', -40), v: 60 },
     { at: m('None/e'), v: 110 },
     { at: m('S7/m'), v: 130 },
@@ -190,19 +190,20 @@ const canyon: CanyonDef = {
     { at: m('S11', 100), v: 210 },
     { at: m('S11', 230), v: 60 },
     { at: m('S11', 316), v: 20 },
-    { at: m('Vigil/e', 20), v: 19 },
-    { at: m('main0', 190), v: 19 },
+    { at: m('Vigil/e', 20), v: 20 },
+    { at: m('main0', 190), v: 20 },
   ],
   right: [
     { at: m('main0', 215), v: 120 },
     { at: m('main', 380), v: 120 },
     { at: m('Lauds/m'), v: 30 },
-    { at: m('Lauds/e', 55), v: 20 },
+    { at: m('Lauds/e', 70), v: 27 },
+    { at: m('Lauds/e', 130), v: 20 },
     { at: m('Prime/m'), v: 20 },
     { at: m('Terce/m'), v: 20 },
     { at: m('Terce/e', 40), v: 20 },
-    { at: m('Umbra', -30), v: 19 },
-    { at: m('Penumbra/e'), v: 19 },
+    { at: m('Umbra', -30), v: 20 },
+    { at: m('Penumbra/e'), v: 20 },
     { at: m('None', -40), v: 40 },
     { at: m('None/m'), v: 90 },
     { at: m('S7/m'), v: 210 },
@@ -215,8 +216,8 @@ const canyon: CanyonDef = {
     { at: m('S11', 100), v: 120 },
     { at: m('S11', 230), v: 60 },
     { at: m('S11', 316), v: 20 },
-    { at: m('Vigil/e', 20), v: 19 },
-    { at: m('main0', 190), v: 19 },
+    { at: m('Vigil/e', 20), v: 20 },
+    { at: m('main0', 190), v: 20 },
   ],
   // four cliffs and the benches between them: sixty-seven metres, the last of them the caprock under the rim
   steps: [
@@ -282,7 +283,8 @@ const terrain: TerrainParams = {
   // (the canyons are the land's own shape here: the road's carving has only its own shoulders to settle)
   reach: 20,
   falloff: 10,
-  xfade: 1.5,
+  // (the cross-fade from the road's profile to the land begins 1.5 m beyond the barrier: it ends a metre further on)
+  xfade: 2.5,
 };
 
 export const solstice: TrackDef = {
