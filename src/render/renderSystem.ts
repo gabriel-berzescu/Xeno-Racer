@@ -670,9 +670,11 @@ class RenderSystemImpl implements XenoRenderSystem {
       o.frustumCulled = false;
       // (one that brings its own depth material keeps it: that is the program the race will want of it)
       if (!o.customDepthMaterial) o.customDepthMaterial = depth[i];
-      // (a caster of the kind that is hidden while the camera is far from it: shown, and casting, for this frame)
+      // (a caster of the kind that is hidden while the camera is far from it: shown, and casting, for this frame; whoever shows and
+      // hides it by the camera's distance leaves it alone while it says so: the views of a split screen each bring it up to date)
       o.visible = true;
       o.castShadow = true;
+      o.userData.xrWarming = true;
     });
     try {
       draw();
@@ -683,6 +685,7 @@ class RenderSystemImpl implements XenoRenderSystem {
         o.customDepthMaterial = saved[i].depth;
         o.visible = saved[i].visible;
         o.castShadow = saved[i].casts;
+        delete o.userData.xrWarming;
       });
       // (these keep the programs they built alive, until the next warm-up has built the same again: a program with no material
       // left is deleted, and built again when the race needs it)

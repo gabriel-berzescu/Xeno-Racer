@@ -945,6 +945,8 @@ export function instantiateTrees(inst: Record<SpeciesId, Inst[]>, tier: number, 
       camPos.copy(camera.position);
       shared.uCam.value.copy(camPos);
       for (const m of lodMeshes) {
+        // (the warm-up frame is showing this one whatever its distance: render/casters.ts)
+        if (m.mesh.userData.xrWarming) continue;
         const d = camPos.distanceTo(m.center);
         if (m.close) {
           m.mesh.visible = d - m.r < rC + 4;
