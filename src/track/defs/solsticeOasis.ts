@@ -3,8 +3,8 @@
  * sit under, and the old Earth's sky on the vault of Vigil. The numbers; the scene files say what is made of them.
  *
  * World x = -east, z = north. The Narrows run from x 610, z 136 by x 627, z 330 to x 802, z 543, a slot 38 m wide whose rim is the
- * plateau at 70 m; the Amphitheatre's floor is at 7 m, its pool at x 1070, z 846, and the Gnomon (a needle of rock 88 m tall, built
- * by the rock scenery) stands at x 1210, z 798 inside the hairpin.
+ * plateau at 70 m; the Amphitheatre's floor is at 7 m, its pool at x 1070, z 846, and the Gnomon (a needle of rock 88 m tall:
+ * solsticeMesa.ts) stands at x 1210, z 798 inside the hairpin.
  */
 import type { OasisDef } from '../types';
 import { m } from './dsl';
@@ -33,9 +33,10 @@ export const solsticeOasis: OasisDef = {
     ],
     gather: { x: 1288, z: 770, r: [22, 54], y: [104, 128] },
     keepOut: [
-      // the Gnomon, and the arch over the road at the mouth of the Narrows
+      // the rock that is not in the ground's height (solsticeMesa.ts): the Gnomon (a foot of 13 m, its top at 95 m), and the arch
+      // over the road at the mouth of the Narrows (from wall to wall, its back 27 m over a road that is at 9 m there)
       { x: 1210, z: 798, r: 20, top: 98 },
-      { x: 802, z: 543, r: 46, top: 84 },
+      { x: 810, z: 571, r: 34, top: 42 },
     ],
     pairs: 5,
     overRoad: 12,

@@ -249,8 +249,10 @@ function steer(w: World, f: Flyer, home: Perch, tx: number, ty: number, tz: numb
   f.y += f.vy * DT;
   const fl = w.floor(f.x, f.z, home);
   if (f.y < fl) {
+    // lower than it may be: up again, as fast as a bird that sees the ground coming can go and no faster (the room it keeps is
+    // twice what it needs, so that it has the time)
     if (fl - f.y > 0.6) f.pushed++;
-    f.y = fl;
+    f.y += Math.min(fl - f.y, 0.32);
     if (f.vy < 0) f.vy = 0;
   }
   // how hard it works: climbing and turning tight are work, a descent is a glide
@@ -377,6 +379,17 @@ function flySortie(w: World, def: ColonyDef, p: Perch, so: Sortie): Loop {
     goTo(w, f, p, p.x + p.nx * 34, p.y + 7, p.z + p.nz * 34, 7, 120, out);
   }
   goTo(w, f, p, gate.x, gate.y, gate.z, 3.4, 9, out);
+  // the last of it: in to the ledge with its wings braking, a second and a little more
+  const n0 = out.length - 4;
+  const lx = out[n0];
+  const ly = out[n0 + 1];
+  const lz = out[n0 + 2];
+  const STEPS = 13;
+  for (let k = 1; k <= STEPS; k++) {
+    const t = k / STEPS;
+    const e = t * (2 - t);
+    out.push(lx + (p.x + p.nx * 0.5 - lx) * e, ly + (p.y + 0.35 - ly) * e + 0.5 * Math.sin(Math.PI * t), lz + (p.z + p.nz * 0.5 - lz) * e, 1);
+  }
   return resample(out, p, f.pushed);
 }
 

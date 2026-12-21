@@ -319,7 +319,8 @@ export function buildTunnels(ctx: Ctx, portalMaterial: THREE.Material, terrainMa
     }
     // portals: a wall around the arch, at both ends, with a protruding arch ring (rim) and sooty concrete
     portalMat.side = THREE.DoubleSide;
-    for (const end of [0, 1]) {
+    // (a tunnel into the rock of canyon country has no portals of concrete: mesaPortal.ts brings the cliff forward round each mouth)
+    for (const end of td.rockMouths ? [] : [0, 1]) {
       const f = frames[end ? rows - 1 : 0];
       const pb = new GeoBuf();
       const outerW = f.a + 12.5;

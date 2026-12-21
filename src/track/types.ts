@@ -320,6 +320,11 @@ export interface TunnelDef {
    * light, `NeonDef.hoops`).
    */
   dark?: boolean;
+  /**
+   * No portal of concrete is built at either end: the mouths are holes in the rock, dressed by the circuit's own stone
+   * (`SceneryDef.mesa`, src/track/scene/mesaPortal.ts).
+   */
+  rockMouths?: boolean;
 }
 
 export interface TrackDef {
@@ -623,6 +628,8 @@ export interface SceneryDef {
   giants?: GiantsDef;
   /** Who came to watch an island circuit: the boats at anchor and under sail, and the great ship in the sky (src/track/scene/fleet.ts). */
   fleet?: FleetDef;
+  /** A canyon circuit's rock that a height field cannot make: a needle, an arch over the road, fallen and standing stone (src/track/scene/mesa.ts). */
+  mesa?: MesaDef;
   /** What lives in a canyon circuit: the birds of its walls, the shade its people sit under, the night inside its tunnel (src/track/scene/oasis.ts). */
   oasis?: OasisDef;
 }
@@ -817,6 +824,71 @@ export interface GreatShipDef {
   heading: number;
   /** How many sails stand on its back (default 3; 0: none). */
   masts?: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The rock of a canyon circuit that a height field cannot make (src/track/scene/mesa*.ts)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The hero rock of a circuit in canyon country: all of it the stone of the canyon's own walls (the same beds at the same heights),
+ * left standing or lying where the rest wore away. Positions are world x and z (x = -east), heights in metres.
+ */
+export interface MesaDef {
+  /** Fixes what is random about it. */
+  seed?: number;
+  /** Needles of rock, each a column of its own or several grown together (the first is the tallest). */
+  needles?: MesaNeedleDef[];
+  /** A natural arch across the road, grown out of the two walls of the canyon. */
+  arch?: MesaArchDef;
+  /** Fallen rock at the feet of the canyon's walls, all round the lap. */
+  talus?: MesaTalusDef;
+  /** Fallen rock in a disc on the map: `n` stones of about `size` metres, none nearer its middle than `inner`. */
+  fields?: { x: number; z: number; r: number; inner?: number; n: number; size: number }[];
+  /** Rock that stands alone: fins, hoodoos, balanced rocks. `size` is its height (m), `yaw` the bearing of its long side (degrees). */
+  standing?: MesaStandingDef[];
+}
+
+export interface MesaNeedleDef {
+  x: number;
+  z: number;
+  /** Its height over the ground at its foot (m), and the radius its foot must stay within (m). */
+  height: number;
+  radius: number;
+  /** Columns grown onto its side: offsets from its axis (m), each as tall as this share of it and as wide as this share of its foot. */
+  spurs?: { dx: number; dz: number; height: number; girth: number }[];
+  /** The bearing of the long side of its section (degrees east of north; default 0: it shows its broad side to the east and the west). */
+  yaw?: number;
+}
+
+export interface MesaArchDef {
+  /** Where its middle crosses the road, and how far it is turned from square to the road (degrees, + = its left end further along the lap). */
+  at: Mark;
+  skew?: number;
+  /** The crown of the opening over the road (m), the rock over the crown (m) and its thickness along the road there (m). */
+  rise: number;
+  cap: number;
+  thick: number;
+  /** Nothing of it is lower than this over the road, from barrier to barrier and `margin` metres more on each side (m; default 14 and 2). */
+  clear?: number;
+  margin?: number;
+}
+
+export interface MesaTalusDef {
+  /** Stones per hundred metres of wall, where they lie thickest (default 26). */
+  density?: number;
+  /** The largest of them (m, default 5). */
+  size?: number;
+  /** Stretches of the lap that have none (the paddock, a place kept clear for the cameras): from mark to mark. */
+  bare?: [Mark, Mark][];
+}
+
+export interface MesaStandingDef {
+  kind: 'fin' | 'hoodoo' | 'balanced';
+  x: number;
+  z: number;
+  size: number;
+  yaw?: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -120,9 +120,21 @@ describe("Solstice Ring's oasis", () => {
       expect(lowest).toBeGreaterThanOrEqual(least);
     });
 
-    it('fly clear of the rock: the ground, the walls, the Gnomon and the arch', () => {
+    it('fly clear of the rock: the ground, the walls, the Gnomon, the arch and every stone that stands alone', () => {
       const rocks = def.birds!.keepOut!;
       expect(rocks.length).toBe(2);
+      // what the birds keep out of is what the rock scenery builds: the needle inside its cylinder, the arch under its top
+      const mesa = rt.def.scenery!.mesa!;
+      const needle = mesa.needles![0];
+      expect(Math.hypot(rocks[0].x - needle.x, rocks[0].z - needle.z)).toBeLessThan(1);
+      expect(rocks[0].r).toBeGreaterThan(needle.radius + 4);
+      expect(rocks[0].top).toBeGreaterThan(rt.heightFast(needle.x + needle.radius + 3, needle.z) + needle.height);
+      const archS = resolveMark(rt.plan.marks, rt.length, mesa.arch!.at);
+      const ai = Math.round(archS / rt.spacing);
+      expect(Math.hypot(rocks[1].x - rt.X[ai], rocks[1].z - rt.Z[ai])).toBeLessThan(6);
+      expect(rocks[1].top).toBeGreaterThan(rt.Y[ai] + mesa.arch!.rise + mesa.arch!.cap + 4);
+      const stones = (mesa.standing ?? []).map((s) => ({ x: s.x, z: s.z, r: s.size * 0.75 + 2, top: rt.heightFast(s.x, s.z) + s.size + 2 }));
+      expect(stones.length).toBeGreaterThan(10);
       for (const b of leaders) {
         for (const [name, loop] of [['day', b.day], ['dusk', b.dusk]] as const) {
           const what = `${name} sortie from ${b.perch.x.toFixed(0)}, ${b.perch.z.toFixed(0)}`;
@@ -132,6 +144,7 @@ describe("Solstice Ring's oasis", () => {
             // (near its own ledge it is as near the rock as a bird that lands on it must be)
             if (out > 0.5 && home > 12) least = Math.min(least, y - rt.heightFast(x, z));
             for (const k of rocks) if (y < k.top) expect(Math.hypot(x - k.x, z - k.z), what).toBeGreaterThan(k.r - 1.5);
+            for (const k of stones) if (y < k.top) expect(Math.hypot(x - k.x, z - k.z), what).toBeGreaterThan(k.r);
           });
           expect(least, what).toBeGreaterThan(3);
         }

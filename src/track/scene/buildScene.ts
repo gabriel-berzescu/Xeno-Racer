@@ -25,6 +25,7 @@ import { buildTufts } from './tufts';
 import { buildOcean, buildWater } from './water';
 import { buildGiants } from './giants';
 import { buildFleet } from './fleet';
+import { buildMesa } from './mesa';
 import { buildOasis } from './oasis';
 import { loadTextures } from './textures';
 import { setupWet, tintScene } from './wet';
@@ -100,6 +101,9 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   if (giants) root.add(giants);
   const fleet = buildFleet(ctx);
   if (fleet) root.add(fleet);
+  // a canyon circuit's needle, arch, fallen and standing rock (before the trees too)
+  const mesa = buildMesa(ctx);
+  if (mesa) root.add(mesa);
   // a canyon circuit's birds, its people's shade and the night in its tunnel (before the trees: they keep off the masts)
   const oasis = buildOasis(ctx);
   if (oasis) root.add(oasis);

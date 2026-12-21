@@ -38,7 +38,7 @@ describe.runIf(!!process.env.COLONY)('colony probe', () => {
           if (tc > 0) {
             const v = Math.hypot(o.x - px, o.y - py, o.z - pz) / DT;
             maxV = Math.max(maxV, v);
-            if (v > 22 && jumps.length < 40) jumps.push(`    jump bird ${i} ${name} t ${tc.toFixed(1)} at ${o.x.toFixed(0)},${o.y.toFixed(0)},${o.z.toFixed(0)} from y ${py.toFixed(0)} v ${v.toFixed(0)}`);
+            if (v > 17 && jumps.length < 40) jumps.push(`    jump bird ${i} ${name} t ${tc.toFixed(1)} at ${o.x.toFixed(0)},${o.y.toFixed(0)},${o.z.toFixed(0)} from y ${py.toFixed(0)} v ${v.toFixed(0)}`);
             len += v * DT;
           }
           px = o.x;

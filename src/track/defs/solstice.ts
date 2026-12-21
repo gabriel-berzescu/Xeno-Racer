@@ -36,6 +36,7 @@ import type { LayoutReport, TStep } from '../layout';
 import { polyLayout, turtleVerts } from '../layout';
 import type { Band, BarrierKind, CanyonDef, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
 import { band, m } from './dsl';
+import { solsticeMesa } from './solsticeMesa';
 import { solsticeOasis } from './solsticeOasis';
 
 const dirt = (w: number): Band => band('dirt', w);
@@ -177,8 +178,8 @@ const canyon: CanyonDef = {
     { at: m('Terce/m'), v: 44 },
     { at: m('Terce/e', 20), v: 36 },
     { at: m('Terce/e', 80), v: 20 },
-    { at: m('Umbra', -30), v: 19 },
-    { at: m('Penumbra/e'), v: 19 },
+    { at: m('Umbra', -30), v: 20 },
+    { at: m('Penumbra/e'), v: 20 },
     { at: m('None', -40), v: 60 },
     { at: m('None/e'), v: 110 },
     { at: m('S7/m'), v: 130 },
@@ -191,19 +192,20 @@ const canyon: CanyonDef = {
     { at: m('S11', 100), v: 210 },
     { at: m('S11', 230), v: 60 },
     { at: m('S11', 316), v: 20 },
-    { at: m('Vigil/e', 20), v: 19 },
-    { at: m('main0', 190), v: 19 },
+    { at: m('Vigil/e', 20), v: 20 },
+    { at: m('main0', 190), v: 20 },
   ],
   right: [
     { at: m('main0', 215), v: 120 },
     { at: m('main', 380), v: 120 },
     { at: m('Lauds/m'), v: 30 },
-    { at: m('Lauds/e', 55), v: 20 },
+    { at: m('Lauds/e', 70), v: 27 },
+    { at: m('Lauds/e', 130), v: 20 },
     { at: m('Prime/m'), v: 20 },
     { at: m('Terce/m'), v: 20 },
     { at: m('Terce/e', 40), v: 20 },
-    { at: m('Umbra', -30), v: 19 },
-    { at: m('Penumbra/e'), v: 19 },
+    { at: m('Umbra', -30), v: 20 },
+    { at: m('Penumbra/e'), v: 20 },
     { at: m('None', -40), v: 40 },
     { at: m('None/m'), v: 90 },
     { at: m('S7/m'), v: 210 },
@@ -216,8 +218,8 @@ const canyon: CanyonDef = {
     { at: m('S11', 100), v: 120 },
     { at: m('S11', 230), v: 60 },
     { at: m('S11', 316), v: 20 },
-    { at: m('Vigil/e', 20), v: 19 },
-    { at: m('main0', 190), v: 19 },
+    { at: m('Vigil/e', 20), v: 20 },
+    { at: m('main0', 190), v: 20 },
   ],
   // four cliffs and the benches between them: sixty-seven metres, the last of them the caprock under the rim
   steps: [
@@ -283,7 +285,8 @@ const terrain: TerrainParams = {
   // (the canyons are the land's own shape here: the road's carving has only its own shoulders to settle)
   reach: 20,
   falloff: 10,
-  xfade: 1.5,
+  // (the cross-fade from the road's profile to the land begins 1.5 m beyond the barrier: it ends a metre further on)
+  xfade: 2.5,
 };
 
 export const solstice: TrackDef = {
@@ -313,8 +316,8 @@ export const solstice: TrackDef = {
   mowing: false,
   defaults: { bandsL: [dirt(2.5), sand(4)], bandsR: [dirt(2.5), sand(4)], barrierL: 'armco', barrierR: 'armco', cross: -0.03 },
   zones,
-  // Vigil: a dark vault with the old Earth's night sky set in it (the oasis: scene/oasisVault.ts)
-  tunnels: [{ from: m('S11', 330), to: m('Vigil/e', 8), cover: 9, dark: true, lining: 0x0b0d16, portal: 0xa97a5c }],
+  // Vigil: a dark vault with the old Earth's night sky set in it (the oasis: scene/oasisVault.ts), its mouths of rock
+  tunnels: [{ from: m('S11', 330), to: m('Vigil/e', 8), cover: 9, dark: true, lining: 0x0b0d16, portal: 0xa97a5c, rockMouths: true }],
   sectors: [m('Penumbra/e'), m('S10', 280)],
   terrain,
   scenery: {
@@ -341,12 +344,12 @@ export const solstice: TrackDef = {
       { corner: 'Gnomon', dist: [200, 150, 100, 50] },
       { corner: 'Compline', dist: [300, 200, 150, 100, 50] },
     ],
-    // floodlight masts on the Table, round the bowl and up the Wash (the nights of this ring are bright, but a race in the rain
-    // is not); on the Table the grandstand side only (the pit side carries the start-straight TV camera)
+    // floodlight masts all the way round, from the Table to the mouth of the tunnel (the nights of this ring are bright, but a race
+    // in the rain is not, least of all at the bottom of a slot); on the Table the grandstand side only (the pit side carries the
+    // start-straight TV camera), staggered from side to side everywhere else
     lamps: [
       { from: m('main0', 240), to: m('Lauds', -30), spacing: 38, side: 'L' },
-      { from: m('Lauds', -20), to: m('Lauds/e', 40), spacing: 44, side: 'B', stagger: true },
-      { from: m('Penumbra/e', 60), to: m('S11', 240), spacing: 46, side: 'B', stagger: true },
+      { from: m('Lauds', -20), to: m('S11', 240), spacing: 46, side: 'B', stagger: true },
     ],
     // cottonwoods wherever there is water under the ground (the floors of the canyons, the Wash, the bowl), a few palms by the
     // pool, pines here and there; nothing on the rock of the plateau
@@ -362,5 +365,6 @@ export const solstice: TrackDef = {
       scale: 15,
       maxY: 32,
     },
+    mesa: solsticeMesa,
   },
 };

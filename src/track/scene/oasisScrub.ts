@@ -119,7 +119,7 @@ export function planScrub(rt: TrackRuntimeImpl, def: ScrubDef, tier: number, see
           const px = x + (rnd() - 0.5) * 2.4;
           const pz = z + (rnd() - 0.5) * 2.4;
           const py = rt.heightFast(px, pz);
-          if (py < lake.level - 0.45 || py > lake.level + 0.5) continue;
+          if (py < lake.level - 0.45 || py > lake.level + 0.5 || built(px, pz, 0.6)) continue;
           chunks[Math.min(n - 1, Math.floor((i * rt.spacing) / CHUNK))].push({ x: px, y: Math.max(py, lake.level - 0.2), z: pz, kind: PLANT.reed, size: 1.2 + 0.9 * rnd(), turn: rnd() * 6.2832 });
         }
         made++;
