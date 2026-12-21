@@ -324,7 +324,8 @@ export const solstice: TrackDef = {
     oasis: solsticeOasis,
     stands: [
       { at: m('main', 60), length: 330, side: 'L', gap: 13, rows: 22, roof: true },
-      { at: m('Lauds', -90), length: 150, side: 'L', gap: 40, rows: 14, roof: false },
+      // (on the inside of Lauds: the outside is the gravel trap, and beyond it the plateau's edge)
+      { at: m('Lauds', -40), length: 120, side: 'R', gap: 22, rows: 14, roof: false },
       { at: m('Gnomon/m'), length: 120, side: 'L', gap: 34, rows: 16, roof: false },
       { at: m('Compline', -70), length: 130, side: 'L', gap: 44, rows: 12, roof: false },
     ],

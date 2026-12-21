@@ -560,6 +560,24 @@ numbers and shader programs it had.
   and a fallen stone keeps the colour of the bed it fell from. The shade of its ledges is baked per vertex (the share of the zenith's light
   that gets past the rock above), and what casts is one stand-in mesh that draws nothing, slid down the light's ray, as the giants of
   Halcyon Ring cast. Ten draw calls and 105 000 triangles at High; three programs, built before the start.
+- **What lives there** (`SceneryDef.oasis`, `src/track/scene/oasis*.ts`, `src/track/defs/solsticeOasis.ts`, `tests/track-oasis.test.ts`). The
+  jackdaws: sixty at High, each with a ledge of its own found in the ground itself (the lip of a bench or of the rim, 19 m or more over the
+  road, open air in front). Every sortie is flown once when the scene is built, by a small bird that steers, and kept as a curve of 128
+  points; the vertex shader does the rest (the bank from the curve, beats and glides, a tumble now and then, wings folded on the ledge), in
+  one instanced draw call. A roster on the CPU says who is out: half of them by day, most toward dusk, when every sortie goes to one
+  gathering over the bowl, none at night or in the rain; never lower than 12 m over the road. Vigil's vault: `TunnelDef.dark` and a
+  lining that is the old Earth's sky, right ascension along the tunnel from 18 h at the entry (where the Sun stands at the winter
+  solstice) once round to the other mouth, twenty-five figures in their true shapes, four thousand field stars, the Milky Way twice,
+  and a glow along the foot of both walls that shows the road, its brightness fitted to each hour's exposure. The shade: saddle sails on
+  masts over the open stands, awnings and parasols in the paddock and on the first bench behind the hairpin's stand; the cloth is lit
+  through from above in the hour's colour, casts into the cascades and darkens when wet. The scrub: sage, grass and yucca on level canyon
+  floor, reeds at the pool, merged per 400 m of lap and faded out by 150 m. Four programs, 83 000 triangles in all at High.
+- **No shader after the start** holds: `renderer.info.programs` is 78 on the grid of a twelve-car race at golden hour and 78 a lap later.
+- **Cost** (High, 1920x1080, that race, in stretches of about 20 s round the lap): 290 to 437 draw calls and 1.63 to 1.91 M triangles on average
+  per stretch, a frame in 7.7 ms at the median.
+- **The last round of the Xeno Cup**: at dusk, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/solstice.test.ts`): the foil's
+  edge is across the sun, an ember of what noon has, under a sky gone to plum, and the floodlights are on. A season that began in a golden
+  hour ends in the last light.
 - **The warm-up frame and far trees** (`src/render/casters.ts`): the grid stands on bare rock, and the nearest tree is in the canyon. A block of
   trees casts and is shown only while the camera is near, so the hidden warm-up frame never met its depth program, and it was built in the
   race when the first car reached the Narrows. Such a block is marked (`userData.xrNearCaster`), its kind is taken though it is hidden, and

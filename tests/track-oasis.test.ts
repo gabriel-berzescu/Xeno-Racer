@@ -468,9 +468,7 @@ describe("Solstice Ring's oasis", () => {
           const cz = (c[0][2] + c[1][2] + c[2][2] + c[3][2]) / 4;
           expect(Math.hypot(p[0] - cx, p[2] - cz)).toBeLessThan(Math.hypot(mx - cx, mz - cz));
           // and no corner is nearer the ground than a person and a half is tall
-          // (but for the stand outside Lauds, whose south end stands on the slope of the plateau's edge as the stand is placed now:
-          // its sails follow its rows, wherever the ground is)
-          if (s.name !== 'stand1') for (const k of c) expect(k[1] - rt.heightFast(k[0], k[2]), s.name).toBeGreaterThan(2.5);
+          for (const k of c) expect(k[1] - rt.heightFast(k[0], k[2]), s.name).toBeGreaterThan(2.5);
         }
       }
     });
