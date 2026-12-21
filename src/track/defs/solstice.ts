@@ -36,6 +36,7 @@ import type { LayoutReport, TStep } from '../layout';
 import { polyLayout, turtleVerts } from '../layout';
 import type { Band, BarrierKind, CanyonDef, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
 import { band, m } from './dsl';
+import { solsticeMesa } from './solsticeMesa';
 
 const dirt = (w: number): Band => band('dirt', w);
 const sand = (w: number): Band => band('sand', w);
@@ -359,5 +360,6 @@ export const solstice: TrackDef = {
       scale: 15,
       maxY: 32,
     },
+    mesa: solsticeMesa,
   },
 };
