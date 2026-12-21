@@ -550,6 +550,16 @@ numbers and shader programs it had.
   (the face's normal is tipped by the slope of the beds' profile: lit on top, dark beneath, under a light that falls straight down); sand
   on the flats, pale slickrock where the rock comes through. The height field is finer near the road (`cellsFor` in `terrainTiles.ts`:
   3.2 m cells in place of 4.6), since its cliffs are steps of it. No grass tufts; trees keep below `VegetationDef.maxY`, where the water is.
+- **The rock a height field cannot make** (`SceneryDef.mesa`, `src/track/scene/mesa*.ts`, `src/track/defs/solsticeMesa.ts`,
+  `tests/track-mesa.test.ts`): the Gnomon, a needle 88 m tall at the centre of the hairpin (a gnomon that casts no shadow by day; at night,
+  in the light of the arch, a spike thirty metres long to the north); an arch over the road where the Narrows open into the Amphitheatre,
+  18 m clear over the asphalt; fallen stone at the feet of the walls and standing stone on the flats (hoodoos, fins, balanced rocks, three
+  of them at the brink beyond Lauds, ahead of the grid); and the two mouths of the tunnel, which are holes in the cliff and not portals of
+  concrete (`TunnelDef.rockMouths`). All of it is the stone of the walls: the terrain's wall and slickrock GLSL is shared
+  (`MESA_WALL_GLSL`, `MESA_SLICK_GLSL` in `terrainMat.ts`), so a bed runs through a needle at the height it has in the cliff behind it,
+  and a fallen stone keeps the colour of the bed it fell from. The shade of its ledges is baked per vertex (the share of the zenith's light
+  that gets past the rock above), and what casts is one stand-in mesh that draws nothing, slid down the light's ray, as the giants of
+  Halcyon Ring cast. Ten draw calls and 105 000 triangles at High; three programs, built before the start.
 - **The warm-up frame and far trees** (`src/render/casters.ts`): the grid stands on bare rock, and the nearest tree is in the canyon. A block of
   trees casts and is shown only while the camera is near, so the hidden warm-up frame never met its depth program, and it was built in the
   race when the first car reached the Narrows. Such a block is marked (`userData.xrNearCaster`), its kind is taken though it is hidden, and
