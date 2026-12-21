@@ -590,8 +590,8 @@ describe("Solstice Ring's oasis", () => {
       const group = buildOasis(ctx)!;
       const cost = group.userData.xrOasis as { triangles: number; parts: Record<string, number>; meshes: number; materials: number };
       // one draw call for the vault, one for the birds, one a place of shade (five places), one a stretch of the lap with scrub
-      // on it (twenty-odd round the lap, a handful of them in sight from anywhere: each is 220 m of it)
-      expect(cost.meshes, `tier ${tier}`).toBeLessThanOrEqual(7 + Math.ceil(rt.length / 220));
+      // on it (a dozen round the lap, half of them in sight at the most: each is 400 m of it)
+      expect(cost.meshes, `tier ${tier}`).toBeLessThanOrEqual(7 + Math.ceil(rt.length / 400));
       expect(cost.materials, `tier ${tier}`).toBe(4);
       // (all of it, everywhere: what is in view at once is a part of this)
       expect(cost.triangles, `tier ${tier}`).toBeLessThan(120_000);

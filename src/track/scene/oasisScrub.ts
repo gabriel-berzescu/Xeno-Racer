@@ -30,7 +30,7 @@ export interface Plant {
 }
 
 /** Metres of lap to a mesh. */
-const CHUNK = 220;
+const CHUNK = 400;
 /** A floor is ground within this of the road's own height (m), and this level (rise over run). */
 const FLOOR = 2.3;
 const LEVEL = 0.15;
