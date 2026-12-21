@@ -18,8 +18,9 @@ const ROOT = 1024;
 /** How far beyond the circuit's bounds (m) the terrain tiles reach: past it there is no ground to see, or to hide the sun. */
 export const REACH = 5000;
 
-function cellsFor(size: number, res: number): number {
-  const base = size <= 128 ? 28 : size >= 1024 ? 24 : 26;
+/** How many cells a tile has along a side. `cliffs`: canyon country, whose walls are steps of the height field and want a finer one near the road. */
+function cellsFor(size: number, res: number, cliffs = false): number {
+  const base = size <= 128 ? (cliffs ? 40 : 28) : size >= 1024 ? 24 : cliffs && size <= 256 ? 34 : 26;
   return Math.max(8, Math.round((base * res) / 2) * 2);
 }
 
@@ -150,7 +151,7 @@ function mergeTiles(parts: TileData[], mats: TrackMaterials, urban: boolean): TH
 
 function buildTile(ctx: Ctx, t: Tile, dmin: number): TileData | null {
   const rt = ctx.rt;
-  const cells = cellsFor(t.size, ctx.q.terrainRes);
+  const cells = cellsFor(t.size, ctx.q.terrainRes, !!rt.def.terrain.canyon);
   const c = t.size / cells;
   const nv = cells + 1;
   const ne = cells + 3; // heights with a one-vertex border for normals

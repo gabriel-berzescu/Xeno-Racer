@@ -664,11 +664,15 @@ class RenderSystemImpl implements XenoRenderSystem {
     // program for it again only when the kind of draw changes (instanced or not): which programs get built then depends on the
     // order in which the casters happen to be drawn, and the one a race needs may only come when the car gets to a fence.
     const kinds = this.sun.cascadeCount > 0 ? casterKinds(this.scene) : [];
-    const saved = kinds.map((o) => ({ culled: o.frustumCulled, depth: o.customDepthMaterial }));
+    const saved = kinds.map((o) => ({ culled: o.frustumCulled, depth: o.customDepthMaterial, visible: o.visible, casts: o.castShadow }));
     const depth = kinds.map(() => new MeshDepthMaterial());
     kinds.forEach((o, i) => {
       o.frustumCulled = false;
-      o.customDepthMaterial = depth[i];
+      // (one that brings its own depth material keeps it: that is the program the race will want of it)
+      if (!o.customDepthMaterial) o.customDepthMaterial = depth[i];
+      // (a caster of the kind that is hidden while the camera is far from it: shown, and casting, for this frame)
+      o.visible = true;
+      o.castShadow = true;
     });
     try {
       draw();
@@ -677,6 +681,8 @@ class RenderSystemImpl implements XenoRenderSystem {
       kinds.forEach((o, i) => {
         o.frustumCulled = saved[i].culled;
         o.customDepthMaterial = saved[i].depth;
+        o.visible = saved[i].visible;
+        o.castShadow = saved[i].casts;
       });
       // (these keep the programs they built alive, until the next warm-up has built the same again: a program with no material
       // left is deleted, and built again when the race needs it)

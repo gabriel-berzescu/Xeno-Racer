@@ -6,6 +6,10 @@
  * the palms of Porto Vela) would be built in the middle of the race, in a frame of its own: and in a race whose sky is dark at the
  * start, when the sun first comes out. So the hidden warm-up frame draws one caster of every kind, wherever it stands (see
  * RenderSystemImpl.renderNow; a mesh with several materials is taken once for each kind it brings, but is drawn once).
+ *
+ * A caster that is shown and casts only while the camera is near it (a block of trees: `userData.xrNearCaster`) is hidden at the
+ * grid of a circuit whose trees all stand far from it (a plateau of bare rock over canyons where the cottonwoods grow), and the walk
+ * over what is visible would never meet its kind: it is taken all the same, and the warm-up frame shows it for that one frame.
  */
 import type { BufferGeometry, Material, Object3D } from 'three';
 
@@ -28,8 +32,14 @@ type Texturing = Material & { map?: unknown; alphaMap?: unknown; displacementMap
 export function casterKinds(root: Object3D): Object3D[] {
   const seen = new Set<string>();
   const out = new Set<Object3D>();
-  root.traverseVisible((o) => {
-    if (!o.castShadow || !(o as Caster).isMesh) return;
+  const walk = (o: Object3D): void => {
+    const near = o.userData.xrNearCaster === true;
+    if (!o.visible && !near) return;
+    visit(o, near);
+    for (const child of o.children) walk(child);
+  };
+  const visit = (o: Object3D, near: boolean): void => {
+    if ((!o.castShadow && !near) || !(o as Caster).isMesh) return;
     const c = o as Caster;
     if (!c.material) return;
     for (const m of Array.isArray(c.material) ? c.material : [c.material]) {
@@ -49,11 +59,14 @@ export function casterKinds(root: Object3D): Object3D[] {
         t.alphaMap ? 1 : 0,
         t.displacementMap ? 1 : 0,
         m.alphaToCoverage ? 1 : 0,
+        // (a caster with a depth material of its own, like a tree's leaves, is drawn with that one and no other: a kind apart)
+        o.customDepthMaterial ? 1 : 0,
       ].join();
       if (seen.has(key)) continue;
       seen.add(key);
       out.add(o);
     }
-  });
+  };
+  walk(root);
   return [...out];
 }
