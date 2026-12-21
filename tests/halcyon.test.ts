@@ -352,13 +352,13 @@ describe('Halcyon Ring in the menus', () => {
     expect(new Set(TRACKS.map((t) => trackCode(t.info.name))).size).toBe(TRACKS.length);
   });
 
-  it('is the last round of the Xeno Cup: once, at dawn, on a clear day, with nothing in the forecast (a season that began in a golden hour ends in a sunrise)', () => {
+  it('is the last round but one of the Xeno Cup (the ring that goes round its star comes after it): once, at dawn, on a clear day, with nothing in the forecast', () => {
     const rounds = CALENDAR.map((c, i) => ({ ...c, i })).filter((c) => c.trackId === 'halcyon');
-    expect(rounds.map((r) => [r.i, r.environment.timeOfDay, r.environment.weather, r.forecast ?? 'stable'])).toEqual([[CALENDAR.length - 1, 'dawn', 'clear', 'stable']]);
+    expect(rounds.map((r) => [r.i, r.environment.timeOfDay, r.environment.weather, r.forecast ?? 'stable'])).toEqual([[CALENDAR.length - 2, 'dawn', 'clear', 'stable']]);
     expect(CALENDAR[0].environment.timeOfDay).toBe('golden');
     const tracks = TRACKS.map((t) => t.info);
     const def = championshipDef(tracks);
-    const last = def.rounds[def.rounds.length - 1];
+    const last = def.rounds[def.rounds.length - 2];
     expect(last.trackId).toBe('halcyon');
     expect(last.laps.standard).toBe(lapsFor(info.defaultLaps, 'standard'));
     const car = CARS[0];
@@ -371,8 +371,8 @@ describe('Halcyon Ring in the menus', () => {
       seed: 4242,
     });
     expect(isPlayable(state, TRACKS.map((t) => t.info.id), CARS.map((c) => c.id))).toBe(true);
-    const cfg = roundConfig(state, def.rounds.length - 1);
-    expect(cfg).toMatchObject({ mode: 'race', trackId: 'halcyon', environment: { timeOfDay: 'dawn', weather: 'clear' }, championship: { round: 8, rounds: 8 } });
+    const cfg = roundConfig(state, def.rounds.length - 2);
+    expect(cfg).toMatchObject({ mode: 'race', trackId: 'halcyon', environment: { timeOfDay: 'dawn', weather: 'clear' }, championship: { round: 8, rounds: 9 } });
     expect(cfg.forecast).toBeUndefined();
     // at dawn the sun is up in the north-north-east and the lit half of the arch is the southern one: it stands over Meridian, ahead of the grid
     const s = sun(GREAT_PHASE.dawn);
