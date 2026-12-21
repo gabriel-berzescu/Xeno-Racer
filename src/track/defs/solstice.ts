@@ -340,12 +340,12 @@ export const solstice: TrackDef = {
       { corner: 'Gnomon', dist: [200, 150, 100, 50] },
       { corner: 'Compline', dist: [300, 200, 150, 100, 50] },
     ],
-    // floodlight masts on the Table, round the bowl and up the Wash (the nights of this ring are bright, but a race in the rain
-    // is not); on the Table the grandstand side only (the pit side carries the start-straight TV camera)
+    // floodlight masts all the way round, from the Table to the mouth of the tunnel (the nights of this ring are bright, but a race
+    // in the rain is not, least of all at the bottom of a slot); on the Table the grandstand side only (the pit side carries the
+    // start-straight TV camera), staggered from side to side everywhere else
     lamps: [
       { from: m('main0', 240), to: m('Lauds', -30), spacing: 38, side: 'L' },
-      { from: m('Lauds', -20), to: m('Lauds/e', 40), spacing: 44, side: 'B', stagger: true },
-      { from: m('Penumbra/e', 60), to: m('S11', 240), spacing: 46, side: 'B', stagger: true },
+      { from: m('Lauds', -20), to: m('S11', 240), spacing: 46, side: 'B', stagger: true },
     ],
     // cottonwoods wherever there is water under the ground (the floors of the canyons, the Wash, the bowl), a few palms by the
     // pool, pines here and there; nothing on the rock of the plateau
