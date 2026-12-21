@@ -36,6 +36,7 @@ import type { LayoutReport, TStep } from '../layout';
 import { polyLayout, turtleVerts } from '../layout';
 import type { Band, BarrierKind, CanyonDef, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
 import { band, m } from './dsl';
+import { solsticeMesa } from './solsticeMesa';
 
 const dirt = (w: number): Band => band('dirt', w);
 const sand = (w: number): Band => band('sand', w);
@@ -314,7 +315,7 @@ export const solstice: TrackDef = {
   mowing: false,
   defaults: { bandsL: [dirt(2.5), sand(4)], bandsR: [dirt(2.5), sand(4)], barrierL: 'armco', barrierR: 'armco', cross: -0.03 },
   zones,
-  tunnels: [{ from: m('S11', 330), to: m('Vigil/e', 8), cover: 9, lining: 0xb89a84, portal: 0xa97a5c }],
+  tunnels: [{ from: m('S11', 330), to: m('Vigil/e', 8), cover: 9, lining: 0xb89a84, portal: 0xa97a5c, rockMouths: true }],
   sectors: [m('Penumbra/e'), m('S10', 280)],
   terrain,
   scenery: {
@@ -361,5 +362,6 @@ export const solstice: TrackDef = {
       scale: 15,
       maxY: 32,
     },
+    mesa: solsticeMesa,
   },
 };
