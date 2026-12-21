@@ -37,6 +37,7 @@ import { polyLayout, turtleVerts } from '../layout';
 import type { Band, BarrierKind, CanyonDef, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
 import { band, m } from './dsl';
 import { solsticeMesa } from './solsticeMesa';
+import { solsticeOasis } from './solsticeOasis';
 
 const dirt = (w: number): Band => band('dirt', w);
 const sand = (w: number): Band => band('sand', w);
@@ -315,10 +316,12 @@ export const solstice: TrackDef = {
   mowing: false,
   defaults: { bandsL: [dirt(2.5), sand(4)], bandsR: [dirt(2.5), sand(4)], barrierL: 'armco', barrierR: 'armco', cross: -0.03 },
   zones,
-  tunnels: [{ from: m('S11', 330), to: m('Vigil/e', 8), cover: 9, lining: 0xb89a84, portal: 0xa97a5c, rockMouths: true }],
+  // Vigil: a dark vault with the old Earth's night sky set in it (the oasis: scene/oasisVault.ts), its mouths of rock
+  tunnels: [{ from: m('S11', 330), to: m('Vigil/e', 8), cover: 9, dark: true, lining: 0x0b0d16, portal: 0xa97a5c, rockMouths: true }],
   sectors: [m('Penumbra/e'), m('S10', 280)],
   terrain,
   scenery: {
+    oasis: solsticeOasis,
     stands: [
       { at: m('main', 60), length: 330, side: 'L', gap: 13, rows: 22, roof: true },
       { at: m('Lauds', -90), length: 150, side: 'L', gap: 40, rows: 14, roof: false },

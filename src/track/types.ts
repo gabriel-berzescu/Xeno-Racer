@@ -630,6 +630,8 @@ export interface SceneryDef {
   fleet?: FleetDef;
   /** A canyon circuit's rock that a height field cannot make: a needle, an arch over the road, fallen and standing stone (src/track/scene/mesa.ts). */
   mesa?: MesaDef;
+  /** What lives in a canyon circuit: the birds of its walls, the shade its people sit under, the night inside its tunnel (src/track/scene/oasis.ts). */
+  oasis?: OasisDef;
 }
 
 /**
@@ -887,4 +889,103 @@ export interface MesaStandingDef {
   z: number;
   size: number;
   yaw?: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The life of a canyon circuit (src/track/scene/oasis*.ts)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * What lives in a canyon circuit: a colony of jackdaws on its walls, the cloth its people sit under, the night sky on the vault of its
+ * tunnel, the scrub of its floors. Positions are world x and z (x = -east), heights in metres above the world's zero.
+ */
+export interface OasisDef {
+  /** Fixes what is random about it. */
+  seed?: number;
+  birds?: ColonyDef;
+  vault?: VaultDef;
+  shade?: ShadeDef;
+  scrub?: ScrubDef;
+}
+
+/** A circle in the air that birds wheel round: its centre, and the least and the most of its radius and of its height (m). */
+export interface WheelDef {
+  x: number;
+  z: number;
+  r: [number, number];
+  y: [number, number];
+  /** The cliffs (indices in `ColonyDef.cliffs`) whose birds wheel here (default: all of them). */
+  cliffs?: number[];
+}
+
+/**
+ * A colony of jackdaws. Each bird has a place of its own on a ledge or on the rim of a cliff; it leaves it, flies a while in the
+ * company of the others and comes back. By day about half of them are in the air; toward dusk nearly all, gathered in one place;
+ * at night, and in the rain, they roost.
+ */
+export interface ColonyDef {
+  /** How many birds at High quality (a few fewer below it). */
+  count: number;
+  /** Drawn this many times life size (default 1: a wingspan of 0.7 m). */
+  scale?: number;
+  /**
+   * The cliffs the colony lives on: the wall beyond the canyon's floor on one side of a stretch of the lap (or on both), and the
+   * share of the colony that lives there. `slot`: the canyon there is too narrow to turn in below its rim, and the birds leave and
+   * come home along it.
+   */
+  cliffs: { from: Mark; to: Mark; side: SideSel; share: number; slot?: boolean }[];
+  /** Where they wheel by day. */
+  wheels: WheelDef[];
+  /** Where the colony gathers toward dusk. */
+  gather: WheelDef;
+  /** Rock that is not in the ground's own height (a needle, an arch): upright cylinders no bird flies into, `top` m above zero. */
+  keepOut?: { x: number; z: number; r: number; top: number }[];
+  /** How many pairs fly wingtip to wingtip (default 4). */
+  pairs?: number;
+  /** No bird flies lower than this over the road (m, default 12). */
+  overRoad?: number;
+}
+
+/**
+ * The night sky on the vault of a tunnel: the lining is dark (`TunnelDef.dark`), and the old Earth's stars are set in it, the whole
+ * sky once round from one mouth to the other, with a glow along the foot of each wall that shows where the road goes.
+ */
+export interface VaultDef {
+  /** Which tunnel (an index in `TrackDef.tunnels`, default 0). */
+  tunnel?: number;
+  /** The right ascension over the mouth the cars come in by (hours): the sky runs eastward from it, 24 hours to the other mouth. */
+  ra0: number;
+  /** The declination along the crown of the vault (degrees): north of it is the left wall. */
+  crown: number;
+  /** How many stars besides the ones a person would know by name (at High quality). */
+  field: number;
+  /** The colour of the glow along the foot of the walls, and what it turns to toward the mouth the cars come in by (the evening) and toward the far one (the morning). sRGB hex. */
+  horizon?: number;
+  dusk?: number;
+  dawn?: number;
+}
+
+/**
+ * Cloth against a sun that stands overhead: sails on masts over the open stands, sails and parasols in the paddock, parasols over
+ * the people who watch from a bench of the canyon's wall.
+ */
+export interface ShadeDef {
+  /** The colours of the cloth (sRGB hex): each sail takes one. */
+  cloth: number[];
+  /** The stands that get sails (indices in `SceneryDef.stands`; a roofed stand needs none). */
+  stands?: number[];
+  /** The paddock behind the pit building: a stretch of the lap on the pits' side, from `gap` m behind the barrier, `depth` m deep. */
+  paddock?: { from: Mark; to: Mark; gap: number; depth: number };
+  /** People on a bench of the canyon's wall, under parasols: the stretch of the lap they look down on, the side, how many parasols. */
+  ledges?: { from: Mark; to: Mark; side: 'L' | 'R'; parasols: number }[];
+}
+
+/** The scrub of a canyon's floors: sage, dry grass and yucca on the sand, reeds at the water. */
+export interface ScrubDef {
+  /** Plants per 100 m2 of sand where it is thickest. */
+  density: number;
+  /** How far from the road it is planted (m). */
+  reach: number;
+  /** Clumps of reeds round the pool. */
+  reeds?: number;
 }
