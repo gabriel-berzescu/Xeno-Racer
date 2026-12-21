@@ -4,6 +4,7 @@
  * pack of twelve racing on it. The generic track checks (closed loop, continuity, widths, grid, design limits) run for it in
  * tests/track.test.ts like for every circuit; this file is what is particular to it.
  */
+import { type Mesh, MeshBasicMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { TimeOfDay } from '../src/core/contracts';
 import { CARS } from '../src/cars';
@@ -21,8 +22,12 @@ import {
   orbitalRingLight,
   orbitalSun,
 } from '../src/render/orbital';
+import { skyFragmentShader } from '../src/render/skyShader';
 import { TRACKS, loadTrackRuntime } from '../src/track';
 import type { TrackRuntimeImpl } from '../src/track/runtime';
+import type { Ctx } from '../src/track/scene/ctx';
+import type { TrackMaterials } from '../src/track/scene/materials';
+import { buildTerrainTiles } from '../src/track/scene/terrainTiles';
 import { ringRise } from '../src/track/terrain';
 import { trackCode } from '../src/ui/format';
 import { runPack } from './probes/pack-race';
@@ -186,6 +191,39 @@ describe('The floor of the ring', () => {
     expect(ringRise(floor, ring.rims[1] - floor.bermW - 1, floor.z)).toBe(0);
     expect(ringRise(floor, ring.rims[1] + 120, floor.z)).toBeLessThan(-300);
   });
+
+  it('is drawn as far as the rims and no farther: the ground ends on the line of the glass, at the crest of the bank', async () => {
+    // (the terrain function goes on past a rim, 400 m down: ground drawn there climbs with the ring, and from the Edge it was seen
+    // through the glass, a field out in space)
+    const ctx = { rt, q: { terrainRes: 1 }, progress: () => {} } as unknown as Ctx;
+    const tiles = await buildTerrainTiles(ctx, { terrain: new MeshBasicMaterial() } as unknown as TrackMaterials);
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let low = Infinity;
+    let drop = 0;
+    let triangles = 0;
+    for (const mesh of tiles.children as Mesh[]) {
+      const p = mesh.geometry.getAttribute('position');
+      const index = mesh.geometry.getIndex()!;
+      triangles += index.count / 3;
+      for (let k = 0; k < index.count; k++) {
+        const i = index.getX(k);
+        const x = p.getX(i);
+        const y = p.getY(i);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        low = Math.min(low, y);
+        // on the line of a rim the ground is the crest of the bank (a skirt hangs a few metres under it)
+        if (x === ring.rims[0] || x === ring.rims[1]) drop = Math.max(drop, rt.fieldHeight(x, p.getZ(i)) - y);
+      }
+    }
+    expect(triangles).toBeGreaterThan(100000);
+    expect(maxX).toBe(ring.rims[1]);
+    expect(minX).toBe(ring.rims[0]);
+    expect(drop).toBeLessThan(15);
+    // (the lowest ground there is: the bed of the lake)
+    expect(low).toBeGreaterThan(ring.y - 30);
+  }, 60000);
 });
 
 describe('The sky of the ring: where things are', () => {
@@ -224,6 +262,35 @@ describe('The sky of the ring: where things are', () => {
     expect(elevation(orbitalPlanet(ORBITAL_PHASE.golden))).toBeGreaterThan(0);
     expect(elevation(orbitalPlanet(ORBITAL_PHASE.noon))).toBeLessThan(-8);
     expect(elevation(orbitalPlanet(ORBITAL_PHASE.morning))).toBeLessThan(-8);
+  });
+
+  it('keeps its clouds in its air: none where the ray has gone out through the glass of a rim below them', () => {
+    // (the sky's clouds are a layer over the whole dome; beside the western rim they were drawn on the glass 240 m away, weather
+    // out in space.) The cut is the ring's sky's alone: no line of the ordinary sky's program knows of it.
+    const open: string[] = [];
+    const cut: number[][] = [];
+    for (const line of skyFragmentShader.split('\n')) {
+      const t = line.trim();
+      if (/^#if/.test(t)) open.push(t);
+      else if (t.startsWith('#else')) open.push(`not ${open.pop()}`);
+      else if (t.startsWith('#endif')) open.pop();
+      else if (t.includes('outAt')) {
+        expect(open, t).toContain('#ifdef XR_ORBITAL');
+        const m = /\.a \*= smoothstep\(([\d.]+), ([\d.]+), outAt\);/.exec(t);
+        if (m) cut.push([+m[1], +m[2]]);
+      }
+    }
+    // the cirrus and the cumulus, each from the height it floats at: the cumulus lower, and both under the canopy
+    expect(cut.length).toBe(2);
+    const [cirrus, cumulus] = cut;
+    expect(cumulus[0]).toBeGreaterThan(500);
+    expect(cumulus[1]).toBeGreaterThan(cumulus[0]);
+    expect(cirrus[0]).toBeGreaterThan(cumulus[0]);
+    expect(cirrus[1]).toBeGreaterThan(cirrus[0]);
+    expect(cirrus[1]).toBeLessThan(ring.canopy);
+    // the wall beside the Edge is clear of them up to 70 degrees and more; straight along the ring nothing is cut
+    const edgeToGlass = 240;
+    expect(Math.atan(cumulus[0] / edgeToGlass) / DEG).toBeGreaterThan(70);
   });
 
   it('hands the light from the sun to the lit side of the ring and back, through nothing', () => {

@@ -60,11 +60,11 @@ export async function buildTerrainTiles(ctx: Ctx, mats: TrackMaterials): Promise
   const gz0 = Math.floor((b.minZ - REACH) / ROOT) * ROOT;
   const gx1 = Math.ceil((b.maxX + REACH) / ROOT) * ROOT;
   const gz1 = Math.ceil((b.maxZ + REACH) / ROOT) * ROOT;
-  // (the floor of an orbital ring ends at its rims: no tile beyond them)
+  // (the floor of an orbital ring ends at its rims: no tile beyond them, and a tile that reaches past one is cut along it in buildTile)
   const rims = rt.def.terrain.ring?.rims;
   for (let z = gz0; z < gz1; z += ROOT) {
     for (let x = gx0; x < gx1; x += ROOT) {
-      if (rims && (x >= rims[1] + 64 || x + ROOT <= rims[0] - 64)) continue;
+      if (rims && (x >= rims[1] || x + ROOT <= rims[0])) continue;
       visit({ x0: x, z0: z, size: ROOT });
     }
   }
@@ -154,11 +154,16 @@ function buildTile(ctx: Ctx, t: Tile, dmin: number): TileData | null {
   const c = t.size / cells;
   const nv = cells + 1;
   const ne = cells + 3; // heights with a one-vertex border for normals
+  // The floor of an orbital ring ends at its rims, and so does a tile that reaches past one: the columns of vertices beyond the rim are
+  // folded onto its line, and the cells between them are left out. (Past a rim the terrain function falls 400 m and is level again; left
+  // in the mesh, that ground climbs with the ring and is seen through the glass from inside: a field out in space.)
+  const rims = rt.def.terrain.ring?.rims;
+  const inRing = (x: number): number => (rims ? Math.min(rims[1], Math.max(rims[0], x)) : x);
   const H = new Float32Array(ne * ne);
   for (let jz = 0; jz < ne; jz++) {
     const z = t.z0 + (jz - 1) * c;
     for (let jx = 0; jx < ne; jx++) {
-      const x = t.x0 + (jx - 1) * c;
+      const x = inRing(t.x0 + (jx - 1) * c);
       H[jz * ne + jx] = rt.heightFast(x, z);
     }
   }
@@ -213,7 +218,7 @@ function buildTile(ctx: Ctx, t: Tile, dmin: number): TileData | null {
       const hx = (H[hi - 1] - H[hi + 1]) / (2 * c);
       const hz = (H[hi - ne] - H[hi + ne]) / (2 * c);
       const inv = 1 / Math.sqrt(hx * hx + 1 + hz * hz);
-      setV(jz * nv + jx, t.x0 + jx * c, H[hi], t.z0 + jz * c, hx * inv, inv, hz * inv);
+      setV(jz * nv + jx, inRing(t.x0 + jx * c), H[hi], t.z0 + jz * c, hx * inv, inv, hz * inv);
       if (ctx.urban) urb[jz * nv + jx] = ctx.urban(t.x0 + jx * c, t.z0 + jz * c);
     }
   }
@@ -228,6 +233,8 @@ function buildTile(ctx: Ctx, t: Tile, dmin: number): TileData | null {
       // fully under the near-road strips: leave it out. Cells whose corners sit on different legs of the road (the medial
       // seam of a hairpin island, where two strips just meet) stay: a hairline of ground can fall between the strips there.
       if (margin && margin[a] < -0.01 && margin[bq] < -0.01 && margin[cq] < -0.01 && margin[dq] < -0.01 && sameLeg(a, bq, cq, dq)) continue;
+      // beyond a rim of an orbital ring: no ground
+      if (rims && (t.x0 + jx * c >= rims[1] || t.x0 + (jx + 1) * c <= rims[0])) continue;
       // +X right, +Z toward the viewer: CCW from above = (a, d, c) (b)
       idx.push(a, dq, cq, a, cq, bq);
       quads++;
@@ -247,6 +254,8 @@ function buildTile(ctx: Ctx, t: Tile, dmin: number): TileData | null {
     for (let k = 0; k + 1 < indices.length; k++) {
       const a = indices[k];
       const bq = indices[k + 1];
+      // (two vertices folded onto the rim of an orbital ring: nothing between them)
+      if (pos[a * 3] === pos[bq * 3] && pos[a * 3 + 2] === pos[bq * 3 + 2]) continue;
       const a2 = base + k;
       const b2 = base + k + 1;
       // both windings: the skirt must be visible whichever side the camera sees it from

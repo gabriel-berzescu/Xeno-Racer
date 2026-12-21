@@ -389,12 +389,24 @@ void main() {
 
   // clouds (high cirrus first, cumulus over it)
   if (d.y > -0.02) {
+#ifdef XR_ORBITAL
+    // the clouds of an orbital ring are in its air, between the rims: a ray that goes out through the glass of a rim before it is as
+    // high as they float meets none (the wall beside the circuit shows space, not weather)
+    float rimX = clamp(cameraPosition.x, uRims.x + 4.0, uRims.y - 4.0);
+    float outAt = abs(d.x) > 1e-6 ? d.y * ((d.x > 0.0 ? uRims.y : uRims.x) - rimX) / d.x : 1e9;
+#endif
     if (uCirrus > 0.01 && uQuality > 0.5) {
       vec4 ci = cirrus(d, mu);
+#ifdef XR_ORBITAL
+      ci.a *= smoothstep(1900.0, 2300.0, outAt);
+#endif
       col = mix(col, ci.rgb, ci.a);
     }
     if (uCoverage > 0.01) {
       vec4 cu = cumulus(d, mu);
+#ifdef XR_ORBITAL
+      cu.a *= smoothstep(900.0, 1300.0, outAt);
+#endif
       col = mix(col, cu.rgb, cu.a);
     }
   }

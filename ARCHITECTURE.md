@@ -350,8 +350,10 @@ before: the sky's ordinary program is the same source with `XR_ORBITAL` undefine
   western one, with the Edge on a terrace 15 m above the park. Grass, gravel, armco and tyres; an oak forest; a lake inside the circuit. The lap's
   brief is in numbers in `tests/hyperion.test.ts`.
 - **The ground** (`ringRise` in `src/track/terrain.ts`): the terrain function gains the rise of the cylinder away from its lowest line (none
-  within `flat` metres, the true circle from `full` on, a smoothstep between), a bank at each rim, and a fall beyond it; the terrain tiles stop at
-  the rims. The tiles reach 5 km past the circuit, by which the floor is half a kilometre up and tilted by 13 degrees: the near part of the land
+  within `flat` metres, the true circle from `full` on, a smoothstep between), a bank at each rim, and a fall beyond it; the terrain mesh ends
+  on the line of each rim, at the crest of its bank (a tile that reaches past a rim is cut along it in `buildTile`: past a rim the function is
+  level again 400 m down, and ground drawn there climbs with the ring and is seen through the glass, a field out in space). The tiles reach
+  5 km past the circuit, by which the floor is half a kilometre up and tilted by 13 degrees: the near part of the land
   that climbs is real ground, and the sky draws the rest.
 - **The sky** (`src/render/orbitalShader.ts`, compiled into the sky dome's second program, `SkyDome.orbitalMaterial`): nothing in it is a picture.
   Every pixel of sky is a ray from the eye, tested against the ring: the floor (a cylinder), the canopy (a second cylinder inside it), the glass
@@ -372,6 +374,9 @@ before: the sky's ordinary program is the same source with `XR_ORBITAL` undefine
     crosses the shell twice), plus the thin blue of a short way through it. Land the terrain mesh could have been keeps to the scene's fog
     alone and is lit by the scene's light (`uLocalLight`, `uLocalAmb`), so the mesh and the sky meet without a line; from 4.5 to 15 km round the
     ring the light becomes that land's own hour's.
+  - The clouds over the circuit are the sky dome's own layers (`skyShader.ts`), and in this program they keep to the ring's air: a ray that
+    goes out through the glass of a rim before it is as high as they float (0.9 to 1.3 km for the cumulus, 1.9 to 2.3 km for the cirrus)
+    meets none. The wall 240 m from the Edge shows the stars and the planet; a cloud is seen in front of a rim only where the rim is far.
 - **The hours** (`src/render/orbital.ts`): one number, the phase of the ring's day, says where everything is. The sun stands 35 degrees from the
   east end of the axis and rolls round it (up in the north-east, 35 degrees high and due east at noon, down in the south-east); Saturn stands 16
   degrees from the west end, nearly opposite it, and turns about itself as it goes. `orbitalHour(ring, phase)` is the look of any moment as a

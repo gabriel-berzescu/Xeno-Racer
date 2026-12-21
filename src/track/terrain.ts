@@ -29,7 +29,7 @@ export function rectDistance(e: number, n: number, r: MapRect): number {
 /**
  * What the floor of an orbital ring adds to the ground at (x, z): the rise of the cylinder away from its lowest line (none under the
  * circuit, the true circle from `full` metres on), and the bank the floor ends in at each rim. Beyond a rim there is no ground: the
- * function falls away steeply there (the terrain tiles stop at the rims).
+ * function falls away steeply there, and nothing of it is drawn (the terrain mesh ends on the rim's line: scene/terrainTiles.ts).
  */
 export function ringRise(ring: RingFloor, x: number, z: number): number {
   const c = Math.min(Math.abs(z - ring.z), ring.radius * 0.999);

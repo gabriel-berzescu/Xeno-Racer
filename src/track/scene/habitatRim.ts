@@ -37,7 +37,7 @@ function section(e: number, seed: number): PPt[] {
   const shell = PAL.shell;
   const glass = { ...PAL.glass, seed };
   const pts: PPt[] = [
-    // a splayed foot, under the grass wherever the ground is whole (the terrain's last cells fall away toward the rim)
+    // a splayed foot, under the grass (the ground is whole as far as the glass, where the terrain mesh ends)
     { d: 27, h: -11, s: shell },
     { d: 9.0, h: -1.5, s: shell },
     // the battered wall
