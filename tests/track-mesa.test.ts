@@ -8,6 +8,7 @@ import { TRACKS, loadTrackRuntime } from '../src/track';
 import type { TrackRuntimeImpl } from '../src/track';
 import { resolveMark } from '../src/track/plan';
 import { overRoadOf } from '../src/track/scene/mesa';
+import { lampMasts } from '../src/track/scene/giantsPlace';
 import { archHalfThick, archRibbon, archSpec, archUnder, emitArch, inArch } from '../src/track/scene/mesaArch';
 import { balancedShape, behindBarrier, cliffFoot, emitStone, finShape, hoodooShape, placeStones, STANDING_CLEAR, standingReach, STONE_CLEAR, stoneKind, stoneReach } from '../src/track/scene/mesaLoose';
 import { emitSpire, needleSpires, spireGirth, spireHull } from '../src/track/scene/mesaNeedle';
@@ -249,6 +250,13 @@ describe('mesa: the fallen and the standing stone', () => {
       // none in the tunnel
       expect(rt.tunnelMask[rt.nearestSample(s.x, s.z)] && behindBarrier(rt, s.x, s.z) < 12, at).toBeFalsy();
     }
+  });
+
+  it('keeps off the floodlight masts, which stand behind the barriers all the way round', () => {
+    const masts = lampMasts(rt);
+    expect(masts.length).toBeGreaterThan(100);
+    for (const s of stones) for (let i = 0; i < masts.length; i += 2) expect(Math.hypot(s.x - masts[i], s.z - masts[i + 1]), `stone at ${s.x.toFixed(0)}, ${s.z.toFixed(0)}`).toBeGreaterThan(stoneReach(s.size) + 0.3);
+    for (const d of def.standing!) for (let i = 0; i < masts.length; i += 2) expect(Math.hypot(d.x - masts[i], d.z - masts[i + 1]), `${d.kind} at ${d.x}, ${d.z}`).toBeGreaterThan(standingReach(d) + 2);
   });
 
   it('is thick in the Narrows and absent from the Table', () => {

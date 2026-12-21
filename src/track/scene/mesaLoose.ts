@@ -316,6 +316,8 @@ export function placeStones(rt: TrackRuntimeImpl, def: MesaDef, seed: number, sh
   const put = (x: number, z: number, size: number, bedOver: number): boolean => {
     const reach = stoneReach(size);
     if (behindBarrier(rt, x, z) < STONE_CLEAR + reach) return false;
+    // (none over a tunnel, nor in the rock of its mouths)
+    if (rt.tunnelMask[rt.nearestSample(x, z)]) return false;
     if (blocked(x, z, reach)) return false;
     const g = rt.heightFast(x, z);
     // (it lies on the scree, not on the wall: the ground under it is nearly level)
