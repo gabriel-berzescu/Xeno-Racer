@@ -25,7 +25,7 @@ export const solsticeOasis: OasisDef = {
       { x: 624, z: 250, r: [26, 52], y: [80, 110], cliffs: [0] },
       { x: 716, z: 436, r: [24, 48], y: [80, 106], cliffs: [0] },
       // round the Gnomon
-      { x: 1210, z: 798, r: [32, 62], y: [44, 112], cliffs: [1] },
+      { x: 1210, z: 798, r: [42, 66], y: [44, 112], cliffs: [1] },
       // over the pool
       { x: 1076, z: 846, r: [34, 68], y: [32, 72], cliffs: [1] },
       // over the top of the bowl's wall
