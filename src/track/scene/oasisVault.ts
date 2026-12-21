@@ -327,8 +327,11 @@ export function buildVault(ctx: Ctx, def: VaultDef, seed: number): VaultBuilt | 
   for (const st of plan.stars) {
     const f = starFlux(st.mag);
     const near = mouths(st.s);
-    const k = STAR_LEVEL * (0.22 + 1.5 * f) * (st.figure ? 1 : 0.35 + 0.65 * near);
-    disc(st.s, st.w, 0.02 + 0.045 * Math.sqrt(f), st.tint, k);
+    // the stars of a figure stand out of the field (a little brighter and larger than their magnitude says: it is a vault that
+    // was made to be read); the field over the road is fainter than the field low on the walls, which is there to show the way
+    const low = vault.half - Math.abs(st.w) < vault.wall;
+    const k = STAR_LEVEL * (0.22 + 1.5 * f) * (st.figure ? 1.45 : (low ? 1 : 0.6) * (0.35 + 0.65 * near));
+    disc(st.s, st.w, (0.02 + 0.045 * Math.sqrt(f)) * (st.figure ? 1.25 : 1), st.tint, k);
     if (st.home) home = st;
   }
   const starCount = plan.stars.length;
