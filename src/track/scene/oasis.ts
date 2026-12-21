@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import type { Ctx } from './ctx';
 import { buildBirds } from './oasisBirds';
+import { buildScrub } from './oasisScrub';
 import { buildShade } from './oasisShade';
 import { buildVault } from './oasisVault';
 
@@ -31,6 +32,11 @@ export function buildOasis(ctx: Ctx): THREE.Object3D | null {
   if (def.shade) {
     const shade = buildShade(ctx, def.shade, seed);
     add('shade', shade && { mesh: shade.group, triangles: shade.triangles });
+  }
+  // (after the shade: nothing grows where a mast stands)
+  if (def.scrub) {
+    const scrub = buildScrub(ctx, def.scrub, seed);
+    add('scrub', scrub && { mesh: scrub.group, triangles: scrub.triangles });
   }
   let meshes = 0;
   const materials = new Set<THREE.Material>();

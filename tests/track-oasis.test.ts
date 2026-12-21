@@ -13,6 +13,7 @@ import type { Ctx } from '../src/track/scene/ctx';
 import { buildOasis } from '../src/track/scene/oasis';
 import { birdTriangles } from '../src/track/scene/oasisBirds';
 import { type Bird, type Loop, LOOP_K, Roster, TUMBLE_DROP, WINGSPAN, aloft, birdAt, colonySize, hourOf, planColony } from '../src/track/scene/oasisColony';
+import { PLANT, planScrub, scrubTriangles } from '../src/track/scene/oasisScrub';
 import { planShade, sailPoint, shaded } from '../src/track/scene/oasisShade';
 import { FIGURES, HOME_STAR, equatorial, milkyWayDec } from '../src/track/scene/oasisStars';
 import { FLOOR_LEVEL, HORIZON_LEVEL, STAR_LEVEL, exposureAt, planVault, starFlux } from '../src/track/scene/oasisVault';
@@ -506,23 +507,101 @@ describe("Solstice Ring's oasis", () => {
     });
   });
 
+  // ── the scrub ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  describe('the scrub', () => {
+    const chunks = planScrub(rt, def.scrub!, 2, seed);
+    const plants = chunks.flat();
+    const lake = rt.def.terrain.lake!;
+
+    it('is sage, dry grass and yucca on the floors of the canyons, in drifts, and reeds at the pool', () => {
+      expect(plants.length).toBeGreaterThan(2500);
+      expect(plants.length).toBeLessThan(9000);
+      const count = (k: number): number => plants.filter((p) => p.kind === k).length;
+      expect(count(PLANT.sage)).toBeGreaterThan(800);
+      expect(count(PLANT.grass)).toBeGreaterThan(800);
+      expect(count(PLANT.yucca)).toBeGreaterThan(250);
+      expect(count(PLANT.reed)).toBeGreaterThan(100);
+      // in the Wash, in the bowl and at the foot of the descent; a stretch of the lap out of sight is a mesh not drawn
+      expect(chunks.filter((c) => c.length > 0).length).toBeGreaterThanOrEqual(8);
+      const inWash = plants.filter((p) => p.z > 1250 && p.x > 330 && p.x < 900).length;
+      const inBowl = plants.filter((p) => p.x > 900 && p.z > 600 && p.z < 1000).length;
+      expect(inWash).toBeGreaterThan(600);
+      expect(inBowl).toBeGreaterThan(600);
+      // in drifts: of the cells of ground that could carry it, a third or more carry none
+      const cell = (p: { x: number; z: number }): string => `${Math.floor(p.x / 12)},${Math.floor(p.z / 12)}`;
+      const full = new Set(plants.map(cell));
+      let bare = 0;
+      let near = 0;
+      for (const key of full) {
+        const [cx, cz] = key.split(',').map(Number);
+        for (const [dx, dz] of [[1, 0], [0, 1]]) {
+          near++;
+          if (!full.has(`${cx + dx},${cz + dz}`)) bare++;
+        }
+      }
+      expect(bare / near).toBeGreaterThan(0.2);
+      // the same every time, and thinner at a lower quality
+      expect(planScrub(rt, def.scrub!, 2, seed).flat().length).toBe(plants.length);
+      expect(planScrub(rt, def.scrub!, 0, seed).flat().length).toBeLessThan(plants.length * 0.6);
+    });
+
+    it('grows on level sand at the road\'s own height: none on the plateau, on a wall, on the run-offs or in the water', () => {
+      const maxY = rt.def.scenery!.vegetation!.maxY!;
+      for (const p of plants) {
+        const what = `plant at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`;
+        const ground = rt.heightFast(p.x, p.z);
+        const r = road(p.x, p.z);
+        if (p.kind === PLANT.reed) {
+          // at the water's edge: its foot within half a metre of the pool's level, inside the pool's shore
+          expect(Math.abs(p.y - lake.level), what).toBeLessThan(0.55);
+          expect(Math.hypot(p.x - lake.x, p.z - lake.z), what).toBeLessThan(Math.max(lake.rx, lake.rz) * 1.6);
+          expect(rt.stripMargin(p.x, p.z), what).toBeGreaterThan(0.5);
+          continue;
+        }
+        expect(Math.abs(ground - p.y), what).toBeLessThan(0.01);
+        // a floor: no higher than the trees grow, and within the scree's height of the road beside it
+        expect(p.y, what).toBeLessThan(maxY);
+        expect(Math.abs(p.y - rt.Y[r.i]), what).toBeLessThan(4.5);
+        // level: no wall, no scree
+        expect(Math.abs(rt.heightFast(p.x + 1.5, p.z) - p.y), what).toBeLessThan(0.3);
+        expect(Math.abs(rt.heightFast(p.x, p.z + 1.5) - p.y), what).toBeLessThan(0.3);
+        // off the road and everything that is the road's: its run-offs, its barriers and the strip beyond them
+        expect(rt.stripMargin(p.x, p.z), what).toBeGreaterThanOrEqual(2);
+        expect(rt.tunnelMask[r.i], what).toBe(0);
+        // dry
+        expect(p.y, what).toBeGreaterThan(lake.level + 0.2);
+        // within sight of the road
+        expect(r.d, what).toBeLessThan(def.scrub!.reach + 60);
+      }
+    });
+
+    it('is a dozen triangles a plant', () => {
+      const tris = scrubTriangles(chunks);
+      expect(tris / plants.length).toBeLessThan(24);
+      expect(tris).toBeLessThan(110_000);
+    });
+  });
+
   // ── the cost ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  it('costs a handful of draw calls, three programs and a few tens of thousands of triangles, at every quality', () => {
+  it('costs a handful of draw calls, four programs and well under the budget of triangles, at every quality', () => {
     for (const tier of [0, 1, 2]) {
       const updaters: unknown[] = [];
       const ctx = { rt, q: { tier }, env: { darkness: 0.05, rain: 0, wetness: 0 }, disposables: [], updaters, envListeners: [], reserved: [], viewReserved: [] } as unknown as Ctx;
       const group = buildOasis(ctx)!;
       const cost = group.userData.xrOasis as { triangles: number; parts: Record<string, number>; meshes: number; materials: number };
-      // one draw call for the vault, one for the birds, one a place of shade (five places)
-      expect(cost.meshes, `tier ${tier}`).toBeLessThanOrEqual(8);
-      expect(cost.materials, `tier ${tier}`).toBe(3);
-      expect(cost.triangles, `tier ${tier}`).toBeLessThan(60_000);
+      // one draw call for the vault, one for the birds, one a place of shade (five places), one a stretch of the lap with scrub
+      // on it (twenty-odd round the lap, a handful of them in sight from anywhere: each is 220 m of it)
+      expect(cost.meshes, `tier ${tier}`).toBeLessThanOrEqual(7 + Math.ceil(rt.length / 220));
+      expect(cost.materials, `tier ${tier}`).toBe(4);
+      // (all of it, everywhere: what is in view at once is a part of this)
+      expect(cost.triangles, `tier ${tier}`).toBeLessThan(120_000);
+      expect(cost.parts.scrub).toBeGreaterThan(8000);
       expect(cost.parts.birds).toBe(birdTriangles() * colonySize(def.birds!, tier));
       expect(birdTriangles()).toBeLessThan(90);
       expect(cost.parts.vault).toBeGreaterThan(5000);
       expect(cost.parts.shade).toBeGreaterThan(5000);
       // and every part of it keeps a clock or an hour of its own: something to call each frame
-      expect(updaters.length).toBeGreaterThanOrEqual(3);
+      expect(updaters.length).toBeGreaterThanOrEqual(4);
     }
   });
 });

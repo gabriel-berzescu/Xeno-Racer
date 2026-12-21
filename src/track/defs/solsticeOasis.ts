@@ -58,4 +58,5 @@ export const solsticeOasis: OasisDef = {
     // (round the outside of the hairpin thirty metres of lap are two hundred of the wall behind the stand)
     ledges: [{ from: m('Gnomon/m', -18), to: m('Gnomon/m', 18), side: 'L', parasols: 44 }],
   },
+  scrub: { density: 5, reach: 60, reeds: 46 },
 };

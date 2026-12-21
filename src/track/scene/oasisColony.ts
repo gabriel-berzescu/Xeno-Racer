@@ -424,7 +424,7 @@ export function planColony(rt: TrackRuntimeImpl, def: ColonyDef, tier: number, s
   };
   for (const p of perches) grow(p.x, p.z, 110);
   for (const wh of [...def.wheels, def.gather]) grow(wh.x, wh.z, wh.r[1] + 90);
-  const CELL = 3;
+  const CELL = 4;
   const ground = new Ground(rt, x0, z0, x1, z1, CELL);
   // the road under it: where a bird is over the road, the least height it may have
   const nx = ground.nx;
