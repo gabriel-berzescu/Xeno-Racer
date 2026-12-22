@@ -16,17 +16,32 @@ export const NO_PROBE = -1;
 /** The hand of the winding: +1 is a right-handed screw (see twineTree.ts). */
 export const HAND = 1;
 
-/** The texture of holes is this many texels square (giantsMat.ts); its first texel is solid. */
-const HOLES = 32;
+/** The texture the pads' stand-ins are cut with (sprayPixels) is this many texels square; the corner at the origin is solid (the trunks'). */
+export const SPRAY = 128;
+
+/** The shadow of a pad of leaves, as alpha: a ragged round with holes in it that the light comes through (headless). */
+export function sprayPixels(noise: (x: number, y: number, px: number, py: number, seed: number) => number): Uint8Array {
+  const out = new Uint8Array(SPRAY * SPRAY * 4).fill(255);
+  for (let j = 0; j < SPRAY; j++) {
+    for (let i = 0; i < SPRAY; i++) {
+      const r = Math.hypot(i + 0.5 - SPRAY / 2, j + 0.5 - SPRAY / 2) / (SPRAY / 2);
+      const n = noise(i / 9, j / 9, 16, 16, 31) * 0.55 + noise(i / 4, j / 4, 32, 32, 32) * 0.45;
+      // (solid in the middle but for a hole here and there, and gone well before the edge of the square)
+      out[(j * SPRAY + i) * 4 + 3] = i < 5 && j < 5 ? 255 : Math.min(255, Math.max(0, (n * 1.15 + 0.32 - 0.62 * Math.pow(Math.min(1.2, r), 2.4)) * 255));
+    }
+  }
+  return out;
+}
 /** Light lost per metre of the way through a pad of foliage (as an optical depth). */
 const PAD_DENSITY = 0.07;
 const CELL = 24;
 
 /** Where the two trunks of a tree are, metre by metre, and how thick. */
 export class TwinShape {
-  /** For each metre from -3 m up: the white trunk's axis x, z, the other's x, z (from the tree's own axis), the radius. */
+  /** From -3 m up, `per` times a metre: the white trunk's axis x, z, the other's x, z (from the tree's own axis), the radius. */
   private readonly tab: Float32Array;
   private readonly n: number;
+  private readonly per: number;
   /** First bough and the end of the trunks (m above the foot). */
   readonly first: number;
   readonly top: number;
@@ -47,11 +62,13 @@ export class TwinShape {
     this.first = young ? t.h * 0.5 : t.h * (0.33 + 0.07 * q);
     this.top = t.h * 0.94;
     this.cos = Math.cos(Math.atan((2 * Math.PI * COIL * t.r) / t.pitch));
-    this.n = Math.ceil(t.h) + 5;
+    // (once a metre is twenty-odd times a turn of an old tree; a sapling's turns are shorter)
+    this.per = Math.max(1, Math.ceil(18 / t.pitch));
+    this.n = (Math.ceil(t.h) + 5) * this.per;
     this.tab = new Float32Array(this.n * 5);
     let reach = 0;
     for (let i = 0; i < this.n; i++) {
-      const h = i - 3;
+      const h = i / this.per - 3;
       const r = this.radius(h);
       const a = this.coil(h);
       const th = this.angle(h);
@@ -87,7 +104,7 @@ export class TwinShape {
 
   /** The white trunk's axis (k = 0) or the red one's (1) at a height, from the tree's foot. */
   at(k: number, h: number, out: { x: number; z: number; r: number }): void {
-    const f = Math.min(this.n - 1.001, Math.max(0, h + 3));
+    const f = Math.min(this.n - 1.001, Math.max(0, (h + 3) * this.per));
     const i = Math.floor(f);
     const w = f - i;
     const o = i * 5;
@@ -99,7 +116,7 @@ export class TwinShape {
 
   /** How near a point (from the foot of the tree) is to trunk `k`: under 1 it is inside it. */
   near(k: number, x: number, h: number, z: number): number {
-    const f = h + 3;
+    const f = (h + 3) * this.per;
     if (f < 0 || f >= this.n - 1.001) return 9;
     const i = Math.floor(f);
     const w = f - i;
@@ -304,7 +321,7 @@ export class TwineShade {
     let n = 0;
     const ribbon = (nodes: number): void => {
       for (let i = 0; i < nodes; i++) {
-        uv.push(0.5 / HOLES, 0.5 / HOLES, 0.5 / HOLES, 0.5 / HOLES);
+        uv.push(1.5 / SPRAY, 1.5 / SPRAY, 1.5 / SPRAY, 1.5 / SPRAY);
         if (i > 0) idx.push(n - 2, n - 1, n, n - 1, n + 1, n);
         n += 2;
       }
@@ -314,13 +331,7 @@ export class TwineShade {
     const P = this.pads;
     for (let i = 0; i < P.length; i += 6) {
       if (!casts(i)) continue;
-      const u0 = ((i * 0.618034) % 1) * 4;
-      const v0 = ((i * 0.381966) % 1) * 4;
-      for (let k = 0; k < 4; k++) {
-        const a = (k / 4) * Math.PI * 2 + i;
-        const rh = P[i + 3] * (0.95 + 0.4 * (((i + k * 7) * 0.7548777) % 1));
-        uv.push(u0 + Math.cos(a) * rh * 0.11, v0 + Math.sin(a) * rh * 0.11);
-      }
+      for (let k = 0; k < 4; k++) uv.push(k === 0 || k === 3 ? 0.05 : 0.95, k < 2 ? 0.05 : 0.95);
       idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
       n += 4;
     }
@@ -379,17 +390,21 @@ export class TwineShade {
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + i;
         const rh = P[i + 3] * (0.95 + 0.4 * (((i + k * 7) * 0.7548777) % 1));
-        out[o++] = P[i] + Math.cos(a) * rh;
+        out[o++] = P[i] + Math.cos(a) * rh * CAST;
         out[o++] = P[i + 1] + P[i + 4] * (k % 2 ? 0.25 : -0.25);
-        out[o++] = P[i + 2] + Math.sin(a) * rh;
+        out[o++] = P[i + 2] + Math.sin(a) * rh * CAST;
       }
     }
   }
 }
 
-/** Two pads of foliage in three cast a shadow: broad leaves let a good deal of the light through, and the floor of the wood is dappled. */
+/**
+ * Three pads of foliage in five cast a shadow, each a little smaller than it is (`CAST`): broad leaves let a good deal of the light
+ * through, and the road and the floor of the wood are dappled.
+ */
+const CAST = 1.0;
 function casts(i: number): boolean {
-  return (i / 6) % 3 !== 1;
+  return (i / 6) % 5 < 3;
 }
 
 /** Points along a trunk's stand-in: a fifth of a turn apart near the road, a quarter of one deep in the wood. */

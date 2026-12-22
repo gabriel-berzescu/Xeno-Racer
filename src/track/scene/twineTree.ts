@@ -199,7 +199,8 @@ function card(b: TwineBuf, tile: number, x: number, y: number, z: number, e1: RG
 /** A pad of foliage: a dark core, and cards on and round it, half of them lying nearly level, half on edge. */
 function pad(b: TwineBuf, rnd: () => number, cx: number, cy: number, cz: number, rh: number, rv: number, lod: { core: number; cards: number }, tint: RGB, probe: number, deep: number): void {
   const sides = lod.core;
-  const [p0, p1] = tileU(TILE.padA);
+  // (the core is cut out of the same leaves as the cards: what is seen of it from under the tree has a ragged edge)
+  const [p0, p1] = tileU(rnd() < 0.5 ? TILE.padA : TILE.padB);
   const u = lerp(p0, p1, 0.5);
   const yaw = rnd() * 6.28;
   const kt = 0.4 * deep;
@@ -210,7 +211,7 @@ function pad(b: TwineBuf, rnd: () => number, cx: number, cy: number, cz: number,
   const ring = b.n;
   for (let i = 0; i < sides; i++) {
     const a = yaw + (i / sides) * Math.PI * 2;
-    b.v(cx + Math.cos(a) * rh * 0.56, cy - rv * 0.1, cz + Math.sin(a) * rh * 0.56, Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8, u, 0.5, tint[0] * kr, tint[1] * kr, tint[2] * kr, probe, 0.1);
+    b.v(cx + Math.cos(a) * rh * 0.98, cy - rv * 0.16, cz + Math.sin(a) * rh * 0.98, Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8, lerp(p0, p1, 0.5 + 0.49 * Math.cos((i / sides) * Math.PI * 2)), 0.5 + 0.47 * Math.sin((i / sides) * Math.PI * 2), tint[0] * kr, tint[1] * kr, tint[2] * kr, probe, 0.1);
   }
   for (let i = 0; i < sides; i++) b.idx.push(top, ring + ((i + 1) % sides), ring + i, bot, ring + i, ring + ((i + 1) % sides));
   const GOLD = 2.399963;
@@ -691,7 +692,7 @@ export function emitSnail(b: TwineBuf, p: RGB, up: RGB, f: RGB, s: number, rnd: 
   // left, up x forward
   const l: RGB = [up[1] * f[2] - up[2] * f[1], up[2] * f[0] - up[0] * f[2], up[0] * f[1] - up[1] * f[0]];
   const at = (a: number, h: number, g: number): RGB => [p[0] + (l[0] * a + up[0] * h + f[0] * g) * s, p[1] + (l[1] * a + up[1] * h + f[1] * g) * s, p[2] + (l[2] * a + up[2] * h + f[2] * g) * s];
-  const chain = (c: RGB[], r: number[], sides: number, colour: (i: number, j: number) => RGB): void => {
+  const chain = (c: RGB[], r: number[], sides: number, glow: number, colour: (i: number, j: number) => RGB): void => {
     const base = b.n;
     c.forEach((q, i) => {
       const a = c[Math.max(0, i - 1)];
@@ -706,7 +707,7 @@ export function emitSnail(b: TwineBuf, p: RGB, up: RGB, f: RGB, s: number, rnd: 
         const an = (j / sides) * Math.PI * 2;
         const n: RGB = [(x[0] / xl) * Math.cos(an) + y[0] * Math.sin(an), (x[1] / xl) * Math.cos(an) + y[1] * Math.sin(an), (x[2] / xl) * Math.cos(an) + y[2] * Math.sin(an)];
         const k = colour(i, j);
-        b.v(q[0] + n[0] * r[i] * s, q[1] + n[1] * r[i] * s, q[2] + n[2] * r[i] * s, n[0], n[1], n[2], u, 0.5, k[0], k[1], k[2], NO_PROBE);
+        b.v(q[0] + n[0] * r[i] * s, q[1] + n[1] * r[i] * s, q[2] + n[2] * r[i] * s, n[0], n[1], n[2], u, 0.5, k[0], k[1], k[2], NO_PROBE, 0, glow);
       }
     });
     for (let i = 0; i + 1 < c.length; i++) {
@@ -719,8 +720,8 @@ export function emitSnail(b: TwineBuf, p: RGB, up: RGB, f: RGB, s: number, rnd: 
   };
   // the body: a long low foot, a raised head
   const body: RGB = [0.42, 0.33, 0.2];
-  chain([at(0, 0.05, -1.35), at(0, 0.12, -0.8), at(0, 0.16, 0), at(0, 0.17, 0.8), at(0, 0.34, 1.35), at(0, 0.46, 1.62), at(0, 0.46, 1.74)], [0.02, 0.2, 0.32, 0.3, 0.24, 0.17, 0.02], 6, (i) => [body[0] * (0.8 + 0.05 * i), body[1] * (0.8 + 0.05 * i), body[2]]);
-  for (const side of [-1, 1]) chain([at(side * 0.08, 0.52, 1.6), at(side * 0.24, 0.92, 1.86), at(side * 0.26, 0.98, 1.9)], [0.045, 0.035, 0.07], 4, () => body);
+  chain([at(0, 0.05, -1.35), at(0, 0.12, -0.8), at(0, 0.16, 0), at(0, 0.17, 0.8), at(0, 0.34, 1.35), at(0, 0.46, 1.62), at(0, 0.46, 1.74)], [0.02, 0.2, 0.32, 0.3, 0.24, 0.17, 0.02], 6, -1, (i) => [body[0] * (0.8 + 0.05 * i), body[1] * (0.8 + 0.05 * i), body[2]]);
+  for (const side of [-1, 1]) chain([at(side * 0.08, 0.52, 1.6), at(side * 0.24, 0.92, 1.86), at(side * 0.26, 0.98, 1.9)], [0.045, 0.035, 0.07], 4, -1, () => body);
   // the shell
   const N = 25;
   const turns = 2.75;
@@ -735,9 +736,9 @@ export function emitSnail(b: TwineBuf, p: RGB, up: RGB, f: RGB, s: number, rnd: 
     c.push(at(-0.62 + 0.66 * g, 0.98 + Math.cos(ph) * rho, -0.12 + Math.sin(ph) * rho));
     r.push(0.47 * g);
   }
-  const cream: RGB = [0.92, 0.78, 0.5];
+  const cream: RGB = [0.8, 0.62, 0.34];
   const band: RGB = rnd() < 0.5 ? [0.5, 0.12, 0.08] : [0.36, 0.19, 0.1];
-  chain(c, r, 8, (i, j) => {
+  chain(c, r, 8, -2, (i, j) => {
     const k = j === 1 || j === 2 || j === 6 ? 1 : 0;
     const d = 0.85 + 0.15 * Math.sin(i * 1.3);
     return [lerp(cream[0], band[0], k) * d, lerp(cream[1], band[1], k) * d, lerp(cream[2], band[2], k) * d];

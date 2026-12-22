@@ -96,8 +96,8 @@ export function buildTwine(ctx: Ctx, cams: TrackScene['tvCameras'] = []): THREE.
     emitArch(h, shapes.get(h.a)!, shapes.get(h.b)!, p.bark, p.leaf, shade, tier >= 2 ? 0 : 1);
   }
   for (const c of floor.carpet) emitCarpet(parts[half(c.x, c.z)].leaf, c, 0.8 + 0.3 * rnd(), drawn);
-  for (const f of floor.ferns) emitTuft(parts[half(f.x, f.z)].leaf, f, TILE.fern, 0.8 + 0.4 * rnd(), 0.75);
-  for (const f of floor.bells) emitTuft(parts[half(f.x, f.z)].leaf, f, TILE.bells, 0.95 + 0.3 * rnd(), 0.62);
+  for (const f of floor.ferns) emitTuft(parts[half(f.x, f.z)].leaf, f, TILE.fern, 0.45 + 0.3 * rnd(), 0.75);
+  for (const f of floor.bells) emitTuft(parts[half(f.x, f.z)].leaf, f, TILE.bells, 0.95 + 0.35 * rnd(), 0.72);
   let snails = 0;
   for (const t of twins) {
     if (t.kind === 'young' || t.road > FULL[2] || snails >= (def.snails ?? 14) || rnd() < 0.45) continue;

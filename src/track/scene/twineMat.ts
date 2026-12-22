@@ -10,8 +10,9 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../math';
 import type { Ctx } from './ctx';
-import { atlasTexture, holesTexture, pnoise, tiling } from './giantsMat';
+import { atlasTexture, pnoise, tiling } from './giantsMat';
 import { sunGlow } from './trees';
+import { SPRAY, sprayPixels } from './twineShade';
 import { TILES } from './twineTree';
 
 /** The bark as numbers (headless): colour (sRGB bytes, a light warm grey) and relief, both repeating. Long smooth muscles, fine fibres, a few eyes. */
@@ -358,7 +359,7 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
   const barkMap = tiling(px.color, px.width, px.height, true, aniso);
   const barkNor = tiling(px.normal, px.width, px.height, false, aniso);
   const leaves = atlas(aniso);
-  const holes = holesTexture();
+  const spray = tiling(sprayPixels(pnoise), SPRAY, SPRAY, false, 1);
   const uTime = { value: 0 };
   const uSunDir = { value: new THREE.Vector3(0, 1, 0) };
   const uSunCol = { value: new THREE.Vector3(0.3, 0.25, 0.18) };
@@ -408,15 +409,16 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
   vec3 Lv = normalize((viewMatrix * vec4(uTwSunDir, 0.0)).xyz);
   float back = clamp(-dot(normalize(vViewPosition), Lv), 0.0, 1.0);
   float sunSeen = xrSunVisAt(cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz);
-  float through = (0.42 + 0.5 * back + 1.5 * pow(back, 4.0)) * smoothstep(0.02, 0.16, uTwSunDir.y + 0.02) * sunSeen * vTwSun * (1.0 - vTwGlow);
+  float through = (0.42 + 0.5 * back + 1.5 * pow(back, 4.0)) * smoothstep(0.02, 0.16, uTwSunDir.y + 0.02) * sunSeen * vTwSun * clamp(1.0 - abs(vTwGlow), 0.0, 1.0);
   totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.05, 0.55) * uTwSunCol * through;
-  totalEmissiveRadiance += diffuseColor.rgb * uTwGlow * vTwGlow;
+  // (aGlow -1 and -2: a snail, which no light comes through; at -2 its shell, which has a little of its own after dark)
+  totalEmissiveRadiance += diffuseColor.rgb * (vTwGlow > 0.0 ? uTwGlow * vTwGlow : vec3(0.34, 0.24, 0.12) * uTwGlow.b * clamp(-1.0 - vTwGlow, 0.0, 1.0));
 }`,
       );
   };
   leaf.customProgramCacheKey = () => 'twine-leaf-1';
 
-  const caster = new THREE.MeshBasicMaterial({ map: holes, alphaTest: 0.5, side: THREE.DoubleSide, colorWrite: false, depthWrite: false });
+  const caster = new THREE.MeshBasicMaterial({ map: spray, alphaTest: 0.5, side: THREE.DoubleSide, colorWrite: false, depthWrite: false });
   caster.name = 'twineCaster';
   caster.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
@@ -495,7 +497,7 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
     float to = clamp(dot(eye / max(far, 1e-3), uTwSunDir), 0.0, 1.0);
     vBeam = vec2(aBeam.x, aBeam.y);
     // (seen end on it has no side to show)
-    vBeamK = uTwDay * aBeam.w * 0.72 * (0.2 + 0.8 * to * to) * smoothstep(9.0, 34.0, sl) * smoothstep(6.0, 30.0, far) * (0.82 + 0.18 * sin(uTwTime * 0.23 + position.x));
+    vBeamK = uTwDay * aBeam.w * 0.72 * mix(0.2 + 0.8 * to * to, 1.0, 0.7 * uTwSunDir.y * uTwSunDir.y) * smoothstep(9.0, 34.0, sl) * smoothstep(6.0, 30.0, far) * (0.82 + 0.18 * sin(uTwTime * 0.23 + position.x));
   }`,
       );
     shader.fragmentShader = shader.fragmentShader
@@ -526,6 +528,6 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
     // (the light on the air needs a sun that is out: none after dark, nor under a cloud deck)
     uDay.value = (1 - dark) * Math.min(1, Math.max(0, (env.sunIntensity - 0.35) / 1.2)) * Math.max(0, 1 - 2 * env.rain);
   });
-  ctx.disposables.push(barkMap, barkNor, leaves, holes, bark, leaf, caster, motes, beams);
+  ctx.disposables.push(barkMap, barkNor, leaves, spray, bark, leaf, caster, motes, beams);
   return { bark, leaf, caster, motes, beams };
 }

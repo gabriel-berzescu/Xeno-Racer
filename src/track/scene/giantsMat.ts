@@ -381,7 +381,7 @@ function leafAtlas(aniso: number): THREE.DataTexture {
 }
 
 /** What the stand-in casters are cut with: blotches that let a third of the light through, and one solid texel (the trunks'). */
-export function holesTexture(): THREE.DataTexture {
+function holesTexture(): THREE.DataTexture {
   const data = new Uint8Array(HOLES * HOLES * 4).fill(255);
   for (let j = 0; j < HOLES; j++) {
     for (let i = 0; i < HOLES; i++) {

@@ -314,19 +314,19 @@ export function placeFloor(rt: TrackRuntimeImpl, def: TwineDef, twins: Twin[], b
       const k = Math.round(s / rt.spacing) % rt.count;
       if (twineInside(def, rt.X[k], rt.Z[k]) < -30) continue;
       const r = 4.5 + 3.5 * rnd();
-      const d = S.wall[k] + r * 0.95 + 0.6 + 60 * Math.pow(rnd(), 1.5);
+      const d = S.wall[k] + r * 0.95 + 0.6 + 55 * Math.pow(rnd(), 1.8);
       const x = rt.X[k] + sgn * rt.HLX[k] * d;
       const z = rt.Z[k] + sgn * rt.HLZ[k] * d;
       if (!ok(x, z, r * 0.9 + 0.5, 1) || laid.hit(x, z, r * 0.62, 12)) continue;
       laid.add(x, z, r * 0.62);
       carpet.push(spot(x, z, r));
-      const n = Math.floor((4 + 5 * rnd()) * share * (d < 45 ? 1 : 0.4));
+      const n = Math.floor((5 + 6 * rnd()) * share * (d < 45 ? 1 : 0.4));
       for (let i = 0; i < n; i++) {
         const an = rnd() * Math.PI * 2;
         const dd = r * 0.85 * Math.sqrt(rnd());
         const bx = x + Math.cos(an) * dd;
         const bz = z + Math.sin(an) * dd;
-        if (roadSide(rt, bx, bz).back > 0.9 && !feet.hit(bx, bz, -0.4, 16)) bells.push(spot(bx, bz, 0.5 + 0.35 * rnd()));
+        if (roadSide(rt, bx, bz).back > 0.9 && !feet.hit(bx, bz, -0.4, 16)) bells.push(spot(bx, bz, 0.65 + 0.45 * rnd()));
       }
     }
   }
