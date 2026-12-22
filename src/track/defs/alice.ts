@@ -80,6 +80,24 @@ const sinT = Math.sin(TURN * DEG);
 const verts = turtleVerts(steps, { mainLen: 1400, origin: { e: 0, n: 0 }, dir: -1 }).map((v) => ({ ...v, e: v.e * cosT - v.n * sinT, n: v.e * sinT + v.n * cosT }));
 export const aliceLayout: LayoutReport = polyLayout(verts, { sfAfterLastCorner: 650 });
 
+/**
+ * The board. A place's square is found from `u = x ux + z uz` and `v = x vx + z vz` (world x and z): its file is
+ * `floor((u - u0) / square)`, its rank `floor((v - v0) / square)`, and it is a white square where file + rank is even. The Red Queen
+ * runs along the line v = 0 (the heading of u is hers, -55 degrees), the leg after the Knight along v = 4 squares, the leg before
+ * the Knight along a line between two files: `square` is a quarter of the distance between the two parallel legs, and `u0` puts a
+ * line under the third. A brook runs along every line between two ranks (v a whole number of squares) and a hedge along every line
+ * between two files, as in the book; where the road lies on a line it has taken the hedge's place, or runs beside the brook.
+ */
+export const ALICE_BOARD = {
+  square: 197.64,
+  ux: Math.sin(-55 * DEG),
+  uz: Math.cos(-55 * DEG),
+  vx: Math.sin(-145 * DEG),
+  vz: Math.cos(-145 * DEG),
+  u0: 124.61,
+  v0: 0,
+};
+
 /** The glass: metres before the start line at which it stands across the road. */
 export const ALICE_GLASS_BEFORE = 300;
 
