@@ -74,6 +74,13 @@ const ART: Record<string, number> = {
   slide: FLAG.SLIDE,
   stac: FLAG.STACCATO,
   staccato: FLAG.STACCATO,
+  // the vowels of the voice: a number in the three bits of FLAG.VOWEL, not flags of their own
+  oo: 1 << 10,
+  oh: 2 << 10,
+  ah: 3 << 10,
+  eh: 4 << 10,
+  ee: 5 << 10,
+  mm: 6 << 10,
 };
 
 /** Articulation names accepted in `{...}` and in the `art` option, as flag bits. */
@@ -83,9 +90,15 @@ export function articulation(names: string | readonly string[]): number {
   for (const n of list) {
     const b = ART[n.toLowerCase()];
     if (b === undefined) throw new Error(`unknown articulation "${n}". Known: ${Object.keys(ART).join(', ')}`);
+    if (b & FLAG.VOWEL && f & FLAG.VOWEL) throw new Error(`articulation "${list.join(',')}": a note has one vowel (oo, oh, ah, eh, ee or mm), not two`);
     f |= b;
   }
   return f;
+}
+
+/** Adds articulation bits to a note's flags; a vowel in `add` replaces the note's vowel (two vowels would make a third). */
+export function addArticulation(f: number, add: number): number {
+  return (add & FLAG.VOWEL ? f & ~FLAG.VOWEL : f) | add;
 }
 
 function velOf(s: string): number {
@@ -337,7 +350,7 @@ export class Pattern {
   /** Adds articulation flags to every event: `p.art('pm')`. */
   art(names: string | readonly string[]): Pattern {
     const f = articulation(names);
-    return this.map((e) => ({ ...e, f: e.f | f }));
+    return this.map((e) => ({ ...e, f: addArticulation(e.f, f) }));
   }
   /** Keeps only the given drum parts. */
   only(...parts: string[]): Pattern {
@@ -582,6 +595,7 @@ export class Pattern {
         .map((e) => (e.part !== '' ? e.part : midiToName(e.n, flats)))
         .join(' ');
       const flags = FLAG_NAMES.filter(([bit]) => g.some((e) => e.f & bit)).map(([, n]) => n);
+      for (const vn of new Set(g.map((e) => (e.f & FLAG.VOWEL) >>> 10))) if (vn >= 1 && vn <= 6) flags.push(['oo', 'oh', 'ah', 'eh', 'ee', 'mm'][vn - 1]);
       lines.push(
         `bar ${bar + 1} beat ${num(1 + t - bar * barBeats)}`.padEnd(18) +
           what.padEnd(22) +
@@ -715,7 +729,7 @@ export function parseNotes(text: string, opts: NoteParseOpts, ctx: ParseCtx, lab
         f |= FLAG.STACCATO;
       }
       if (velStr) v = velOf(velStr);
-      if (artStr) f |= articulation(artStr);
+      if (artStr) f = addArticulation(f, articulation(artStr));
       const steps = lenStr ? parseFloat(lenStr) : 1;
       if (!(steps > 0)) throw new Error(`${where}: the length after : must be positive`);
       const consumed = Math.max(1, Math.ceil(steps - 1e-9));

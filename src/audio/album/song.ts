@@ -38,6 +38,7 @@ import { AcidBass, DarkBass, GrowlBass, GrowlOpts, ReeseBass, SubBass } from './
 import { Impact, Riser, RiserOpts, Zap } from './instruments/sfx';
 import { AcousticKit, AcousticKitOpts } from './instruments/acoustic-kit';
 import { BassGuitar, BassGuitarOpts, Guitar, GuitarOpts, guitarChord } from './instruments/guitar';
+import { Voice, VoiceOpts } from './instruments/voice';
 
 export type { LaneCurve, LfoWave } from './engine';
 export { Pattern, PatternBuilder, euclid, articulation, FLAG };
@@ -54,12 +55,14 @@ export { DARK_PRESETS, REESE_PRESETS, GROWL_PRESETS, ACID_PRESETS, SUB_PRESETS }
 export { RISER_PRESETS, IMPACT_PRESETS, ZAP_PRESETS } from './instruments/sfx';
 export { AKIT_PRESETS } from './instruments/acoustic-kit';
 export { GUITAR_PRESETS, BASSG_PRESETS } from './instruments/guitar';
+export { VOICE_PRESETS } from './instruments/voice';
 export type { SynthOpts } from './instruments/synth';
 export type { DrumOpts, KitPartSpec } from './instruments/drums';
 export type { GrowlOpts } from './instruments/bass';
 export type { RiserOpts } from './instruments/sfx';
 export type { AcousticKitOpts } from './instruments/acoustic-kit';
 export type { GuitarOpts, BassGuitarOpts } from './instruments/guitar';
+export type { VoiceOpts } from './instruments/voice';
 
 // ── track definition ─────────────────────────────────────────────────────────
 
@@ -656,6 +659,14 @@ export class Song {
   bassGuitar(opts?: BassGuitarOpts | string, mix: MixOpts = {}): ChannelHandle<BassGuitar> {
     return this.add('bass', (c) => new BassGuitar(c, opts), { name: nameOf(opts), ...mix }, false, 'bassGuitar');
   }
+  /**
+   * The voice: wordless singers (vowels, not words). Choirs, a soloist, vocal chops, gang shouts, a robot. A vowel per note with
+   * {oo} {oh} {ah} {eh} {ee} {mm}. Presets: choir-aah, choir-ooh, choir-high, monks, vox-lead, vox-breathy, vocal-chop, chop-pad, gang-shout,
+   * whoa, robot, throat.
+   */
+  voice(opts?: VoiceOpts | string, mix: MixOpts = {}): ChannelHandle<Voice> {
+    return this.add('voice', (c) => new Voice(c, opts), { name: nameOf(opts), ...mix });
+  }
 
   /** A bus (group) channel: route channels to it with `bus: 'name'` in their mix options. */
   bus(name: string, mix: MixOpts = {}): BusHandle {
@@ -1060,13 +1071,13 @@ export class Song {
     for (const s of secs) {
       const b0 = s.bar * this.barBeats;
       const b1 = s.end * this.barBeats;
-      const counts = new Map<number, { n: number; flags: number[]; lost: number }>();
+      const counts = new Map<number, { n: number; flags: number[]; lost: number; vowels: number }>();
       for (const e of this.events) {
         if (e.kind === 'off' || !listed(e.ch)) continue;
         const at = this.writtenAt.get(e) ?? e.beat; // counted where it was written: a humanised note a few ms early still belongs to its section
         if (at < b0 - 1e-9 || at >= b1 - 1e-9) continue;
         let c = counts.get(e.ch);
-        if (!c) counts.set(e.ch, (c = { n: 0, flags: FLAG_NAMES.map(() => 0), lost: 0 }));
+        if (!c) counts.set(e.ch, (c = { n: 0, flags: FLAG_NAMES.map(() => 0), lost: 0, vowels: 0 }));
         c.n++;
         const kind = this.channels[e.ch].inst.slides;
         const slideLost = e.kind === 'on' && (e.flags & FLAG.SLIDE) !== 0 && (kind === 'none' || (kind === 'tie' && !tied.has(e)));
@@ -1078,12 +1089,14 @@ export class Song {
           if ((e.flags & bit) === 0 || (bit === FLAG.SLIDE && slideLost)) return;
           c!.flags[i]++;
         });
+        if (e.kind === 'on' && e.flags & FLAG.VOWEL) c.vowels++; // the voice's vowel articulations ({ah} ...)
       }
       const text = [...counts.keys()]
         .sort((x, y) => x - y)
         .map((ch) => {
           const c = counts.get(ch)!;
           const fl = FLAG_NAMES.map(([, name], i) => (c.flags[i] ? `${c.flags[i]} ${name}` : '')).filter(Boolean);
+          if (c.vowels) fl.push(`${c.vowels} vowel`);
           if (c.lost) fl.push(`${c.lost} slide(${this.channels[ch].inst.slides === 'none' ? 'ignored' : 'not tied'})`);
           return `${this.channels[ch].name}(${c.n}${fl.length ? `: ${fl.join(', ')}` : ''})${this.audible(ch) ? '' : ' [muted]'}`;
         })
