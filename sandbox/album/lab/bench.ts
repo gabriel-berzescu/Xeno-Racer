@@ -15,6 +15,7 @@ import { GuitarAmp } from '../../../src/audio/album/dsp/amp';
 import { DarkBass, GrowlBass, AcidBass, ReeseBass } from '../../../src/audio/album/instruments/bass';
 import { MasterBus } from '../../../src/audio/album/mixer';
 import { Voice } from '../../../src/audio/album/instruments/voice';
+import { Brass } from '../../../src/audio/album/instruments/brass';
 
 const sr = 48000;
 const SEG = 64;
@@ -191,3 +192,15 @@ time('voice vocal-chop, sixteenths at 150 BPM', 8, (l, r, n, i) => {
   if (i % sixteenth150 === Math.floor(sixteenth150 * 0.9)) chop.noteOff([72, 76, 79, 84][Math.floor(i / sixteenth150) % 4]);
   chop.process(l, r, n);
 });
+
+// the brass: a trumpet-section chord (nine players), the horn section with its octave (eighteen), the muted soloist, the plunger with its LFO
+function brassBench(label: string, preset: string, notes: number[]): void {
+  const b = new Brass({ ...ctx, transport: new Transport() }, preset);
+  for (const nt of notes) b.noteOn(nt, 0.8, 0, 0);
+  time(label, 8, (l, r, n) => b.process(l, r, n));
+}
+brassBench('brass trumpet-section, 3-note chord (9 players)', 'trumpet-section', [67, 71, 74]);
+brassBench('brass horn-section, 3-note chord (18 players)', 'horn-section', [67, 71, 74]);
+brassBench('brass horns-epic, 2 notes (8 players)', 'horns-epic', [57, 64]);
+brassBench('brass muted-trumpet, mono', 'muted-trumpet', [69]);
+brassBench('brass plunger-trumpet, mono with the wah', 'plunger-trumpet', [67]);

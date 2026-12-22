@@ -420,6 +420,7 @@ describe('instruments', () => {
       ['reese', (s, n) => s.reese(n), ['reese', 'reese-neuro']],
       ['sub', (s, n) => s.sub(n), ['sub-sine', '808-sub']],
       ['voice', (s, n) => s.voice(n), ['choir-aah', 'choir-ooh', 'choir-high', 'monks', 'vox-lead', 'vox-breathy', 'vocal-chop', 'chop-pad', 'gang-shout', 'whoa', 'robot', 'throat']],
+      ['brass', (s, n) => s.brass(n), ['trumpet', 'trumpet-section', 'muted-trumpet', 'trombone', 'trombone-section', 'horn-section', 'french-horn', 'horns-epic', 'tuba', 'plunger-trumpet']],
     ];
     for (const [kind, make, names] of kinds) {
       for (const name of names) {

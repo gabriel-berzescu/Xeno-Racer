@@ -23,6 +23,7 @@ const FEATURES: Record<string, Record<string, unknown>> = {
   growl: { width: 1, pEnv: 12 },
   synth: { click: 0.8, glideMode: 'fingered' },
   voice: { singers: 8, mode: 'legato', onset: 'h', voiceType: 'bass' },
+  brass: { players: 6, octaves: [0, -12, 12], mute: 'plunger', mode: 'legato', horn: 'tuba' },
 };
 let bad = 0;
 let runs = 0;

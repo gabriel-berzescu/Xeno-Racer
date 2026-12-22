@@ -30,9 +30,10 @@ export const SOUND_CHECK_MAP = [
   { name: 'sends', bar: 35, bars: 2, what: 'single plucks with the reverb and delay sends opening up' },
   { name: 'sidechain', bar: 37, bars: 2, what: 'pad pumping under a four-on-the-floor kick' },
   { name: 'voice', bar: 39, bars: 8, what: 'the voice, preset by preset: three choirs, monks, a soloist and the breathy one, a robot, vocal chops, chopped chords, a gang shout, a whoa, overtone singing' },
+  { name: 'brass', bar: 47, bars: 10, what: 'the brass, preset by preset: a trumpet fanfare, trumpet stabs with a fall, the muted soloist, a trombone slide, trombone chords, the ska horn section, a french horn, the epic horns, a tuba oom-pah, the plunger trumpet' },
 ] as const;
 
-export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 47, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 57, tail: 3.5 }, (s) => {
   s.key('A', 'minor');
   s.setMaster({ trim: 3.0 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   s.setReverb({ time: 2.4, return: -9 });
@@ -225,4 +226,18 @@ export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Te
   const throat = vc('throat', { reverb: 0.3 });
   throat.play(s.notes('A2 - - - - - - -'), v0 + 7.5, 0.5);
   throat.auto('overtone', [[v0 + 7.5, 8, 'step'], [v0 + 7.625, 9, 'step'], [v0 + 7.75, 10, 'step'], [v0 + 7.875, 12, 'step']]);
+
+  // ── the brass, preset by preset (the order of the preset table) ───────────
+  const b0 = T.brass.bar;
+  const bc = (preset: string, mix: Record<string, number> = {}) => s.brass(preset, { name: preset, gain: 0, reverb: 0.2, ...mix });
+  bc('trumpet').play(s.notes('E4 . E4 E4 A4 - - - C5 - - - A4 - . .'), b0, 1); // a fanfare
+  bc('trumpet-section', { reverb: 0.15 }).play(s.notes('. . A4! . . . A4! . . . C5 . A4{fall} - . .'), b0 + 1, 1); // stabs, a fall at the end
+  bc('muted-trumpet', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - . .'), b0 + 2, 1); // C5~ slurs from A4
+  bc('trombone').play(s.notes('E3 - - - A3~ - - - - - G3 - - - . .'), b0 + 3, 1); // a long slide up
+  bc('trombone-section').play(s.notes('[A2,E3,A3] - . . [A2,E3,A3]! . . . [C3,G3,C4] - - - - - . .'), b0 + 4, 1);
+  bc('horn-section', { reverb: 0.15 }).play(s.notes('. . A4 . C5 . A4 . E5! . . . D5{fall} - . .'), b0 + 5, 1); // the ska section
+  bc('french-horn', { reverb: 0.35 }).play(s.notes('A3 - - - E4 - - - D4 - - - C4 - . .'), b0 + 6, 1);
+  bc('horns-epic', { reverb: 0.35 }).play(s.notes('A3 - - - - - E4 - D4 - C4 - A3 - . .'), b0 + 7, 1);
+  bc('tuba', { reverb: 0.1 }).play(s.notes('A1 . . . E2 . . . A1 . . . E2 . . .'), b0 + 8, 1); // oom on the beats
+  bc('plunger-trumpet').play(s.notes('E4 - - - G4 - - - A4 - - - G4 - . .'), b0 + 9, 1); // the wah LFO talks
 });

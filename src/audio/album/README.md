@@ -425,6 +425,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 | `s.guitar(...)` | `guitar` | notes and chords (power chords, open chords) | Plucked-string waveguides (extended Karplus-Strong with pick position, a pickup comb, damping and palm muting), strummed chords, into an amp (noise gate, tight filter, screamer boost, three asymmetric gain stages at 2x oversampling, tone stack, sagging power amp) and a cabinet. |
 | `s.bassGuitar(...)` | `bass` | notes (mono) | A plucked-string model (picked or fingered) through a bass amp with compression, overdrive and an 8x10 cabinet. |
 | `s.voice(...)` | `voice` | notes and chords; a vowel per note with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}` `{mm}` | Wordless singers: a formant singing synthesiser (vowels, not words). |
+| `s.brass(...)` | `brass` | notes and chords; `{fall}` and `{doit}` at the end of a note | Trumpets, trombones, french horns and a tuba, alone and in sections: FM brass in the classic way, a carrier and a modulator at the same frequency (the modulator with a little feedback of its own), the index following the loudness of every note so that a note is brighter exactly when it is louder, with an overshoot at the attack (the "blat"). |
 <!-- /gen -->
 
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
@@ -2297,6 +2298,76 @@ Presets:
 | `whoa` | The gang holding a note, "whoa-oh": five tenors on "oh", a quick attack, slides between notes. Lines from A3 to E4. | singers 5, mode legato, voiceType tenor, vowel 1, attack 0.04, decay 0.3, sustain 0.9, release 0.3, glide 0.08, ensemble 18, spread 1, scatter 25, vibDepth 12, vibRate 5.5, vibDelay 0.3, scoop 0.8, tension 0.75, breath 0.15, drive 6, human 0.9 |
 | `robot` | A machine singing: no randomness, no vibrato, pressed and buzzy. Give it a vowel per note and it talks (`C4{oo} E4{ah} G4{ee}`). C3 to C5. | singers 1, voiceType tenor, vowel 2, onset hard, human 0, vibDepth 0, scoop 0, tension 1, breath 0, attack 0.005, decay 0.2, sustain 0.9, release 0.08 |
 | `throat` | Overtone singing: a bass drone (C2 to A2) with one very narrow, strong resonance at harmonic `overtone`; automate `overtone` in steps to play the whistle tune. | singers 1, voiceType bass, vowel 1, whistle 1, overtone 8, attack 0.3, decay 1, sustain 0.95, release 0.8, vibDepth 0, scoop 0, tension 0.8, breath 0.05, human 0.3 |
+<!-- /gen -->
+
+### Brass
+
+<!-- gen:instrument:brass -->
+Trumpets, trombones, french horns and a tuba, alone and in sections: FM brass in the classic way, a carrier and a modulator at the same frequency (the modulator with a little feedback of its own), the index following the loudness of every note so that a note is brighter exactly when it is louder, with an overshoot at the attack (the "blat"). Per player a lip scoop, a late vibrato, drift, detune, a late start and a place in the stereo field; up to six players a note and octave layers (`octaves: [0, -12]`); then the bell, the register's low-pass and a mute (cup, harmon, or a plunger that says "wah").
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.brass('horn-section', { reverb: 0.15 }).play(s.notes('. . A4! . . . A4 . C5{fall} - . . . . . .'), S.drop); // a riff that ends in a fall
+s.brass('muted-trumpet', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - - -'), S.drop);
+```
+
+- `!` an accent, sforzando: louder, much brighter, a harder attack. `?` a ghost, soft and dull. `{stac}` (or `'`) short: at most 0.1 s. `{fall}` makes a note fall away in pitch at its end as it fades (`fallDepth` semitones, default 7, over `fallTime` s, default 0.25: the horn section's fall), `{doit}` the same upwards; the fall sounds after the note's written end, in the rest that follows it.
+- In `mode: 'legato'` (the `trumpet`, `muted-trumpet`, `trombone`, `french-horn` and `plunger-trumpet` presets) `~` on a note that follows another directly slurs into it: no new attack, no blat, no scoop, a glide of `glide` s (at least 60 ms; the trombone's is 0.18 s). In the poly default every note is tongued.
+- `bright` scales the FM index (0 a sine, 2 blaring); velocity raises both the level and the index, so `@0.4` is soft and dark, `@1` loud and brassy. `human` (0..1) scales everything random; 0 is a machine.
+- The plunger: `mute: 'plunger'` with `wah` 0 (closed, dark) to 1 (open). Automate `wah` (set `wahLfo: 0` first), or leave the `plunger-trumpet` preset's LFO (a wah every two beats, `wahRate` in cycles per beat).
+
+| option | meaning |
+|---|---|
+| `horn` | 'trumpet' (default), 'trombone', 'french' (the french horn) or 'tuba': the bell's resonance, the register's low-pass, the attack when the options give none, the breath |
+| `players` | players per note, 1-6 (default 1): a section, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts) |
+| `octaves` | semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note's loudness (each 3 dB under one layer alone with two), and a layer below is a little darker; the harmony check sees every layer |
+| `mute` | 'open' (default), 'cup' (soft, dull), 'harmon' (thin, nasal, close: the noir trumpet) or 'plunger' (with `wah`) |
+| `mode` | 'poly' (sections and chords, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, `~` slurs without a new attack) |
+| `voices` | polyphony in poly mode (default 8) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -40 .. 24 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `bright` | 1 | 0 .. 2 |  | Brightness: scales the FM index (0 a pure sine, 1 the horn as built, 2 blaring). The index also follows the loudness of every note, so a note is always brighter at its loudest. |
+| `blat` | 1 | 0 .. 3 |  | The "blat": the overshoot of the index at the attack of every new note (not of a slurred one): 0 none, 1 the horn as built, 3 a rasping attack. |
+| `breath` | 0.2 | 0 .. 1 |  | Breath noise, strongest at the attack, through the bell (each horn has its own amount: the trumpet the most, the french horn the least). |
+| `human` | 0.5 | 0 .. 1 |  | Scales everything random: the players' different vibrato rates and phases, the slow drift, their detune around the ensemble pattern, their brightness, the late starts (`scatter`), the spread of the scoops. 0 is a machine. |
+| `ensemble` | 8 | 0 .. 40 | cents | Detune of the players of a note: the outermost are this many cents sharp and flat. |
+| `spread` | 0.6 | 0 .. 1 |  | Stereo spread of the players of a note (0 all in the centre, 1 the outermost hard left and right). |
+| `scatter` | 12 | 0 .. 60 | ms | In a section every player but the first starts up to this much late (scaled by `human`). |
+| `vibDepth` | 12 | 0 .. 100 | cents | Vibrato depth (it arrives late: it fades in over 0.3 s after `vibDelay`). |
+| `vibRate` | 5.5 | 0.5 .. 12 | Hz | Vibrato speed (each player a little different, by `human`). |
+| `vibDelay` | 0.4 | 0 .. 3 | s | Time before the vibrato starts. |
+| `scoop` | 0.4 | 0 .. 5 | semitones | Every new note scoops up into its pitch from this far below, in 40 to 80 ms: the lips finding the note (a slurred note glides instead). |
+| `attack` | 0.03 | 0.002 .. 4 | s | Amplitude attack (a swelling curve, not a straight line). Without it in the options, the horn's own: trumpet 0.03, trombone 0.05, french 0.08, tuba 0.04. |
+| `decay` | 0.25 | 0.01 .. 8 | s | Amplitude decay to the sustain level. |
+| `sustain` | 0.8 | 0 .. 1 |  | Amplitude sustain level (the index follows it: a note that decays also darkens). |
+| `release` | 0.12 | 0.01 .. 8 | s | Amplitude release after the note ends. |
+| `glide` | 0 | 0 .. 2 | s | Portamento time in mono / legato modes (a slurred note `~` always glides, at least 60 ms; a trombone's slide is long). |
+| `fallDepth` | 7 | 0 .. 24 | semitones | How far a `{fall}` falls (and a `{doit}` rises) at the end of its note. |
+| `fallTime` | 0.25 | 0.03 .. 2 | s | How long a `{fall}` or `{doit}` takes: the note glides away and fades out over this time after its end. |
+| `bend` | 0 | -24 .. 24 | semitones | Pitch bend of the whole instrument. |
+| `wah` | 0.5 | 0 .. 1 |  | The plunger (with `mute: 'plunger'` only): 0 closed (dark, quiet), 1 open. Automate it for a trumpet that says "wah"; with `wahLfo` above 0 an LFO moves it too. |
+| `wahLfo` | 0 | 0 .. 1 |  | Depth of the plunger's LFO: it moves `wah` up and down by this much (0 = off: set it to 0 when you automate `wah` by hand). |
+| `wahRate` | 0.5 | 0.0625 .. 8 | cycles/beat | Speed of the plunger's LFO, locked to the tempo (0.5 = one wah every two beats). |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `trumpet` | A solo trumpet, bright and direct: tunes and fanfares, G3 to C6. Legato: `~` slurs a note into the next without a new attack. | horn trumpet, players 1, mode legato, bright 1, blat 1, attack 0.025, decay 0.25, sustain 0.8, release 0.1, vibDepth 14, vibRate 5.5, vibDelay 0.35, scoop 0.4, breath 0.15, human 0.5 |
+| `trumpet-section` | Three trumpets in unison: stabs, riffs, falls (`{fall}`). Chords too. G3 to C6. | horn trumpet, players 3, bright 1.1, blat 1.2, attack 0.02, decay 0.2, sustain 0.75, release 0.1, ensemble 9, spread 0.6, scatter 12, vibDepth 8, vibRate 5.5, vibDelay 0.5, scoop 0.5, breath 0.15, human 0.6 |
+| `muted-trumpet` | A harmon mute: soft, breathy, close, a slow late vibrato, mono legato: the noir soloist. A3 to A5. | horn trumpet, mute harmon, players 1, mode legato, glide 0.05, bright 0.8, blat 0.5, attack 0.04, decay 0.3, sustain 0.85, release 0.15, vibDepth 18, vibRate 4.8, vibDelay 0.6, scoop 0.6, breath 0.5, human 0.5 |
+| `trombone` | A solo trombone: darker, a slower attack, long slides (`~`). E2 to C5. | horn trombone, players 1, mode legato, glide 0.18, bright 0.9, blat 0.9, attack 0.05, decay 0.3, sustain 0.85, release 0.15, vibDepth 10, vibRate 5, vibDelay 0.5, scoop 0.5, breath 0.2, human 0.5 |
+| `trombone-section` | Three trombones: low stabs and held chords. E2 to G4. | horn trombone, players 3, bright 0.95, blat 1, attack 0.04, decay 0.3, sustain 0.8, release 0.15, ensemble 8, spread 0.6, scatter 15, vibDepth 6, vibRate 5, vibDelay 0.6, scoop 0.5, breath 0.2, human 0.6 |
+| `horn-section` | The ska and soul section: three trumpets with trombones an octave under them (`octaves: [0, -12]`): riffs, stabs with falls. Write it G3 to G5. | horn trumpet, players 3, octaves (2), bright 1.1, blat 1.2, attack 0.02, decay 0.2, sustain 0.75, release 0.1, ensemble 9, spread 0.7, scatter 12, vibDepth 6, vibRate 5.5, vibDelay 0.5, scoop 0.5, breath 0.15, human 0.6 |
+| `french-horn` | One french horn: mellow, a slow attack, far away: a calm theme. C3 to F5. | horn french, players 1, mode legato, glide 0.06, bright 1, blat 0.5, attack 0.09, decay 0.4, sustain 0.9, release 0.35, vibDepth 5, vibRate 5, vibDelay 0.8, scoop 0.3, breath 0.2, human 0.5 |
+| `horns-epic` | Four french horns in unison, wide: the theme over a storm. Lines and open fifths, C3 to F5. | horn french, players 4, bright 1.1, blat 0.8, attack 0.12, decay 0.5, sustain 0.9, release 0.6, ensemble 10, spread 1, scatter 20, vibDepth 5, vibRate 5, vibDelay 0.8, scoop 0.3, breath 0.2, human 0.6 |
+| `tuba` | A tuba: low, round and short: the oom of an oom-pah (short notes on the beat), and slow bass lines. F1 to F3, one note at a time. | horn tuba, players 1, mode mono, bright 1, blat 0.8, attack 0.03, decay 0.25, sustain 0.6, release 0.1, vibDepth 0, scoop 0.3, breath 0.2, human 0.5 |
+| `plunger-trumpet` | A trumpet with a plunger: automate `wah` (0 closed, 1 open; set `wahLfo: 0` first), or leave its slow default LFO (a wah every two beats), for a talking, comic line. G3 to C6. | horn trumpet, mute plunger, players 1, mode legato, wah 0.5, wahLfo 0.5, wahRate 0.5, bright 1, blat 1, attack 0.03, decay 0.25, sustain 0.8, release 0.1, vibDepth 10, vibRate 5.5, vibDelay 0.4, scoop 0.6, breath 0.15, human 0.5 |
 <!-- /gen -->
 
 ## Reference B. Insert effects: parameters

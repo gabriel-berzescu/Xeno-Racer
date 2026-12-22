@@ -11,6 +11,7 @@ import { BASSG_PRESETS, BASSG_SPECS, GUITAR_PRESETS, GUITAR_SPECS } from './inst
 import { IMPACT_PRESETS, IMPACT_SPECS, RISER_PRESETS, RISER_SPECS, ZAP_PRESETS, ZAP_SPECS } from './instruments/sfx';
 import { SYNTH_PRESETS, SYNTH_SPECS } from './instruments/synth';
 import { VOICE_PRESETS, VOICE_SPECS } from './instruments/voice';
+import { BRASS_PRESETS, BRASS_SPECS } from './instruments/brass';
 import { AMP_SPECS, CHORUS_SPECS, CRUSH_SPECS, DELAY_SPECS, DRIVE_SPECS, FILTER_SPECS, GATE_SPECS, PHASER_SPECS, PUMP_SPECS, REVERB_FX_SPECS, WIDEN_SPECS } from './fx';
 import { DELAY_RETURN_SPECS, DUCK_SPECS, MASTER_SPECS, REVERB_RETURN_SPECS, STRIP_SPECS } from './mixer';
 
@@ -346,6 +347,31 @@ export const CATALOG: InstrumentDoc[] = [
       '`vowelEnv` (vowel steps) and `vowelTime` (s) move the vowel at the start of every note: `vowelEnv: 2` starts two steps towards ee and glides back to the note\'s vowel, the "wah" of a chop (the `vocal-chop` preset: ee to ah in 40 ms). `vowelLfo` (steps) and `vowelRate` (cycles per beat) make a pad talk.',
       '`!` sings louder and more pressed, `?` breathier and quiet. In `mode: \'legato\'` (the `vox-lead`, `vox-breathy` and `whoa` presets) `~` on a note that follows another directly glides into it without a new onset or scoop, and the vowel glides too; in the poly default every note is its own.',
       '`human` (0..1) scales everything random: 0 is a machine (the `robot` preset). Overtone singing: `whistle` 1 puts one very narrow resonance on harmonic `overtone` (4..16) of a drone (the `throat` preset); automate `overtone` in steps (`[[bar, 8, \'step\'], ...]`) to play the whistle tune.',
+    ],
+  },
+  {
+    factory: 'brass',
+    channel: 'brass',
+    plays: 'notes and chords; `{fall}` and `{doit}` at the end of a note',
+    example: 's.brass(\'horn-section\', { reverb: 0.15 }).play(s.notes(\'. . A4! . . . A4 . C5{fall} - . . . . . .\'), S.drop); // a riff that ends in a fall\ns.brass(\'muted-trumpet\', { reverb: 0.3, delay: 0.15 }).play(s.notes(\'A4 - - - C5~ - - - E5 - - - D5 - - -\'), S.drop);',
+    title: 'Brass',
+    summary:
+      'Trumpets, trombones, french horns and a tuba, alone and in sections: FM brass in the classic way, a carrier and a modulator at the same frequency (the modulator with a little feedback of its own), the index following the loudness of every note so that a note is brighter exactly when it is louder, with an overshoot at the attack (the "blat"). Per player a lip scoop, a late vibrato, drift, detune, a late start and a place in the stereo field; up to six players a note and octave layers (`octaves: [0, -12]`); then the bell, the register\'s low-pass and a mute (cup, harmon, or a plunger that says "wah").',
+    specs: BRASS_SPECS,
+    options: [
+      ['horn', "'trumpet' (default), 'trombone', 'french' (the french horn) or 'tuba': the bell's resonance, the register's low-pass, the attack when the options give none, the breath"],
+      ['players', 'players per note, 1-6 (default 1): a section, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts)'],
+      ['octaves', 'semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note\'s loudness (each 3 dB under one layer alone with two), and a layer below is a little darker; the harmony check sees every layer'],
+      ['mute', "'open' (default), 'cup' (soft, dull), 'harmon' (thin, nasal, close: the noir trumpet) or 'plunger' (with `wah`)"],
+      ['mode', "'poly' (sections and chords, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, `~` slurs without a new attack)"],
+      ['voices', 'polyphony in poly mode (default 8)'],
+    ],
+    presets: BRASS_PRESETS,
+    notes: [
+      '`!` an accent, sforzando: louder, much brighter, a harder attack. `?` a ghost, soft and dull. `{stac}` (or `\'`) short: at most 0.1 s. `{fall}` makes a note fall away in pitch at its end as it fades (`fallDepth` semitones, default 7, over `fallTime` s, default 0.25: the horn section\'s fall), `{doit}` the same upwards; the fall sounds after the note\'s written end, in the rest that follows it.',
+      'In `mode: \'legato\'` (the `trumpet`, `muted-trumpet`, `trombone`, `french-horn` and `plunger-trumpet` presets) `~` on a note that follows another directly slurs into it: no new attack, no blat, no scoop, a glide of `glide` s (at least 60 ms; the trombone\'s is 0.18 s). In the poly default every note is tongued.',
+      '`bright` scales the FM index (0 a sine, 2 blaring); velocity raises both the level and the index, so `@0.4` is soft and dark, `@1` loud and brassy. `human` (0..1) scales everything random; 0 is a machine.',
+      'The plunger: `mute: \'plunger\'` with `wah` 0 (closed, dark) to 1 (open). Automate `wah` (set `wahLfo: 0` first), or leave the `plunger-trumpet` preset\'s LFO (a wah every two beats, `wahRate` in cycles per beat).',
     ],
   },
 ];
