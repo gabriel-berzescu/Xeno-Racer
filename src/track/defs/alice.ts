@@ -43,7 +43,7 @@
 import type { LayoutReport, TStep } from '../layout';
 import { polyLayout, turtleVerts } from '../layout';
 import { DEG } from '../math';
-import type { Band, BarrierKind, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
+import type { Band, BarrierKind, BoardDef, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
 import { band, m } from './dsl';
 
 const g = (w: number): Band => band('grass', w);
@@ -88,7 +88,7 @@ export const aliceLayout: LayoutReport = polyLayout(verts, { sfAfterLastCorner: 
  * line under the third. A brook runs along every line between two ranks (v a whole number of squares) and a hedge along every line
  * between two files, as in the book; where the road lies on a line it has taken the hedge's place, or runs beside the brook.
  */
-export const ALICE_BOARD = {
+export const ALICE_BOARD: BoardDef = {
   square: 197.64,
   ux: Math.sin(-55 * DEG),
   uz: Math.cos(-55 * DEG),
@@ -172,14 +172,17 @@ const zones: Zone[] = [
 
 const terrain: TerrainParams = {
   seed: 600012,
+  board: ALICE_BOARD,
   base: 15,
   // downland: long swells of chalk under the turf
-  hillAmp: 7,
-  hillScale: 540,
+  hillAmp: 11,
+  hillScale: 560,
   detailAmp: 0.5,
   detailScale: 44,
   // the lake that Wool goes round, open to the south between the road's two legs (world x = -east)
   lake: { x: -1280, z: 1272, rx: 104, rz: 130, rot: 0, level: 6.4, depth: 4, shore: 12 },
+  // the far downs: the board goes up their flanks, and a square on a hillside can be seen from anywhere
+  mountains: { start: 1050, full: 2900, amp: 330, scale: 2300 },
   reach: 100,
   falloff: 70,
 };
