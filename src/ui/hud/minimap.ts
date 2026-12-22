@@ -23,6 +23,7 @@ export class HudMinimap {
   private hh = MAX_H;
   private enabled = true;
   private shown = false;
+  private over = false;
   /** Split screen: whose view this map is in (null: single player), and the draw order of the cars (hudlogic minimapOrder). */
   private seat: Seat | null = null;
   private readonly order = new Int16Array(64);
@@ -84,6 +85,12 @@ export class HudMinimap {
   }
 
   update(s: HudState, now: number): void {
+    // (through the looking-glass the map is the other way round, as the road is: nothing is written on it)
+    const over = s.mirrored === true;
+    if (over !== this.over) {
+      this.over = over;
+      this.canvas.style.transform = over ? 'scaleX(-1)' : '';
+    }
     const g = this.g;
     if (!g || !this.shown || !this.map) return;
     g.clearRect(0, 0, W, this.hh);

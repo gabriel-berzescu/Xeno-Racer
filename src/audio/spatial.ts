@@ -20,6 +20,8 @@ export interface ListenerState {
   vx: number;
   vy: number;
   vz: number;
+  /** These ears are the other way round (through a looking-glass): what is on their left is heard on the right. */
+  mirrored?: boolean;
 }
 
 export function makeListener(): ListenerState {
@@ -280,10 +282,11 @@ export function chooseHearer(l0: ListenerState, l1: ListenerState, x: number, y:
 /**
  * Move a point from the frame of listener `from` to the frame of listener `to`: the same distance ahead, to the right and above,
  * seen from the other head. With `swing` radians (positive = to the right) the point is first turned about the up axis of
- * `from`, which is how the two human voices are told apart. Writes `out` (which may not be the input) and returns it.
+ * `from`, which is how the two human voices are told apart. Ears that are the other way round (`from.mirrored`) have it on their other
+ * side: with `from` and `to` the same listener that is all it does. Writes `out` (which may not be the input) and returns it.
  */
 export function transplant(from: ListenerState, to: ListenerState, x: number, y: number, z: number, swing: number, out: Vec3): Vec3 {
-  if (from === to && swing === 0) {
+  if (from === to && swing === 0 && !from.mirrored) {
     out.x = x;
     out.y = y;
     out.z = z;
@@ -296,6 +299,8 @@ export function transplant(from: ListenerState, to: ListenerState, x: number, y:
   let right = dx * a.rx + dy * a.ry + dz * a.rz;
   const up = dx * a.ux + dy * a.uy + dz * a.uz;
   let ahead = dx * a.fx + dy * a.fy + dz * a.fz;
+  // (the ears the sound is worked out for are the other way round: before the swing, which tells the two seats apart whichever way they face)
+  if (from.mirrored) right = -right;
   if (swing !== 0) {
     const c = Math.cos(swing);
     const s = Math.sin(swing);

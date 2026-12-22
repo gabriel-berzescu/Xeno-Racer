@@ -680,9 +680,11 @@ export function createEffects(render: RenderSystem, track: TrackRuntime, quality
     if (kd <= 0 && !hit.lamp && !hit.glass) return;
     // where it came off, in the world: the body-frame point on the car's surface
     const v = rec.def.visual;
-    _v1.set(hit.c[0], hit.c[1] - v.cgHeight, hit.c[2] - bodyCgZ(v)).applyQuaternion(s.quaternion).add(s.position);
+    // (the record is the car's own frame: `mirror` when the car is the other way round, through a looking-glass)
+    const mirror = rec.damage!.mirrored ? -1 : 1;
+    _v1.set(mirror * hit.c[0], hit.c[1] - v.cgHeight, hit.c[2] - bodyCgZ(v)).applyQuaternion(s.quaternion).add(s.position);
     // out of the car: against the way the metal was pushed
-    _v2.set(-hit.n[0], -hit.n[1], -hit.n[2]).applyQuaternion(s.quaternion);
+    _v2.set(-mirror * hit.n[0], -hit.n[1], -hit.n[2]).applyQuaternion(s.quaternion);
     const paint = rec.damage!.paint;
     const pr = Math.pow(((paint >> 16) & 255) / 255, 2.2);
     const pg = Math.pow(((paint >> 8) & 255) / 255, 2.2);

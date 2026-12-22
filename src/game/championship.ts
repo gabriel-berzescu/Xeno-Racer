@@ -28,6 +28,7 @@ import type {
   TrackInfo,
   Weather,
 } from '../core/contracts';
+import { fitLaps } from '../core/alice';
 import { sanitizeForecast } from '../core/forecast';
 import { opponentLivery } from './liveries';
 
@@ -77,10 +78,10 @@ const LENGTH_FACTOR: Record<ChampionshipLength, number> = { short: 0.5, standard
 const LAPS_FALLBACK = 3;
 const LAPS_MAX = 50;
 
-/** Laps of a round: the track's own default scaled by the chosen race length (never fewer than one). */
-export function lapsFor(defaultLaps: number, length: ChampionshipLength): number {
+/** Laps of a round: the track's own default scaled by the chosen race length (never fewer than one; even where the circuit has a looking-glass). */
+export function lapsFor(defaultLaps: number, length: ChampionshipLength, track?: TrackInfo): number {
   const base = Number.isFinite(defaultLaps) && defaultLaps > 0 ? defaultLaps : LAPS_FALLBACK;
-  return Math.min(LAPS_MAX, Math.max(1, Math.round(base * LENGTH_FACTOR[length])));
+  return fitLaps(track, Math.min(LAPS_MAX, Math.max(1, Math.round(base * LENGTH_FACTOR[length]))), LAPS_MAX);
 }
 
 /** The calendar and rules as the setup screen previews them. */
@@ -88,12 +89,13 @@ export function championshipDef(tracks: readonly TrackInfo[]): ChampionshipDef {
   return {
     name: CHAMPIONSHIP_NAME,
     rounds: CALENDAR.map((c) => {
-      const base = tracks.find((t) => t.id === c.trackId)?.defaultLaps ?? LAPS_FALLBACK;
+      const track = tracks.find((t) => t.id === c.trackId);
+      const base = track?.defaultLaps ?? LAPS_FALLBACK;
       return {
         trackId: c.trackId,
         environment: { ...c.environment },
         ...(c.forecast ? { forecast: c.forecast } : {}),
-        laps: { short: lapsFor(base, 'short'), standard: lapsFor(base, 'standard'), long: lapsFor(base, 'long') },
+        laps: { short: lapsFor(base, 'short', track), standard: lapsFor(base, 'standard', track), long: lapsFor(base, 'long', track) },
       };
     }),
     points: [...POINTS],
@@ -245,12 +247,15 @@ const forecastSeedFor = (seed: number, round: number): number => 1 + (Math.abs(M
 
 export function createChampionship(o: CreateOptions): ChampionshipState {
   const setup = sanitizeSetup(o.setup);
-  const calendar: ChampionshipRound[] = CALENDAR.map((c, i) => ({
-    trackId: c.trackId,
-    environment: { ...c.environment },
-    laps: lapsFor(o.tracks.find((t) => t.id === c.trackId)?.defaultLaps ?? LAPS_FALLBACK, setup.length),
-    ...(c.forecast && c.forecast !== 'stable' ? { forecast: c.forecast, forecastSeed: forecastSeedFor(o.seed, i) } : {}),
-  }));
+  const calendar: ChampionshipRound[] = CALENDAR.map((c, i) => {
+    const track = o.tracks.find((t) => t.id === c.trackId);
+    return {
+      trackId: c.trackId,
+      environment: { ...c.environment },
+      laps: lapsFor(track?.defaultLaps ?? LAPS_FALLBACK, setup.length, track),
+      ...(c.forecast && c.forecast !== 'stable' ? { forecast: c.forecast, forecastSeed: forecastSeedFor(o.seed, i) } : {}),
+    };
+  });
   const name = o.playerName.trim() || 'You';
   const drivers: ChampionshipDriver[] = [
     { id: PLAYER_ID, name, isPlayer: true, color: PLAYER_COLOR },

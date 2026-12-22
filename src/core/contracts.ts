@@ -130,6 +130,25 @@ export interface TrackInfo {
    * sky between is space, see `OrbitalRing` and `EnvironmentSettings.orbital`.
    */
   orbital?: OrbitalRing;
+  /** A looking-glass stands across the road: whoever drives through it comes out the other way round (see `AliceGlass`). */
+  alice?: AliceGlass;
+}
+
+/**
+ * A looking-glass across the road: an upright disc, square to it, cut off by the ground. A car goes through it once a lap, and its driver
+ * sees, steers and hears the next lap mirrored, until the lap after that puts it right again: so a race here has an even number of laps.
+ * Put it on a stretch that is straight, level and unbanked, with the same things on both sides. See src/core/alice.ts.
+ */
+export interface AliceGlass {
+  /**
+   * How far before the start/finish line it stands, along the centreline (m). At least 280: a time trial rolls out 250 m before the line,
+   * and the grid stands behind it, and both have to be past the glass.
+   */
+  before: number;
+  /** Radius of the disc (m). */
+  radius: number;
+  /** Height of its middle above the road (m); less than the radius, so that the ground cuts it off wider than the road is. */
+  centre: number;
 }
 
 /**
@@ -867,6 +886,8 @@ export interface RaceResultEntry {
   fastestLap?: boolean;
   /** Split screen: which of the two humans this row is (absent for an opponent; absent for the one player of a single-player race). */
   seat?: Seat;
+  /** On a circuit with a looking-glass: classified on an odd number of laps, so this driver goes home the other way round. */
+  mirrored?: boolean;
 }
 
 /** The duel of a split-screen race: the two humans against each other (all of it in seat order). */
@@ -1064,6 +1085,8 @@ export interface HudState {
   throttle: number;
   brake: number;
   steer: number;
+  /** This view is the other way round (a circuit with a looking-glass): the map is drawn mirrored. Everything else here is already as the driver sees it. */
+  mirrored?: boolean;
   /** 0..1 shift light progression (1 = shift now). */
   shiftLight: number;
   absActive: boolean;
