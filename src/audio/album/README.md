@@ -424,6 +424,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 | `s.zap(...)` | `zap` | one hit | Falling lasers, FM zaps, long pitch falls and sirens. |
 | `s.guitar(...)` | `guitar` | notes and chords (power chords, open chords) | Plucked-string waveguides (extended Karplus-Strong with pick position, a pickup comb, damping and palm muting), strummed chords, into an amp (noise gate, tight filter, screamer boost, three asymmetric gain stages at 2x oversampling, tone stack, sagging power amp) and a cabinet. |
 | `s.bassGuitar(...)` | `bass` | notes (mono) | A plucked-string model (picked or fingered) through a bass amp with compression, overdrive and an 8x10 cabinet. |
+| `s.voice(...)` | `voice` | notes and chords; a vowel per note with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}` `{mm}` | Wordless singers: a formant singing synthesiser (vowels, not words). |
 <!-- /gen -->
 
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
@@ -2137,6 +2138,82 @@ Presets:
 | `rock-bass` | Round, growly rock bass with a little drive. | bright 0.5, pickHard 0.5, drive 0.28, comp 0.4, mid 1.5 |
 | `finger-bass` | Warm fingerstyle bass, clean and round. | bright 0.3, pickHard 0.2, pickPos 0.3, drive 0.05, comp 0.35, bass 3, treble 0, decay 3 |
 | `dirty-bass` | Fuzzy, overdriven bass for garage and noisy parts. | bright 0.6, pickHard 0.7, drive 0.75, comp 0.5, mid 2, treble 1 |
+<!-- /gen -->
+
+### Voice
+
+<!-- gen:instrument:voice -->
+Wordless singers: a formant singing synthesiser (vowels, not words). Per singer a band-limited glottal pulse train with vibrato, drift, jitter, shimmer and a scoop, summed per note, a spectral tilt (`tension`), aspiration, an onset (soft, a breath, or a hard burst), and five parallel formant resonators from the standard singing-voice tables for four voice types and five vowels, plus a hum. Choirs of up to eight singers a note, a soloist with glide, vocal chops, gang shouts, a robot, overtone singing.
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.voice('choir-aah', { reverb: 0.35 }).play(s.chords('Am | F', { octave: 3, lead: true }), S.drop);
+s.voice('vocal-chop', { delay: 0.25 }).play(s.notes('C5{ah} . E5{oh} G5{ee} . . C5{ah} . A4{eh} . . . . . . .'), S.drop); // a syllable per note
+```
+
+- Vowels, not words. `vowel` runs 0..4 over oo, oh, ah, eh, ee (back to front: a sweep is one movement of the mouth) and interpolates between them; automate it for a vowel that moves, or give a note its own with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}`, and `{mm}` for a hum (the mouth closed). `C5{ah} . E5{oh} G5{ee}` is how a syllable per note is written. A note has one vowel; `{ah}` on a note that had another replaces it.
+- `vowelEnv` (vowel steps) and `vowelTime` (s) move the vowel at the start of every note: `vowelEnv: 2` starts two steps towards ee and glides back to the note's vowel, the "wah" of a chop (the `vocal-chop` preset: ee to ah in 40 ms). `vowelLfo` (steps) and `vowelRate` (cycles per beat) make a pad talk.
+- `!` sings louder and more pressed, `?` breathier and quiet. In `mode: 'legato'` (the `vox-lead`, `vox-breathy` and `whoa` presets) `~` on a note that follows another directly glides into it without a new onset or scoop, and the vowel glides too; in the poly default every note is its own.
+- `human` (0..1) scales everything random: 0 is a machine (the `robot` preset). Overtone singing: `whistle` 1 puts one very narrow resonance on harmonic `overtone` (4..16) of a drone (the `throat` preset); automate `overtone` in steps (`[[bar, 8, 'step'], ...]`) to play the whistle tune.
+
+| option | meaning |
+|---|---|
+| `singers` | singers per note, 1-8 (default 1): an ensemble, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts) |
+| `voiceType` | 'soprano' (sings C4-C6), 'alto' (F3-F5, the default), 'tenor' (C3-A4) or 'bass' (E2-E4): the formant table, the size of the singers |
+| `mode` | 'poly' (choirs, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, a slide `~` ties without a new onset) |
+| `onset` | 'soft' (default: the voicing fades in over 25 ms), 'h' (40-80 ms of breath before the voice) or 'hard' (a short burst through the formants, a "t" or "d": a short note reads as a syllable) |
+| `voices` | polyphony in poly mode (default 8) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -40 .. 24 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `vowel` | 2 | 0 .. 4 |  | The vowel: 0 oo, 1 oh, 2 ah, 3 eh, 4 ee (back to front, so that a sweep is one movement of the mouth); values in between interpolate between neighbours. Automatable without clicks. A vowel articulation on a note (`{ee}`) overrides it for that note. |
+| `formantShift` | 0 | -12 .. 12 | semitones | Moves all formants together: the size of the head (+ smaller and brighter, the pitched-up vocal of a chop; - bigger and darker). |
+| `tension` | 0.5 | 0 .. 1 |  | The voice from lax and breathy (0: a wide glottal pulse, a steep spectral tilt, more aspiration) to pressed and bright (1: a narrow pulse, a flat tilt). |
+| `breath` | 0.15 | 0 .. 1 |  | Aspiration: noise, strongest while the glottis is open, high-passed, through the formants. |
+| `human` | 0.6 | 0 .. 1 |  | Scales everything random: the singers' different vibrato rates and phases, the slow pitch drift, the cycle-to-cycle jitter and shimmer, the late starts (`scatter`), the spread of the scoops. 0 is a machine. |
+| `ensemble` | 12 | 0 .. 60 | cents | Detune of the singers of a note: the outermost are this many cents sharp and flat. |
+| `spread` | 0.7 | 0 .. 1 |  | Stereo spread of the singers of a note (0 all in the centre, 1 the outermost hard left and right). |
+| `scatter` | 15 | 0 .. 80 | ms | In an ensemble every singer but the first starts up to this much late (scaled by `human`). |
+| `vibDepth` | 20 | 0 .. 100 | cents | Vibrato depth (fades in after `vibDelay`). |
+| `vibRate` | 5.5 | 0.5 .. 12 | Hz | Vibrato speed (each singer a little different, by `human`). |
+| `vibDelay` | 0.3 | 0 .. 3 | s | Time before the vibrato starts; it then fades in over 0.3 s. |
+| `scoop` | 0.4 | 0 .. 5 | semitones | Every new note scoops up into its pitch from this far below, in 60 to 120 ms (a tied note glides instead). |
+| `vowelEnv` | 0 | -4 .. 4 |  | Vowel movement at the start of every note: how many vowel steps away from its vowel the note starts (+ towards ee, - towards oo); it glides to its vowel in `vowelTime`. The "wah" of a chop. |
+| `vowelTime` | 0.08 | 0.005 .. 2 | s | How long the vowel movement of `vowelEnv` takes (and the glide between the vowels of tied notes). |
+| `vowelLfo` | 0 | 0 .. 2 |  | Depth of a vowel LFO in vowel steps: a pad that talks. |
+| `vowelRate` | 0.25 | 0.0625 .. 8 | cycles/beat | Speed of the vowel LFO, locked to the tempo (0.25 = one cycle per 4/4 bar). |
+| `onsetLevel` | 1 | 0 .. 2 |  | Level of the onset (the breath of an `h` onset, the burst of a `hard` one). |
+| `attack` | 0.05 | 0.001 .. 8 | s | Amplitude attack. |
+| `decay` | 0.3 | 0.01 .. 8 | s | Amplitude decay to the sustain level. |
+| `sustain` | 0.9 | 0 .. 1 |  | Amplitude sustain level (0 = a short note that dies away on its own: a chop). |
+| `release` | 0.3 | 0.01 .. 10 | s | Amplitude release after the note ends. |
+| `glide` | 0 | 0 .. 2 | s | Portamento time in mono / legato modes (a slid note always glides, at least 60 ms). |
+| `drive` | 0 | 0 .. 30 | dB | Saturation after the formants (shouts). |
+| `bend` | 0 | -24 .. 24 | semitones | Pitch bend of the whole instrument. |
+| `overtone` | 8 | 4 .. 16 |  | Overtone singing: the harmonic number the whistle resonance sits on (automate it with steps to play the whistle tune; between whole numbers it sits between two harmonics and fades). |
+| `whistle` | 0 | 0 .. 1 |  | Overtone singing: the level of one very narrow, strong resonance at harmonic `overtone` (0 = off; the `throat` preset sets 1). |
+| `velAmp` | 0.5 | 0 .. 1 |  | How much velocity changes the loudness. |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `choir-aah` | Mixed choir pad on "ah": four singers a note, slow attack, wide. Chords from C3 to C5; give it reverb. | singers 4, voiceType alto, vowel 2, attack 0.6, decay 1, sustain 0.9, release 1.2, ensemble 14, spread 0.9, scatter 20, vibDepth 18, vibRate 5.2, vibDelay 0.5, tension 0.45, breath 0.2, human 0.7, scoop 0.2 |
+| `choir-ooh` | The soft, dark choir: "oo" leaning towards "oh", more breath, a slower attack. Chords from C3 to C5, under everything. | singers 4, voiceType alto, vowel 0.4, attack 0.9, decay 1, sustain 0.9, release 1.5, ensemble 12, spread 0.9, scatter 25, vibDepth 14, vibRate 5, vibDelay 0.6, tension 0.3, breath 0.35, human 0.7, scoop 0.15 |
+| `choir-high` | Sopranos on "ah", pure, little vibrato: the angelic layer above a pad. Chords and lines from C4 to C6. | singers 4, voiceType soprano, vowel 2, attack 0.5, decay 1, sustain 0.9, release 1.2, ensemble 8, spread 0.8, scatter 15, vibDepth 7, vibRate 5.5, vibDelay 0.7, tension 0.5, breath 0.15, human 0.5, scoop 0.1 |
+| `monks` | Six basses on "oh" towards "oo", almost no vibrato, a long attack: drones and slow lines from E2 to E3. | singers 6, voiceType bass, vowel 0.7, attack 1.2, decay 1, sustain 0.95, release 1.5, ensemble 8, spread 0.7, scatter 30, vibDepth 3, vibRate 4.5, vibDelay 1, tension 0.4, breath 0.12, human 0.6, scoop 0.1 |
+| `vox-lead` | A soloist: one singer, legato with a glide, a vibrato that arrives late, a scoop into every new note, "ah", a breath before the voice. The wordless singer of a hook, A3 to E5. | singers 1, mode legato, onset h, voiceType alto, vowel 2, glide 0.07, attack 0.03, decay 0.4, sustain 0.9, release 0.25, vibDepth 30, vibRate 5.6, vibDelay 0.35, scoop 0.7, tension 0.55, breath 0.12, human 0.6 |
+| `vox-breathy` | The same singer close and quiet: "oo", much breath, a lax voice. Intimate lines, A3 to E5. | singers 1, mode legato, onset h, voiceType alto, vowel 0, glide 0.08, attack 0.05, decay 0.4, sustain 0.9, release 0.3, vibDepth 16, vibRate 5.2, vibDelay 0.4, scoop 0.5, tension 0.15, breath 0.65, human 0.6 |
+| `vocal-chop` | The vocal chop of melodic dubstep and future bass: short, two singers, the vowel snapping from "ee" to "ah" in 40 ms, a hard onset, formants up 3 semitones. Sixteenths and eighths from C4 to C6, a vowel per note (`C5{ah} E5{oh}`). | singers 2, voiceType soprano, vowel 2, vowelEnv 2, vowelTime 0.04, onset hard, formantShift 3, attack 0.003, decay 0.22, sustain 0, release 0.06, ensemble 6, spread 0.4, scatter 4, vibDepth 0, scoop 0, tension 0.6, breath 0.12, human 0.3 |
+| `chop-pad` | Chopped chords: three singers on "eh", a quick attack and a short release, formants up 5 semitones: airy and bright. Rhythmic chords (eighths, off-beats) from C4 to C5. | singers 3, voiceType alto, vowel 3, formantShift 5, attack 0.01, decay 0.3, sustain 0.8, release 0.12, ensemble 10, spread 0.8, scatter 6, vibDepth 0, scoop 0, tension 0.55, breath 0.25, human 0.4 |
+| `gang-shout` | Punk gang vocals, "hey!": six tenors, wide detune and late starts, pressed, driven, "eh", short. Single shouted notes from A3 to E4. | singers 6, voiceType tenor, vowel 3, onset hard, attack 0.005, decay 0.18, sustain 0.6, release 0.1, ensemble 25, spread 1, scatter 35, vibDepth 0, scoop 1, tension 0.9, breath 0.2, drive 12, human 1 |
+| `whoa` | The gang holding a note, "whoa-oh": five tenors on "oh", a quick attack, slides between notes. Lines from A3 to E4. | singers 5, mode legato, voiceType tenor, vowel 1, attack 0.04, decay 0.3, sustain 0.9, release 0.3, glide 0.08, ensemble 18, spread 1, scatter 25, vibDepth 12, vibRate 5.5, vibDelay 0.3, scoop 0.8, tension 0.75, breath 0.15, drive 6, human 0.9 |
+| `robot` | A machine singing: no randomness, no vibrato, pressed and buzzy. Give it a vowel per note and it talks (`C4{oo} E4{ah} G4{ee}`). C3 to C5. | singers 1, voiceType tenor, vowel 2, onset hard, human 0, vibDepth 0, scoop 0, tension 1, breath 0, attack 0.005, decay 0.2, sustain 0.9, release 0.08 |
+| `throat` | Overtone singing: a bass drone (C2 to A2) with one very narrow, strong resonance at harmonic `overtone`; automate `overtone` in steps to play the whistle tune. | singers 1, voiceType bass, vowel 1, whistle 1, overtone 8, attack 0.3, decay 1, sustain 0.95, release 0.8, vibDepth 0, scoop 0, tension 0.8, breath 0.05, human 0.3 |
 <!-- /gen -->
 
 ## Reference B. Insert effects: parameters

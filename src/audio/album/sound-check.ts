@@ -29,9 +29,10 @@ export const SOUND_CHECK_MAP = [
   { name: 'bass-guitar', bar: 33, bars: 2, what: 'punk bass guitar: eighths, palm mutes, a slide' },
   { name: 'sends', bar: 35, bars: 2, what: 'single plucks with the reverb and delay sends opening up' },
   { name: 'sidechain', bar: 37, bars: 2, what: 'pad pumping under a four-on-the-floor kick' },
+  { name: 'voice', bar: 39, bars: 8, what: 'the voice, preset by preset: three choirs, monks, a soloist and the breathy one, a robot, vocal chops, chopped chords, a gang shout, a whoa, overtone singing' },
 ] as const;
 
-export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 39, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 47, tail: 3.5 }, (s) => {
   s.key('A', 'minor');
   s.setMaster({ trim: 3.0 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   s.setReverb({ time: 2.4, return: -9 });
@@ -206,4 +207,22 @@ export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Te
   // ── sidechain pad ────────────────────────────────────────────────────────
   const sc = s.synth('supersaw-pad', { name: 'sc-pad', gain: 0, duck: 0.9, reverb: 0.1 });
   sc.play(s.chords('Am | F', { octave: 3 }), T.sidechain.bar, 2);
+
+  // ── the voice, preset by preset (the order of the preset table) ───────────
+  const v0 = T.voice.bar;
+  const vc = (preset: string, mix: Record<string, number> = {}) => s.voice(preset, { name: preset, gain: 0, reverb: 0.25, ...mix });
+  vc('choir-aah', { reverb: 0.35 }).play(s.notes('[A2,E3,A3,C4] - - - - - - - - - - - - - . .'), v0, 1);
+  vc('choir-ooh', { reverb: 0.35 }).play(s.notes('[F2,C3,A3,C4] - - - - - - - - - - - - - . .'), v0 + 1, 1);
+  vc('choir-high', { reverb: 0.35 }).play(s.notes('[A4,C5,E5] - - - - - . .'), v0 + 2, 0.5);
+  vc('monks', { reverb: 0.35 }).play(s.notes('[A2,E3] - - - - - . .'), v0 + 2.5, 0.5);
+  vc('vox-lead', { delay: 0.2 }).play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - . .'), v0 + 3, 1); // C5~ glides from A4 without a new breath
+  vc('vox-breathy').play(s.notes('E4 - - - G4 - . .'), v0 + 4, 0.5);
+  vc('robot', { reverb: 0.1 }).play(s.notes('A3{oo} . C4{ah} . E4{ee} . A4{oh} .'), v0 + 4.5, 0.5);
+  vc('vocal-chop', { delay: 0.25 }).play(s.notes('C5{ah} . E5{oh} G5{ee} . C5{ah} . A4{eh} C5{ah} . E5{oh} . G5{ee} A5{ah} . .'), v0 + 5, 1);
+  vc('chop-pad').play(s.notes('[A3,C4,E4] . [A3,C4,E4] . . [A3,C4,E4] . .'), v0 + 6, 0.5);
+  vc('gang-shout', { reverb: 0.15 }).play(s.notes('A3 . . . A3! . . .'), v0 + 6.5, 0.5);
+  vc('whoa').play(s.notes('A3 - - - C4~ - . .'), v0 + 7, 0.5);
+  const throat = vc('throat', { reverb: 0.3 });
+  throat.play(s.notes('A2 - - - - - - -'), v0 + 7.5, 0.5);
+  throat.auto('overtone', [[v0 + 7.5, 8, 'step'], [v0 + 7.625, 9, 'step'], [v0 + 7.75, 10, 'step'], [v0 + 7.875, 12, 'step']]);
 });

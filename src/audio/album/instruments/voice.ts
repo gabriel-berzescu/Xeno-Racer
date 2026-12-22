@@ -449,6 +449,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
   private shF0 = 220;
   private readonly kh: number;
   private readonly dcR: number;
+  private readonly kS: number;
   private readonly kb: number;
   private readonly wco = new Float64Array(4);
 
@@ -481,6 +482,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     this.kh = 1 - Math.exp((-TAU * 1200) / this.sr); // the aspiration's high-pass corner
     this.kb = 1 - Math.exp((-TAU * 3000) / this.sr); // the burst's: two poles at 3 kHz, so that it rings the upper formants (a "t", not a thump)
     this.dcR = 1 - (TAU * DC_HZ) / this.sr;
+    this.kS = 1 - Math.exp(-CH / (SMOOTH_S * this.sr));
     this.vSm = this.params.vowel;
     this.fsSm = this.params.formantShift;
     this.otSm = this.params.overtone;
@@ -669,7 +671,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     }
     const p = this.params;
     // smoothed parameters and the LFO, per control step
-    const kS = 1 - Math.exp(-CH / (SMOOTH_S * this.sr));
+    const kS = this.kS;
     const fpb = (this.sr * 60) / this.ctx.bpm;
     const beat0 = this.ctx.transport.beat;
     let ci = 0;
@@ -884,11 +886,23 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
         while (i < m) {
           const k = Math.floor((1 - ph) / dtc) + 1; // the sample (counted from i, 1 = this one) on which the phase passes 1
           if (i + k > m) {
-            if (first) for (let j = i; j < m; j++) op[j] = (ph + (j - i + 1) * dtc) ** 2;
+            if (first) {
+              let t = ph;
+              for (let j = i; j < m; j++) {
+                t += dtc;
+                op[j] = t * t;
+              }
+            }
             ph += (m - i) * dtc;
             break;
           }
-          if (first) for (let j = i; j < i + k - 1; j++) op[j] = (ph + (j - i + 1) * dtc) ** 2;
+          if (first) {
+            let t = ph;
+            for (let j = i; j < i + k - 1; j++) {
+              t += dtc;
+              op[j] = t * t;
+            }
+          }
           i += k - 1; // the sample of the closure
           ph = Math.max(0, ph + k * dtc - 1);
           const dd = ph / dtc; // samples since the closure, 0..1
@@ -999,14 +1013,16 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
         wco[3] = whistle * WHISTLE_K * kq;
         wOn = true;
       }
-      if (!onsetActive && !v.own && !wOn) {
+      // a note whose singers all stand in the centre (one singer, or no spread) is the same on both sides: rendered once
+      const mono = N === 1 || p.spread === 0;
+      if (!onsetActive && !v.own && !wOn && !mono) {
         // the steady part of a note of the shared tract: both sides in one loop, straight into the shared tract's input
         this.steadyShared(v, c0, m, end, k1, k2, srcG, aspG);
         v.age += m;
         v.vibAge += dtS;
         continue;
       }
-      for (let side = 0; side < 2; side++) {
+      for (let side = 0; side < (mono ? 1 : 2); side++) {
         const src = side === 0 ? sL : sR;
         const so = side * 6;
         let lp1 = v.sf[so + 1];
@@ -1014,7 +1030,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
         let hp = v.sf[so + 3];
         let nz = side === 0 ? v.nzL : v.nzR;
         // the note's tract input goes to u (its own tract, or a whistle) or straight into the shared tract's input
-        const direct = !v.own && !wOn;
+        const direct = !v.own && !wOn && !mono;
         const dst = direct ? (side === 0 ? this.shInL : this.shInR) : u;
         const d0 = direct ? c0 : 0;
         if (!direct) u.fill(0, 0, m);
@@ -1073,15 +1089,18 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
             let s2 = y[i];
             if (dG > 0) s2 = tanh3(s2 * dG) * dOut;
             out[c0 + i] += s2 * outG;
+            if (mono) outR[c0 + i] += s2 * outG;
           }
-        } else {
+        } else if (!direct) {
+          const sh = side === 0 ? this.shInL : this.shInR;
+          for (let i = 0; i < m; i++) sh[c0 + i] += u[i];
+          if (mono) for (let i = 0; i < m; i++) this.shInR[c0 + i] += u[i];
           if (wOn) {
-            const sh = side === 0 ? this.shInL : this.shInR;
-            for (let i = 0; i < m; i++) sh[c0 + i] += u[i];
             y.fill(0, 0, m);
             this.addWhistle(v, u, y, m, side);
             const ex = side === 0 ? this.shExL : this.shExR;
             for (let i = 0; i < m; i++) ex[c0 + i] += y[i];
+            if (mono) for (let i = 0; i < m; i++) this.shExR[c0 + i] += y[i];
           }
         }
       }

@@ -1,6 +1,6 @@
 /**
  * A deliberately dense track for speed and headroom tests: about a dozen busy channels at once (drums, bass, pad, chords,
- * arp, lead, acid, guitars) with reverb, delay, sidechain and a master chain: what a full composition asks of the engine.
+ * arp, lead, acid, guitars, a choir) with reverb, delay, sidechain and a master chain: what a full composition asks of the engine.
  */
 import { defineTrack, fx } from '../../../src/audio/album/song';
 
@@ -46,5 +46,7 @@ export function stressTrack(bars = 16, bpm = 128) {
     bass.play(s.notes('A1 A1 A1 A1 A1 A1 A1 A1 C2 C2 C2 C2 D2 D2 E2 E2'), 0, bars);
     const riser = s.riser('riser', { gain: -12 });
     riser.hit(bars - 4, '', 1, 0, 16);
+    const choir = s.voice('choir-aah', { gain: -12, duck: 0.5, reverb: 0.35 });
+    choir.play(s.chords(prog, { octave: 3, lead: true }), 0, bars);
   });
 }

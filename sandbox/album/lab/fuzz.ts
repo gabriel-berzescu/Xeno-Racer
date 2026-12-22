@@ -22,6 +22,7 @@ const DRUMS = new Set(['kick', 'snare', 'clap', 'hat', 'cymbal', 'perc']);
 const FEATURES: Record<string, Record<string, unknown>> = {
   growl: { width: 1, pEnv: 12 },
   synth: { click: 0.8, glideMode: 'fingered' },
+  voice: { singers: 8, mode: 'legato', onset: 'h', voiceType: 'bass' },
 };
 let bad = 0;
 let runs = 0;

@@ -14,6 +14,7 @@ import { Chorus, Drive } from '../../../src/audio/album/fx';
 import { GuitarAmp } from '../../../src/audio/album/dsp/amp';
 import { DarkBass, GrowlBass, AcidBass, ReeseBass } from '../../../src/audio/album/instruments/bass';
 import { MasterBus } from '../../../src/audio/album/mixer';
+import { Voice } from '../../../src/audio/album/instruments/voice';
 
 const sr = 48000;
 const SEG = 64;
@@ -170,4 +171,23 @@ const dr = new Drive(ctx, { drive: 14 });
 time('drive insert (2x oversampled), mono', 8, (l, _r, n) => {
   for (let i = 0; i < n; i++) l[i] = noiseL[i];
   dr.processMono(l, n);
+});
+
+// the voice: a choir chord held, a soloist, chops in sixteenths at 150 BPM (the transport moves, for the vowel LFO)
+function voiceBench(label: string, preset: string, notes: number[]): void {
+  const v = new Voice({ ...ctx, transport: new Transport() }, preset);
+  for (const nt of notes) v.noteOn(nt, 0.8, 0, 0);
+  time(label, 8, (l, r, n) => v.process(l, r, n));
+}
+voiceBench('voice choir-aah, 4 notes (16 singers)', 'choir-aah', [48, 55, 60, 64]);
+voiceBench('voice monks, 3 notes (18 singers)', 'monks', [40, 47, 52]);
+voiceBench('voice gang-shout, 2 notes (12 singers, drive)', 'gang-shout', [57, 64]);
+voiceBench('voice vox-lead, mono', 'vox-lead', [69]);
+voiceBench('voice throat, drone with the whistle', 'throat', [45]);
+const chop = new Voice(ctx, 'vocal-chop');
+const sixteenth150 = Math.round((sr * 60) / 150 / 4 / SEG);
+time('voice vocal-chop, sixteenths at 150 BPM', 8, (l, r, n, i) => {
+  if (i % sixteenth150 === 0) chop.noteOn([72, 76, 79, 84][Math.floor(i / sixteenth150) % 4], 0.8, 0, (1 + (Math.floor(i / sixteenth150) % 5)) << 10);
+  if (i % sixteenth150 === Math.floor(sixteenth150 * 0.9)) chop.noteOff([72, 76, 79, 84][Math.floor(i / sixteenth150) % 4]);
+  chop.process(l, r, n);
 });

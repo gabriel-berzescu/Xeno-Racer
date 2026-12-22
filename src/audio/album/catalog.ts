@@ -10,6 +10,7 @@ import { AKIT_PARTS, AKIT_PRESETS, AKIT_SPECS } from './instruments/acoustic-kit
 import { BASSG_PRESETS, BASSG_SPECS, GUITAR_PRESETS, GUITAR_SPECS } from './instruments/guitar';
 import { IMPACT_PRESETS, IMPACT_SPECS, RISER_PRESETS, RISER_SPECS, ZAP_PRESETS, ZAP_SPECS } from './instruments/sfx';
 import { SYNTH_PRESETS, SYNTH_SPECS } from './instruments/synth';
+import { VOICE_PRESETS, VOICE_SPECS } from './instruments/voice';
 import { AMP_SPECS, CHORUS_SPECS, CRUSH_SPECS, DELAY_SPECS, DRIVE_SPECS, FILTER_SPECS, GATE_SPECS, PHASER_SPECS, PUMP_SPECS, REVERB_FX_SPECS, WIDEN_SPECS } from './fx';
 import { DELAY_RETURN_SPECS, DUCK_SPECS, MASTER_SPECS, REVERB_RETURN_SPECS, STRIP_SPECS } from './mixer';
 
@@ -322,6 +323,30 @@ export const CATALOG: InstrumentDoc[] = [
     options: [['cab', "'bass-8x10' (default), 'bass-1x15' or 'none'"]],
     presets: BASSG_PRESETS,
     notes: ['`{pm}` palm mute, `?` ghost note, `~` slide, `{ring}` let ring.'],
+  },
+  {
+    factory: 'voice',
+    channel: 'voice',
+    plays: 'notes and chords; a vowel per note with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}` `{mm}`',
+    example: 's.voice(\'choir-aah\', { reverb: 0.35 }).play(s.chords(\'Am | F\', { octave: 3, lead: true }), S.drop);\ns.voice(\'vocal-chop\', { delay: 0.25 }).play(s.notes(\'C5{ah} . E5{oh} G5{ee} . . C5{ah} . A4{eh} . . . . . . .\'), S.drop); // a syllable per note',
+    title: 'Voice',
+    summary:
+      'Wordless singers: a formant singing synthesiser (vowels, not words). Per singer a band-limited glottal pulse train with vibrato, drift, jitter, shimmer and a scoop, summed per note, a spectral tilt (`tension`), aspiration, an onset (soft, a breath, or a hard burst), and five parallel formant resonators from the standard singing-voice tables for four voice types and five vowels, plus a hum. Choirs of up to eight singers a note, a soloist with glide, vocal chops, gang shouts, a robot, overtone singing.',
+    specs: VOICE_SPECS,
+    options: [
+      ['singers', 'singers per note, 1-8 (default 1): an ensemble, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts)'],
+      ['voiceType', "'soprano' (sings C4-C6), 'alto' (F3-F5, the default), 'tenor' (C3-A4) or 'bass' (E2-E4): the formant table, the size of the singers"],
+      ['mode', "'poly' (choirs, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, a slide `~` ties without a new onset)"],
+      ['onset', "'soft' (default: the voicing fades in over 25 ms), 'h' (40-80 ms of breath before the voice) or 'hard' (a short burst through the formants, a \"t\" or \"d\": a short note reads as a syllable)"],
+      ['voices', 'polyphony in poly mode (default 8)'],
+    ],
+    presets: VOICE_PRESETS,
+    notes: [
+      'Vowels, not words. `vowel` runs 0..4 over oo, oh, ah, eh, ee (back to front: a sweep is one movement of the mouth) and interpolates between them; automate it for a vowel that moves, or give a note its own with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}`, and `{mm}` for a hum (the mouth closed). `C5{ah} . E5{oh} G5{ee}` is how a syllable per note is written. A note has one vowel; `{ah}` on a note that had another replaces it.',
+      '`vowelEnv` (vowel steps) and `vowelTime` (s) move the vowel at the start of every note: `vowelEnv: 2` starts two steps towards ee and glides back to the note\'s vowel, the "wah" of a chop (the `vocal-chop` preset: ee to ah in 40 ms). `vowelLfo` (steps) and `vowelRate` (cycles per beat) make a pad talk.',
+      '`!` sings louder and more pressed, `?` breathier and quiet. In `mode: \'legato\'` (the `vox-lead`, `vox-breathy` and `whoa` presets) `~` on a note that follows another directly glides into it without a new onset or scoop, and the vowel glides too; in the poly default every note is its own.',
+      '`human` (0..1) scales everything random: 0 is a machine (the `robot` preset). Overtone singing: `whistle` 1 puts one very narrow resonance on harmonic `overtone` (4..16) of a drone (the `throat` preset); automate `overtone` in steps (`[[bar, 8, \'step\'], ...]`) to play the whistle tune.',
+    ],
   },
 ];
 
