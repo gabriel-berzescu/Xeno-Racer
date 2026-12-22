@@ -63,11 +63,11 @@ export interface TwineLod {
 }
 
 export const TWINE_LODS: TwineLod[] = [
-  { sides: 9, rings: 12, boughs: 11, bSegs: 4, bSides: 5, pads: 4, cards: 6, core: 5, inner: 9, blooms: 1.5, bloomTop: 62 },
-  { sides: 7, rings: 9, boughs: 9, bSegs: 3, bSides: 4, pads: 3, cards: 4, core: 4, inner: 6, blooms: 2.6, bloomTop: 50 },
-  { sides: 5, rings: 7, boughs: 7, bSegs: 2, bSides: 3, pads: 2, cards: 3, core: 4, inner: 5, blooms: 0, bloomTop: 0 },
+  { sides: 8, rings: 13, boughs: 10, bSegs: 3, bSides: 4, pads: 3, cards: 6, core: 4, inner: 7, blooms: 1.7, bloomTop: 48 },
+  { sides: 6, rings: 10, boughs: 8, bSegs: 2, bSides: 3, pads: 3, cards: 4, core: 4, inner: 5, blooms: 2.8, bloomTop: 42 },
+  { sides: 4, rings: 7, boughs: 6, bSegs: 2, bSides: 3, pads: 2, cards: 3, core: 4, inner: 4, blooms: 0, bloomTop: 0 },
 ];
-const PAD_GROW = [1, 1.2, 1.55];
+const PAD_GROW = [1, 1.16, 1.55];
 
 /** The bark tile is this wide and this high on a trunk (m). */
 const BARK_U = 2.4;
@@ -84,11 +84,13 @@ export function tileU(i: number): [number, number] {
 
 type RGB = [number, number, number];
 /** The two barks (linear; the texture of the bark is a grey one that these colour). */
-const WHITE: RGB = [1.5, 1.36, 1.12];
-const RED: RGB = [1.02, 0.2, 0.12];
+const WHITE: RGB = [1.34, 1.2, 0.96];
+const RED: RGB = [0.7, 0.155, 0.1];
+/** The lichen that patches both. */
+const LICHEN: RGB = [0.62, 0.68, 0.44];
 /** Leaves: the green of the wood, and the copper that the red trunks put out here and there. */
-const GREEN: RGB = [0.27, 0.56, 0.1];
-const COPPER: RGB = [0.62, 0.16, 0.07];
+const GREEN: RGB = [0.36, 0.66, 0.13];
+const COPPER: RGB = [0.36, 0.1, 0.075];
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const smooth = (a: number, b: number, x: number): number => {
@@ -200,9 +202,9 @@ function pad(b: TwineBuf, rnd: () => number, cx: number, cy: number, cz: number,
   const [p0, p1] = tileU(TILE.padA);
   const u = lerp(p0, p1, 0.5);
   const yaw = rnd() * 6.28;
-  const kt = 0.34 * deep;
-  const kb = 0.13 * deep;
-  const kr = 0.24 * deep;
+  const kt = 0.4 * deep;
+  const kb = 0.24 * deep;
+  const kr = 0.32 * deep;
   const top = b.v(cx, cy + rv * 0.46, cz, 0, 1, 0, u, 0.5, tint[0] * kt, tint[1] * kt, tint[2] * kt, probe, 0.1);
   const bot = b.v(cx, cy - rv * 0.55, cz, 0, -1, 0, u, 0.5, tint[0] * kb, tint[1] * kb, tint[2] * kb, probe, 0.1);
   const ring = b.n;
@@ -286,8 +288,8 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
 
   // ── the two trunks ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
   const hs: number[] = young ? [-0.5, 0.05, 0.5] : li === 2 ? [-2.5, 0, 2] : [-2.5, 0, 0.8, 1.9, 3.4];
-  const step = t.pitch / (young ? 8 : lod.rings);
-  for (let h = hs[hs.length - 1] + step; h < s.top; h += h < s.first ? step : step * 1.55) hs.push(h);
+  const step = t.pitch / (young ? 7 : lod.rings);
+  for (let h = hs[hs.length - 1] + step; h < s.top; h += h < s.first ? step : step * 2.3) hs.push(h);
   hs.push(s.top);
   const p = { x: 0, z: 0, r: 0 };
   const sides = young ? 4 : lod.sides;
@@ -339,9 +341,11 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
         const crown = 1 - 0.3 * smooth(s.first * 0.9, s.first * 1.4, h);
         const moss = young ? 0 : (1 - smooth(1, 7 + 3 * Math.sin(mossA), h)) * (0.35 + 0.5 * Math.max(0, Math.cos(psi - mossA)));
         const m = tone * inner * foot * crown * (0.86 + 0.28 * rnd());
-        c[0] = m * lerp(base[0], 0.24, moss);
-        c[1] = m * lerp(base[1], 0.42, moss);
-        c[2] = m * lerp(base[2], 0.1, moss);
+        // lichen, in patches that lie along the trunk, more of them on its upper side
+        const patch = young ? 0 : 0.62 * smooth(0.45, 1.25, Math.sin(h * 0.31 + mossA * 3 + 1.7 * Math.sin(psi + mossA)) + 0.7 * Math.sin(h * 0.83 + psi * 2 + mossA) - 0.1);
+        c[0] = m * lerp(lerp(base[0], LICHEN[0], patch), 0.2, moss);
+        c[1] = m * lerp(lerp(base[1], LICHEN[1], patch), 0.34, moss);
+        c[2] = m * lerp(lerp(base[2], LICHEN[2], patch), 0.08, moss);
         // the flowers' light on the bark they climb
         let g = 0;
         if (vine && k === 1 && h > 0 && h < lod.bloomTop) {
@@ -401,7 +405,7 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
   const hue = 0.85 + 0.3 * rnd();
   const green: RGB = [GREEN[0] * (0.8 + 0.5 * rnd()), GREEN[1] * hue, GREEN[2] * (0.8 + 0.4 * rnd())];
   const leaves = (k: number): RGB => {
-    if (k === 1 && rnd() < 0.42) return [COPPER[0] * hue, COPPER[1] * hue, COPPER[2] * hue];
+    if (k === 1 && rnd() < 0.34) return [COPPER[0] * hue, COPPER[1] * hue, COPPER[2] * hue];
     const g = 0.86 + 0.28 * rnd();
     return [green[0] * g, green[1] * g, green[2] * g];
   };
@@ -488,8 +492,8 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
     for (let j = 0; j < nP; j++) {
       const w = 0.36 + (0.68 * (j + 0.2 * rnd())) / Math.max(1, nP - 1);
       const c = at(Math.min(1.04, w));
-      const rh = Math.min(7.2, Math.max(3.2, L * (0.25 + 0.12 * rnd()))) * PAD_GROW[li];
-      const rv = rh * (0.4 + 0.14 * rnd());
+      const rh = Math.min(8.6, Math.max(4.4, L * (0.33 + 0.14 * rnd()))) * PAD_GROW[li];
+      const rv = rh * (0.36 + 0.14 * rnd());
       const side = (rnd() - 0.5) * rh * 0.9;
       addPad(c[0] - Math.sin(end) * side, c[1] + rv * (0.3 + 0.5 * rnd()), c[2] + Math.cos(end) * side, rh, rv, leaves(k), 0.74 + 0.26 * Math.min(1, u * 1.3 + 0.2 * j));
     }
@@ -514,7 +518,7 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
     const ol = Math.hypot(ox, oz) || 1;
     ox /= ol;
     oz /= ol;
-    const rh = (3.4 + 2.2 * rnd()) * PAD_GROW[li];
+    const rh = (4.6 + 2.6 * rnd()) * PAD_GROW[li];
     const d = u > 0.85 ? 0 : p.r + rh * 0.5;
     addPad(t.x + p.x + ox * d, t.y + h + (u > 0.85 ? 1.5 : 0), t.z + p.z + oz * d, rh, rh * 0.5, leaves(i % 2), 0.72 + 0.28 * u);
   }

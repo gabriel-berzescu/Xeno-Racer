@@ -33,7 +33,7 @@ export function aliceTwine(board: { square: number; ux: number; uz: number; vx: 
     height: [84, 116],
     girth: [3.9, 5.6],
     rowSpacing: [25, 38],
-    young: 70,
+    young: 60,
     snails: 14,
   };
 }

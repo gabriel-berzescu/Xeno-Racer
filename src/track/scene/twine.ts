@@ -10,11 +10,13 @@
  */
 import * as THREE from 'three';
 import { mulberry32 } from '../math';
+import { Occluders, occludersNear } from './cityLots';
 import type { Ctx } from './ctx';
 import type { Blocked } from './giantsPlace';
 import { rememberedGround, slideToSun } from './giantsShade';
+import type { TrackScene } from '../../core/systems';
 import { makeTwineMaterials } from './twineMat';
-import { placeFloor, placeTwins, twineInside, type Twin } from './twinePlace';
+import { cameraViews, COIL, placeFloor, placeTwins, twineInside, type Twin } from './twinePlace';
 import { TwineShade, type TwinShape } from './twineShade';
 import { emitArch, emitCarpet, emitSnail, emitTuft, emitTwin, TILE, TwineBuf } from './twineTree';
 
@@ -47,7 +49,7 @@ function meshOf(b: TwineBuf, mat: THREE.Material, name: string, wind: boolean): 
   return mesh;
 }
 
-export function buildTwine(ctx: Ctx): THREE.Object3D | null {
+export function buildTwine(ctx: Ctx, cams: TrackScene['tvCameras'] = []): THREE.Object3D | null {
   const rt = ctx.rt;
   const def = rt.def.scenery?.twine;
   if (!def) return null;
@@ -56,9 +58,21 @@ export function buildTwine(ctx: Ctx): THREE.Object3D | null {
   const tier = ctx.q.tier;
   const blocked: Blocked = {
     ground: (x, z, m) => ctx.reserved.some((r) => r(x, z, m)),
-    view: (x, z, m) => ctx.viewReserved.some((r) => r(x, z, m)),
+    view: cameraViews(rt, cams),
   };
   const { twins, arches } = placeTwins(rt, def, blocked, SHARE[tier]);
+  // (what a camera sees further off it sees between the trunks, as one would: the director is told where they are, as it is of a town's houses)
+  const occ = new Occluders();
+  for (const t of twins) {
+    if (t.kind === 'young') continue;
+    const e = t.r * (COIL + 0.35);
+    occ.add([[t.x - e, t.z - e], [t.x + e, t.z - e], [t.x + e, t.z + e], [t.x - e, t.z + e]], t.y + t.h * 0.4, 0);
+  }
+  const trunks = occ.build();
+  for (const cam of cams) {
+    const near = occludersNear(trunks, cam.position.x, cam.position.z, 280);
+    if (near.length) cam.occluders = cam.occluders ? Float32Array.from([...cam.occluders, ...near]) : near;
+  }
   const floor = placeFloor(rt, def, twins, blocked, UNDER[tier]);
   // (its own dice: the scene's are left as they were for whoever builds after)
   const rnd = mulberry32((def.seed ?? 1) ^ 0x1b873593);
@@ -208,7 +222,8 @@ export function buildTwine(ctx: Ctx): THREE.Object3D | null {
     for (let i = 0; i < land.length && n < nBeams; i++) {
       const l = land[i];
       const v = shade.seen(l.x, l.y + 0.5, l.z, s.x, s.y, s.z);
-      if (v < 0.4) continue;
+      // (and its way down is through the wood, not past the side of it)
+      if (v < 0.4 || twineInside(def, l.x + (s.x / sh) * 45, l.z + (s.z / sh) * 45) < 4) continue;
       const g = l.w + 2.6;
       if (shade.seen(l.x + qx * g, l.y + 0.5, l.z + qz * g, s.x, s.y, s.z) + shade.seen(l.x - qx * g, l.y + 0.5, l.z - qz * g, s.x, s.y, s.z) > 1.25) continue;
       for (let k = 0; k < 4; k++) {

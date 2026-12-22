@@ -79,6 +79,35 @@ export function twineInside(d: TwineDef, x: number, z: number): number {
   return a.round - Math.hypot(Math.max(0, qu), Math.max(0, qv)) - Math.min(0, Math.max(qu, qv));
 }
 
+/**
+ * What of the TV cameras' sight the wood keeps clear: each camera's own corner, from `BEFORE` metres before it to `AFTER` past it. The
+ * trees at large keep out of 450 m of every camera's road (`Ctx.viewReserved`), and in a wood of three corners with a camera outside
+ * each that would be the whole inside of all three.
+ */
+const BEFORE = 84;
+const AFTER = 66;
+export function cameraViews(rt: TrackRuntimeImpl, cams: { position: { x: number; z: number }; s: number }[]): Blocked['view'] {
+  const lines: number[] = [];
+  for (const c of cams) {
+    for (let ds = -BEFORE; ds <= AFTER; ds += 10) {
+      const i = ((Math.round((c.s + ds) / rt.spacing) % rt.count) + rt.count) % rt.count;
+      if (Math.hypot(rt.X[i] - c.position.x, rt.Z[i] - c.position.z) < 200) lines.push(c.position.x, c.position.z, rt.X[i], rt.Z[i]);
+    }
+  }
+  return (x, z, m) => {
+    const r = 1.4 + m;
+    for (let i = 0; i < lines.length; i += 4) {
+      const ex = lines[i + 2] - lines[i];
+      const ez = lines[i + 3] - lines[i + 1];
+      const t = Math.max(0, Math.min(1, ((x - lines[i]) * ex + (z - lines[i + 1]) * ez) / (ex * ex + ez * ez || 1)));
+      const dx = x - lines[i] - ex * t;
+      const dz = z - lines[i + 1] - ez * t;
+      if (dx * dx + dz * dz < r * r) return true;
+    }
+    return false;
+  };
+}
+
 /** A grid over points on the map, for "is anything within reach of here". */
 class Near {
   private readonly cells = new Map<number, number[]>();

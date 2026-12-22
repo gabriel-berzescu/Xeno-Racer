@@ -19,7 +19,7 @@ export const HAND = 1;
 /** The texture of holes is this many texels square (giantsMat.ts); its first texel is solid. */
 const HOLES = 32;
 /** Light lost per metre of the way through a pad of foliage (as an optical depth). */
-const PAD_DENSITY = 0.13;
+const PAD_DENSITY = 0.07;
 const CELL = 24;
 
 /** Where the two trunks of a tree are, metre by metre, and how thick. */
@@ -313,6 +313,7 @@ export class TwineShade {
     for (const s of this.strands) ribbon(s.pts.length / 4);
     const P = this.pads;
     for (let i = 0; i < P.length; i += 6) {
+      if (!casts(i)) continue;
       const u0 = ((i * 0.618034) % 1) * 4;
       const v0 = ((i * 0.381966) % 1) * 4;
       for (let k = 0; k < 4; k++) {
@@ -374,6 +375,7 @@ export class TwineShade {
     }
     const P = this.pads;
     for (let i = 0; i < P.length; i += 6) {
+      if (!casts(i)) continue;
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + i;
         const rh = P[i + 3] * (0.95 + 0.4 * (((i + k * 7) * 0.7548777) % 1));
@@ -383,6 +385,11 @@ export class TwineShade {
       }
     }
   }
+}
+
+/** Two pads of foliage in three cast a shadow: broad leaves let a good deal of the light through, and the floor of the wood is dappled. */
+function casts(i: number): boolean {
+  return (i / 6) % 3 !== 1;
 }
 
 /** Points along a trunk's stand-in: a fifth of a turn apart near the road, a quarter of one deep in the wood. */

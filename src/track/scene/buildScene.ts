@@ -109,7 +109,7 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   const oasis = buildOasis(ctx);
   if (oasis) root.add(oasis);
   // a board circuit's wood of wound trees (before the trees: they keep out of it)
-  const twine = buildTwine(ctx);
+  const twine = buildTwine(ctx, props.tvCameras);
   if (twine) root.add(twine);
   await yieldFrame();
 

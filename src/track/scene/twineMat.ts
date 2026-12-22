@@ -43,7 +43,7 @@ export function twineBarkPixels(W = 256, H = 512): { color: Uint8Array; normal: 
       const o = j * W + i;
       const h = hgt[o];
       const patch = pnoise((i / W) * 4, (j / H) * 5, 4, 5, 29);
-      const k = (70 + 150 * Math.pow(h, 0.75)) * (0.86 + 0.24 * patch) * (1 - 0.55 * eye[o]);
+      const k = (98 + 124 * Math.pow(h, 0.8)) * (0.86 + 0.24 * patch) * (1 - 0.55 * eye[o]);
       color[o * 4] = Math.min(255, k * 1.02);
       color[o * 4 + 1] = Math.min(255, k * 0.99);
       color[o * 4 + 2] = Math.min(255, k * 0.95);
@@ -167,7 +167,7 @@ function paintFern(g: G, ox: number, rnd: Rnd): void {
   });
 }
 
-const BELLS = ['#3f3fb0', '#4b4ac4', '#5a57d6', '#6f69e4', '#8d86f0', '#35359a'];
+const BELLS = ['#4a4694', '#5751a6', '#665fb6', '#7d76c6', '#9992d4', '#403c80'];
 
 /** A clump of bluebells: blades, and stems that nod over at the top, all to the same side, with their bells along them. */
 function paintBells(g: G, ox: number, rnd: Rnd): void {
@@ -226,9 +226,9 @@ function paintCarpet(g: G, ox: number, rnd: Rnd): void {
     };
     const greens = ['#1c3f18', '#28561f', '#356b27', '#19361a'];
     g.lineCap = 'round';
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 3400; i++) {
       const a = rnd() * Math.PI * 2;
-      const d = Math.pow(rnd(), 0.55) * reach(a) * 0.94;
+      const d = Math.pow(rnd(), 0.6) * reach(a) * 0.94;
       const x = c + Math.cos(a) * d;
       const y = PX / 2 + Math.sin(a) * d;
       const dir = rnd() * 6.28;
@@ -240,7 +240,7 @@ function paintCarpet(g: G, ox: number, rnd: Rnd): void {
       g.lineTo(x + Math.cos(dir) * len, y + Math.sin(dir) * len);
       g.stroke();
     }
-    for (let i = 0; i < 2700; i++) {
+    for (let i = 0; i < 1500; i++) {
       const a = rnd() * Math.PI * 2;
       const d = Math.pow(rnd(), 0.6) * reach(a);
       g.fillStyle = BELLS[Math.floor(rnd() * BELLS.length)];
@@ -257,7 +257,7 @@ function paintBloom(g: G, ox: number): void {
     const c = ox + PX / 2;
     const m = PX / 2;
     const R = PX / 2 - 8;
-    const rim = (a: number): number => R * (0.93 + 0.07 * Math.cos(a * 5));
+    const rim = (a: number): number => R * (0.965 + 0.035 * Math.cos(a * 5));
     g.beginPath();
     for (let i = 0; i <= 120; i++) {
       const a = (i / 120) * Math.PI * 2;
@@ -269,8 +269,8 @@ function paintBloom(g: G, ox: number): void {
     const gr = g.createRadialGradient(c, m, 4, c, m, R);
     gr.addColorStop(0, '#d9b64e');
     gr.addColorStop(0.13, '#efe6b4');
-    gr.addColorStop(0.3, '#c9d2dd');
-    gr.addColorStop(0.62, '#f1f4fb');
+    gr.addColorStop(0.3, '#dfe0de');
+    gr.addColorStop(0.62, '#f8f7f3');
     gr.addColorStop(1, '#ffffff');
     g.fillStyle = gr;
     g.fill();
@@ -281,7 +281,7 @@ function paintBloom(g: G, ox: number): void {
         const a = a0 - 1.15 * Math.pow(r, 0.8) + w * (0.05 + 0.2 * r);
         return [c + Math.cos(a) * r * R * 0.94, m + Math.sin(a) * r * R * 0.94];
       };
-      g.fillStyle = 'rgba(150,158,205,0.62)';
+      g.fillStyle = 'rgba(188,176,214,0.6)';
       g.beginPath();
       for (let i = 0; i <= 14; i++) g.lineTo(...at(0.1 + (0.86 * i) / 14, 0));
       for (let i = 14; i >= 0; i--) g.lineTo(...at(0.1 + (0.86 * i) / 14, 1.7 * Math.sin((Math.PI * i) / 14) + 0.25));
@@ -408,7 +408,7 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
   vec3 Lv = normalize((viewMatrix * vec4(uTwSunDir, 0.0)).xyz);
   float back = clamp(-dot(normalize(vViewPosition), Lv), 0.0, 1.0);
   float sunSeen = xrSunVisAt(cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz);
-  float through = (0.3 * back + 1.5 * pow(back, 4.0)) * smoothstep(0.02, 0.16, uTwSunDir.y + 0.02) * sunSeen * vTwSun * (1.0 - vTwGlow);
+  float through = (0.42 + 0.5 * back + 1.5 * pow(back, 4.0)) * smoothstep(0.02, 0.16, uTwSunDir.y + 0.02) * sunSeen * vTwSun * (1.0 - vTwGlow);
   totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.05, 0.55) * uTwSunCol * through;
   totalEmissiveRadiance += diffuseColor.rgb * uTwGlow * vTwGlow;
 }`,
@@ -495,7 +495,7 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
     float to = clamp(dot(eye / max(far, 1e-3), uTwSunDir), 0.0, 1.0);
     vBeam = vec2(aBeam.x, aBeam.y);
     // (seen end on it has no side to show)
-    vBeamK = uTwDay * aBeam.w * (0.22 + 0.78 * to * to) * smoothstep(9.0, 34.0, sl) * smoothstep(6.0, 30.0, far) * (0.82 + 0.18 * sin(uTwTime * 0.23 + position.x));
+    vBeamK = uTwDay * aBeam.w * 0.72 * (0.2 + 0.8 * to * to) * smoothstep(9.0, 34.0, sl) * smoothstep(6.0, 30.0, far) * (0.82 + 0.18 * sin(uTwTime * 0.23 + position.x));
   }`,
       );
     shader.fragmentShader = shader.fragmentShader
