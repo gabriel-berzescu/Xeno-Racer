@@ -711,6 +711,38 @@ that is not this one gets the objects, numbers and shader programs it had.
 - **The glass and the sky** are placed for each other: at the golden hour the sun stands in the glass thirteen degrees to one side, at
   dusk its glow is in the middle of it, and at night the middle of the galaxy is in it from about 250 m out and the whole of it from 160 m (the
   top of the disc is 75 m above the road, the galaxy's upper edge 24 degrees up).
+- **The Twine** (`SceneryDef.twine`, a `TwineDef`; `src/track/defs/aliceTwine.ts`; `src/track/scene/twine.ts` and `twinePlace`, `twineTree`,
+  `twineShade`, `twineMat`; `tests/track-twine.test.ts`): the wood the road goes through from fifty metres after the Knight to the end of
+  Waking. Every tree in it is two trunks, a white and a red, wound round each other 84 to 116 m into the air: 136 of them at High, and 42
+  saplings, in a box with round corners laid in the board's frame, whose near side is the line between the fourth file and the fifth. It is
+  built after the country and keeps three metres more than that asks off whatever stands there: the brook beside the leg after the Knight
+  runs in under its first trees with its banks open.
+  - **Its hand is the bindweed's**: a right-handed screw (`HAND`), the stroke of a Z, so that whichever way one looks the trunk in front
+    climbs from the lower left to the upper right. Through the glass every tree is wound as honeysuckle winds. What else turns there turns
+    with it: the grain of the bark, the limbs' sweep, the pinwheel of the flowers, the snails' shells, and the six arches over the road (a
+    limb from each trunk of two trees that face each other, wound together): a screw reads the same from both its ends, so an arch says
+    which side of the glass one is on while it is still straight ahead. The trunks' axes stand 1.62 radii from the tree's (`COIL`): there is
+    light between them twice in every turn, and a turn is some 26 m, so half of one is in a driver's sight beside the road; a sapling has
+    two or three.
+  - **The light** is the scheme of Halcyon Ring's old wood (above), with the spiral in it. A ray to the sun is tested against the two trunks
+    where they are at each height, not against a cylinder, so it goes through the openings and one trunk shades the other; the stand-ins
+    that cast into the cascades are ribbons along the trunks, turned broadside to the sun whenever it moves and then slid down its ray
+    (`slideToSun`), and two pads of leaves in five, cut to a ragged round. The sun is a disc, so the higher over the ground a caster is the
+    thinner it is made (`umbra`): under a low sun the crowns would else lay hard black bars on the start straight, half a mile away. The
+    crowns do not ask the shadow maps at all (nothing those hold is over them), which is why they are a mesh apart from what is low. Broad
+    leaves let the light through: they are brighter from their dark side. The beams are cards along the sun's ray, put where a ray from the
+    ground gets out and its neighbours to either side do not: fewer and fainter the lower the sun, since one then looks through all of them
+    at once.
+  - **The TV cameras** keep only their own corner clear of trunks there (`cameraViews`: 84 m before to 66 m past), not the 450 m of road
+    that trees at large keep out of (`Ctx.viewReserved`): three corners with a camera outside each would have left the inside of all three
+    bare. Beyond that the director is told where the trunks are (`TrackScene.tvCameras[].occluders`, as in a town).
+  - **What lives in it**: bluebells (a carpet of cards on the ground and clumps standing in it), ferns, great snails on the trunks beside
+    the road, and white bindweed climbing every red trunk within 78 m, whose flowers open at dusk with a light of their own that falls on
+    the bark: at night the spirals are drawn in points of light. Pollen in the sun by day, glow-worms after dark. The floor is the terrain's
+    `XR_WOOD`, its discs `TwineDef.floor`, its colour `uWoodTint`.
+  - **Cost** (High): 199 000 triangles, the stand-ins among them (some 254 000 drawn, since those go into three cascades), nine draw calls,
+    five materials; 129 000 on Low. Where the looking-glass draws the scene a second time the wood is in that too (320 000 to 350 000 in
+    all). A move of the sun costs some 0.1 to 0.3 s, at the start only.
 
 ## What the farmers put on the board: Alice Ring
 

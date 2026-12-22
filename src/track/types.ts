@@ -652,6 +652,8 @@ export interface SceneryDef {
   oasis?: OasisDef;
   /** What the farmers of a chessboard put on it: its hedges and brooks, their mills and farms, a poem on boards, a clock (src/track/scene/country.ts). */
   country?: CountryDef;
+  /** A board circuit's wood: every tree two trunks wound round each other, all with one hand (src/track/scene/twine.ts). */
+  twine?: TwineDef;
 }
 
 /**
@@ -1052,4 +1054,32 @@ export interface CountryDef {
   posts?: { at: Mark; side: 'L' | 'R'; gap: number; hands: [string, string] }[];
   /** An egg on a wall, beside the road at a mark. */
   egg?: { at: Mark; side: 'L' | 'R'; gap: number };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The wood of wound trees on a chessboard (src/track/scene/twine*.ts)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The wood of wound trees on a board circuit (src/track/scene/twine*.ts). Positions are world x and z (x = -east), sizes in metres. */
+export interface TwineDef {
+  /** Fixes what is random about it. */
+  seed?: number;
+  /**
+   * The wood's edge: a box with corners rounded to `round`, in a frame of its own (`u = x ux + z uz`, `v = x vx + z vz`, the axes
+   * square to each other and of unit length), so that its sides can lie on the lines of the board.
+   */
+  area: { ux: number; uz: number; vx: number; vz: number; u0: number; u1: number; v0: number; v1: number; round: number };
+  /** Where the ground's own material shows a wood's floor (the terrain's XR_WOOD, up to eight discs), and little grass grows. */
+  floor: { x: number; z: number; r: number; density?: number }[];
+  /** Arches over the road, each between two trees that face each other across it. */
+  arches?: Mark[];
+  /** Metres between trees deep in the wood (default 31), their heights (default 86 to 116) and the thickness of one trunk (default 3.9 to 5.6). */
+  spacing?: number;
+  height?: [number, number];
+  girth?: [number, number];
+  /** Metres from tree to tree along the road in the rows behind its barriers (default 27 to 40). */
+  rowSpacing?: [number, number];
+  /** Saplings near the road (default 90) and great snails on the trunks beside it (default 14). */
+  young?: number;
+  snails?: number;
 }

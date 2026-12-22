@@ -28,6 +28,7 @@ import { buildFleet } from './fleet';
 import { buildMesa } from './mesa';
 import { buildOasis } from './oasis';
 import { buildCountry } from './country';
+import { buildTwine } from './twine';
 import { loadTextures } from './textures';
 import { setupWet, tintScene } from './wet';
 
@@ -111,6 +112,9 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   // the country of a chessboard: hedges, brooks, mills, farms (before the trees: it plants its own, and they keep off it)
   const country = buildCountry(ctx);
   if (country) root.add(country);
+  // a board circuit's wood of wound trees (after the country: it keeps off the brook; before the trees: they keep out of it)
+  const twine = buildTwine(ctx, props.tvCameras);
+  if (twine) root.add(twine);
   await yieldFrame();
 
   ctx.progress(0.3, 'terrain');

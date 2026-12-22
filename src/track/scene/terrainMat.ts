@@ -44,6 +44,7 @@ uniform vec2 uShore;
 #endif
 #ifdef XR_WOOD
 uniform vec3 uWood[8];
+uniform vec3 uWoodTint;
 #endif
 #ifdef XR_BOARD
 uniform vec4 uBoard;
@@ -236,7 +237,7 @@ const FRAG_MAP = /* glsl */ `
     }
     if (vEdge > 0.0) wood *= smoothstep(5.0, 15.0, vEdge);
     wood *= (0.72 + 0.28 * smoothstep(0.3, 0.6, gN2.r * 0.6 + gN3.b * 0.4)) * (1.0 - gWRock);
-    vec3 cFloor = flattenTex(uDirt, wuv / 4.2, uAvgDirt, 4.0) * vec3(0.78, 0.5, 0.36) * (0.8 + 0.4 * gN2.b) * (0.86 + 0.28 * gN3.r);
+    vec3 cFloor = flattenTex(uDirt, wuv / 4.2, uAvgDirt, 4.0) * uWoodTint * (0.8 + 0.4 * gN2.b) * (0.86 + 0.28 * gN3.r);
     col = mix(col, cFloor, wood);
     gWGrass *= 1.0 - wood;
     gWMoss *= 1.0 - wood;
@@ -449,7 +450,7 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
   const canopyCol = new THREE.Vector3(...look.canopyCol);
   const neon = ctx.rt.def.scenery?.city?.style === 'neon';
   const shore = ctx.rt.def.terrain.ocean;
-  const groves = ctx.rt.def.scenery?.giants?.wood?.groves;
+  const groves = ctx.rt.def.scenery?.giants?.wood?.groves ?? ctx.rt.def.scenery?.twine?.floor;
   const mesa = !!ctx.rt.def.terrain.canyon;
   const board = ctx.rt.def.terrain.board;
   const uCityNight = { value: 0 };
@@ -475,6 +476,8 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
     shader.uniforms.uAvgRock = { value: t.rock.avg.clone() };
     shader.uniforms.uWet = ctx.wet.uWet;
     if (shore) shader.uniforms.uShore = { value: new THREE.Vector2(shore.level, 1.9) };
+    // (bark and needles, red-brown; under the broad leaves of the Twine, moss and leaf mould)
+    if (groves) shader.uniforms.uWoodTint = { value: ctx.rt.def.scenery?.twine ? new THREE.Vector3(0.36, 0.42, 0.2) : new THREE.Vector3(0.78, 0.5, 0.36) };
     if (board) {
       shader.uniforms.uBoard = { value: new THREE.Vector4(board.ux, board.uz, board.vx, board.vz) };
       shader.uniforms.uBoardS = { value: new THREE.Vector3(board.square, board.u0, board.v0) };
