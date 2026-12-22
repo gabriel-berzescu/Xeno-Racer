@@ -632,6 +632,8 @@ export interface SceneryDef {
   mesa?: MesaDef;
   /** What lives in a canyon circuit: the birds of its walls, the shade its people sit under, the night inside its tunnel (src/track/scene/oasis.ts). */
   oasis?: OasisDef;
+  /** What the farmers of a chessboard put on it: its hedges and brooks, their mills and farms, a poem on boards, a clock (src/track/scene/country.ts). */
+  country?: CountryDef;
 }
 
 /**
@@ -988,4 +990,48 @@ export interface ScrubDef {
   reach: number;
   /** Clumps of reeds round the pool. */
   reeds?: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The country of a chessboard (src/track/scene/country*.ts)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * What the farmers of a chessboard put on it. A place is given on the board, as [file, rank] in squares: [2.5, 0.5] is the middle of the
+ * square of file 2 and rank 0, whole files are the lines the hedges stand on and whole ranks the lines the brooks run along. A square is
+ * white where its file and its rank make an even sum, and what stands on a white square is white, what stands on a red one red and the
+ * mirror image of the white.
+ */
+export interface CountryDef {
+  /** Fixes what is random about it. */
+  seed?: number;
+  /** The board: a place's file is (x ux + z uz - u0) / square, its rank (x vx + z vz - v0) / square. */
+  board: { square: number; ux: number; uz: number; vx: number; vz: number; u0: number; v0: number };
+  /** How far from the road the hedges and the brooks run (m). */
+  reach: number;
+  /** Ground left to others, on the board: no line of the country enters it, nothing stands on it. */
+  keep?: { files: [number, number]; ranks: [number, number] }[];
+  brooks: {
+    /** The water's width (m). */
+    width: number;
+    /**
+     * Where the road lies on a brook's line, the brook runs beside it: between two files the brook of this rank is moved toward the
+     * ranks above (side 1) or below (-1) as far as the road's own ground asks.
+     */
+    beside?: { rank: number; files: [number, number]; side: 1 | -1 }[];
+    /** Becks: short waters along a file from one brook to another, which the road crosses. */
+    becks?: { file: number; ranks: [number, number] }[];
+  };
+  /** The mills. Each is turned to the road by itself, so that nobody who drives sees one from behind. */
+  mills: [number, number][];
+  /** The farmsteads: where the yard is, and where its front looks (degrees from the direction of the files, + toward the ranks). */
+  farms: { at: [number, number]; yaw: number }[];
+  /** A poem on boards beside the road, a line to a board (each in two halves, one over the other), in mirror writing. */
+  poem?: { from: Mark; every: number; side: 'L' | 'R'; gap: number; lines: [string, string][] };
+  /** A clock on the roof of a stand (its number in `SceneryDef.stands`), at a mark. */
+  clock?: { stand: number; at: Mark };
+  /** Finger-posts with two hands, one written each way round. */
+  posts?: { at: Mark; side: 'L' | 'R'; gap: number; hands: [string, string] }[];
+  /** An egg on a wall, beside the road at a mark. */
+  egg?: { at: Mark; side: 'L' | 'R'; gap: number };
 }
