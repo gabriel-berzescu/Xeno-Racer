@@ -284,15 +284,15 @@ export function fallReport(dir: -1 | 1 = -1, preset = 'trumpet-section', note = 
  * 5. A slur in legato mode (trumpet, G4 then C5~ tied, as the engine plays a tie: no note-off between): the centroid after the join against
  * the settled C5, and the same for a C5 tongued again (a new attack: the blat). Also the level across the join.
  */
-export function slurReport(preset = 'trumpet'): { rows: string[]; slurPeak: number; tonguedPeak: number; dipDb: number } {
+export function slurReport(preset = 'trumpet', from = 67, to = 72): { rows: string[]; slurPeak: number; tonguedPeak: number; dipDb: number; glideMs: number } {
   const run = (tie: boolean): Float64Array => {
     const ctx = brassCtx();
     const v = new Brass(ctx, { preset, ...STILL, breath: 0 });
     const evs: BEvent[] = [
-      { t: 0, kind: 'on', note: 67 },
-      ...(tie ? [] : [{ t: 0.55, kind: 'off' as const, note: 67 }]),
-      { t: 0.6, kind: 'on', note: 72, flags: tie ? FLAG.SLIDE : 0 },
-      { t: 1.4, kind: 'off', note: 72 },
+      { t: 0, kind: 'on', note: from },
+      ...(tie ? [] : [{ t: 0.55, kind: 'off' as const, note: from }]),
+      { t: 0.6, kind: 'on', note: to, flags: tie ? FLAG.SLIDE : 0 },
+      { t: 1.4, kind: 'off', note: to },
     ];
     const { l, r } = play(v, ctx, evs, 1.5);
     return mono(l, r);
@@ -313,19 +313,20 @@ export function slurReport(preset = 'trumpet'): { rows: string[]; slurPeak: numb
   // the pitch on the way: every 10 ms from the join
   const pts: string[] = [];
   let reached = -1;
-  for (let k = 0; k < 12; k++) {
-    const f = yinPitch(tied, j + Math.round(k * 0.01 * SR), 960, 150, 2000);
+  for (let k = 0; k < 30; k++) {
+    const f = yinPitch(tied, j + Math.round(k * 0.01 * SR), 1920, 70, 2000);
     pts.push(f.toFixed(0));
-    if (reached < 0 && Math.abs(cents(f, mtof(72))) < 20) reached = k * 10;
+    if (reached < 0 && Math.abs(cents(f, mtof(to))) < 20) reached = k * 10;
   }
   return {
     rows: [
-      `slurred G4 -> C5: the centroid in the 100 ms after the join at most x${slurPeak.toFixed(2)} the settled C5's; tongued again: x${tonguedPeak.toFixed(2)} (the blat)`,
-      `the level across the slur: ${before.toFixed(1)} dB before, lowest 10 ms after ${lowest.toFixed(1)} dB (dip ${(before - lowest).toFixed(1)} dB); pitch every 10 ms (Hz): ${pts.join(' ')}; within 20 cents of C5 after ${reached} ms`,
+      `${preset}, ${midiName(from)} slurred to ${midiName(to)}: the centroid in the 100 ms after the join at most x${slurPeak.toFixed(2)} the settled ${midiName(to)}'s; tongued again: x${tonguedPeak.toFixed(2)} (the blat)`,
+      `the level across the slur: ${before.toFixed(1)} dB before, lowest 10 ms after ${lowest.toFixed(1)} dB (dip ${(before - lowest).toFixed(1)} dB); pitch every 10 ms (Hz): ${pts.slice(0, 16).join(' ')}; within 20 cents of ${midiName(to)} after ${reached} ms`,
     ],
     slurPeak,
     tonguedPeak,
     dipDb: before - lowest,
+    glideMs: reached,
   };
 }
 
@@ -461,6 +462,7 @@ if (isMain) {
   if (want('slur')) {
     console.log('5. a slur in legato mode');
     for (const r of slurReport().rows) console.log('   ' + r);
+    for (const r of slurReport('trombone', 52, 57).rows) console.log('   ' + r);
   }
   if (want('section')) {
     console.log('6. sections');

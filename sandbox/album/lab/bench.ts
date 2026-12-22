@@ -193,7 +193,16 @@ time('voice vocal-chop, sixteenths at 150 BPM', 8, (l, r, n, i) => {
   chop.process(l, r, n);
 });
 
-// the brass: a trumpet-section chord (nine players), the horn section with its octave (eighteen), the muted soloist, the plunger with its LFO
+// the brass: a trumpet-section chord (nine players), the horn section with its octave (eighteen), the muted soloist, the plunger with its LFO.
+// The brass's render loop is large and the JIT takes longer than the usual warm-up to finish with it (the first brass line read 8 ms, 6 once warm):
+// two seconds of a throwaway instance first, so that every line is the steady state a song sees.
+{
+  const w = new Brass({ ...ctx, transport: new Transport() }, 'horn-section');
+  for (const nt of [67, 71, 74]) w.noteOn(nt, 0.8, 0, 0);
+  const l = new Float64Array(SEG);
+  const r = new Float64Array(SEG);
+  for (let i = 0; i < (2 * sr) / SEG; i++) w.process(l, r, SEG);
+}
 function brassBench(label: string, preset: string, notes: number[]): void {
   const b = new Brass({ ...ctx, transport: new Transport() }, preset);
   for (const nt of notes) b.noteOn(nt, 0.8, 0, 0);

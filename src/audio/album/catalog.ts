@@ -361,7 +361,7 @@ export const CATALOG: InstrumentDoc[] = [
     options: [
       ['horn', "'trumpet' (default), 'trombone', 'french' (the french horn) or 'tuba': the bell's resonance, the register's low-pass, the attack when the options give none, the breath"],
       ['players', 'players per note, 1-6 (default 1): a section, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts)'],
-      ['octaves', 'semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note\'s loudness (each 3 dB under one layer alone with two), and a layer below is a little darker; the harmony check sees every layer'],
+      ['octaves', 'semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note\'s loudness (with two, each sounds 3 to 4.5 dB under itself alone), a layer below is a little darker, and the harmony check sees every layer'],
       ['mute', "'open' (default), 'cup' (soft, dull), 'harmon' (thin, nasal, close: the noir trumpet) or 'plunger' (with `wah`)"],
       ['mode', "'poly' (sections and chords, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, `~` slurs without a new attack)"],
       ['voices', 'polyphony in poly mode (default 8)'],

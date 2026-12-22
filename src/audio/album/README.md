@@ -172,7 +172,7 @@ Code blocks marked `ts run` in this guide are executed by the test-suite, so the
 | `'` | staccato (40 % of the step) |
 | `:N` | length in steps: `A2:4` is the same as `A2 - - -` (the note occupies N steps; `A2:0.5` is half a step) |
 | `@N` | velocity: `@80` is MIDI velocity 80 of 127; values up to 1 are fractions (`@0.6`) |
-| `{name}` | articulation(s), comma separated: `pm` (palm mute), `ring` (let ring), `up` (up-stroke), `open`, `rim`, `flam`, `ghost`, `accent`, `slide`, `stac`; for the voice a vowel, `oo` `oh` `ah` `eh` `ee` or `mm` (a hum), one per note: `C5{ah}` (a vowel added to a note that has one, with `art` or `.art()`, replaces it) |
+| `{name}` | articulation(s), comma separated: `pm` (palm mute), `ring` (let ring), `up` (up-stroke), `open`, `rim`, `flam`, `ghost`, `accent`, `slide`, `stac`; for the voice a vowel, `oo` `oh` `ah` `eh` `ee` or `mm` (a hum), one per note: `C5{ah}` (a vowel added to a note that has one, with `art` or `.art()`, replaces it); for the brass `fall` and `doit`: the note falls (or rises) away at its end, in the rest after it (`C5{fall} - . .`) |
 
 Modifiers can come in any order: `A2!~:2@100{pm}`. Options: `vel` (default 0.8), `gate` (default 0.9: a note sounds 90 % of its
 steps so that consecutive notes re-articulate), `art` (articulation(s) for every note), `res`, `free: true` (allow odd lengths and bars
@@ -431,7 +431,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
-guitars and bass guitars -18; the voice's choirs, soloists and shouts -20 and its chop -22 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
+guitars and bass guitars -18; the voice's choirs, soloists and shouts -20 and its chop -22; every brass preset -20 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
 on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
 3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
 the mix (section 8).
@@ -516,6 +516,45 @@ const shoutR = s.voice({ preset: 'gang-shout', bend: 0.08 }, { name: 'shoutR', g
 for (const take of [shoutL, shoutR]) take.play(s.notes('. . . . A3! . . . . . . . A3! . . .'), S.drop); // "hey!" on 2 and 4
 ```
 
+### Writing parts for the brass
+
+- **What it is.** `s.brass(...)` is FM brass: per player a carrier and a modulator at the same frequency whose index follows the loudness of the
+  note, so that every note is darker when soft and brighter when loud, with a "blat" at its attack, then a bell, the register's low-pass and a
+  mute. It is closest to real in sections, stabs and loud notes, where the ear hears the blat and the brightness that comes with loudness; least
+  on a quiet, exposed solo held for a long time (a held note is steady but for its vibrato: give it a phrase that moves, reverb, and a breath).
+- **Registers.** Trumpets G3-C6 (sweetest C4-G5), trombones E2-C5, the french horn C3-F5, the tuba F1-F3; each preset's register is in its row
+  in Reference A. Above 1.1 kHz (about C#6) the index shrinks with the pitch, so the top notes get rounder, as real ones do.
+- **Writing for a horn section.** Unison riffs and octaves more than close chords: `horn-section` is three trumpets with trombones an octave
+  under them, one line of notes (`octaves: [0, -12]` layers every note; the harmony check sees both layers). Stabs on the off-beats
+  (`. . A4! . . . A4 .`), short notes (`'` or `{stac}`: at most 0.1 s), a fall at the end of a phrase (`C5{fall} - . .`: the fall sounds after the
+  note's written end, so leave the rest after it), and rests to breathe: a horn line with no rest for bars sounds like a synth. Chords go to the
+  `-section` presets (poly): triads for stabs, roots and fifths for `trombone-section` held under the music, open fifths and octaves for
+  `horns-epic`. An oom-pah is the `tuba` short on beats 1 and 3 and a short chord on 2 and 4.
+- **Articulations.** `!` a sforzando (louder, much brighter, a harder attack), `?` a ghost (soft and dull), `{stac}` short, `{fall}` and
+  `{doit}` (the note falls, or rises, `fallDepth` semitones over `fallTime` s after its end, fading as it goes: 7 and 0.25 by default; a long,
+  lazy fall is `fallDepth: 12, fallTime: 0.6`). Velocity changes the colour as much as the level: `@0.4` is soft and dark, `@1` loud and brassy.
+  Every new note scoops up into its pitch from `scoop` semitones below in 40-80 ms. The soloists (`trumpet`, `muted-trumpet`, `trombone`,
+  `french-horn`, `plunger-trumpet`) are `mode: 'legato'`: `~` on a note that follows another directly slurs into it, with no new attack, blat
+  or scoop (`A4 - - - C5~ - - -`; the trombone's slide takes 0.18 s); in the sections (poly) every note is tongued.
+- **Mutes.** `mute: 'cup'` is soft and dull (16 dB less above 3 kHz than open), `'harmon'` the thin, nasal, close noir trumpet (90 % of its
+  energy between 1.2 and 3 kHz), `'plunger'` a trumpet that says "wah": `wah` 0 is closed and dark, 1 open, and `plunger-trumpet` moves it
+  with an LFO (a wah every two beats). To shape every wah by hand set `wahLfo: 0` and automate `wah`.
+- **Effects and the mix.** Brass wants a little room and no chorus: a reverb send of 0.15-0.25 on sections, 0.3 and a short delay (0.15) on the
+  muted soloist, more (0.35) on the french horns, which sound far away. The section presets already have their players detuned, scattered in time
+  and spread in stereo (their mono sum is within about 1 dB of the stereo level), so a chorus on top only makes them a synth. A tuba sits with
+  the bass (keep the bass guitar or a sub out of its way, or let the tuba be the bass).
+
+```ts run
+const horns = s.brass('horn-section', { gain: -6, reverb: 0.15 });
+horns.play(s.notes('. . A4! . . . A4 . . . C5 . A4{fall} - . . | . . E5! . . . D5 . C5 . A4 . G4{doit} - . .'), S.verse); // stabs, a fall, a doit
+const noir = s.brass('muted-trumpet', { gain: -7, reverb: 0.3, delay: 0.15 });
+noir.play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - - - | C5 - - - - - - - . . . . . . . .'), S.drop); // C5~ slurs from A4
+const tuba = s.brass('tuba', { gain: -6 });
+tuba.play(s.notes("A1' . . . E2' . . . A1' . . . E2' . . ."), S.drop); // the oom of an oom-pah
+const pah = s.brass('trombone-section', { gain: -9, reverb: 0.15 });
+pah.play(s.notes(". . . . [A2,E3,A3]' . . . . . . . [A2,E3,A3]' . . ."), S.drop); // and the pah
+```
+
 The parameter tables and the presets of every instrument are in **Reference A** at the end of this guide; the presets are named for what they are for, so read the preset table of an instrument before you tweak parameters.
 
 ## 8. The mixer
@@ -563,6 +602,10 @@ mix for the same roles (then adjust with the probe's channel column and set the 
 The voice is newer than these tracks and has not been balanced in a song yet; start it by its role: a choir like a pad (-10 to -12, under the
 music), a soloist like a lead (-6 to -8), `vocal-chop` like a pluck (-7), each take of a gang shout a little under the rhythm guitars (-6), and
 check it in the probe's channel column.
+
+The brass is newer still and has not been balanced in a song either; start it by its role: a horn section or trumpet stabs like a lead (-6 to
+-8; in punk a little under the rhythm guitars, -6), the muted soloist like a lead (-7), french horns like a pad (-8 to -10), the tuba like a
+bass (-6), and check it in the probe's channel column.
 
 Bright, busy parts (hats, shakers, tambourines, cymbals) are the usual cause of an overbright mix: the `high` and `air` columns of the probe
 show it (section 12).
@@ -1095,6 +1138,8 @@ second of audio.
 | growl with a `width` (the stereo side, on top of the 8) | +0.6 |
 | voice: `choir-aah`, 4 notes held (16 singers) / `monks`, 3 notes (18 singers) / `gang-shout`, 2 notes (12 singers) | 7.5-8.5 / 7 / 5.5 |
 | voice: `vox-lead` / `throat` / `vocal-chop` in sixteenths at 150 BPM | 2 / 3.5 / 6 |
+| brass: `trumpet-section`, a 3-note chord (9 players) / `horn-section`, 3 notes with the octave (18 players) / `horns-epic`, 2 notes (8 players) | 5.5-6 / 10 / 5 |
+| brass: `muted-trumpet` / `plunger-trumpet` with its wah / any other soloist | 1.5-1.8 / 1.9 / 1.1-1.5 |
 
 A mix of 12 busy channels costs 70-90 ms per second (11-14x real time); the sound check, which plays one instrument at a time, renders at
 about 33x. Idle channels cost nothing (instruments that are silent are skipped), so arrangements that bring instruments in and out are
@@ -1103,7 +1148,7 @@ stereo ladder filters (`filter: 'lp'`, the 12 dB state-variable filter, is cheap
 costs about 10 ms per second of audio whatever its `voices`: the cost is its two amps) and the acoustic kit's room (`room: 0.15` costs the same as
 `room: 0.8`; only 0 turns it off). On the voice a singer costs about 0.2 ms per second and a note about 1 ms (its source filters); a note with a
 vowel of its own (a `{ah}` articulation, `vowelEnv`, the legato soloists) has its own vocal tract, about 1 ms more, while the notes of a chord on the
-instrument's vowel share one. To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
+instrument's vowel share one. On the brass a player costs about 0.45 ms per second and a note about 0.4 ms more (its envelope and breath); the bell, the low-pass and the mute run once for the whole instrument, so a chord costs its players and little else. To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
 of audio and as a multiple of real time): `node sandbox/album/run.mjs sandbox/album/lab/profile.ts src/audio/album/tracks/<id>.ts` (or a file in
 `sandbox/album/wip/`, or just the id of an album song).
 
@@ -1118,7 +1163,7 @@ octaves: 2 })` into a dotted-eighth delay; pads `supersaw-pad`; the hook on `sup
 for a half-time section put the snare only on beat 3 and use `dark-sustain` bass with long notes. Minor keys (E, F#, A, C#); the harmonic
 minor's raised seventh (`#7`, or the V chord `B7` in E minor) adds tension. Builds: section 10. Voices: `choir-ooh` low under the pads makes
 them darker and human; `robot` with a vowel per note (`A3{oo} C4{ah} E4{ee}`) is a machine motif that belongs to the genre; `vox-breathy` through
-a dotted-eighth delay for a melancholy hook; `monks` drones under a half-time section.
+a dotted-eighth delay for a melancholy hook; `monks` drones under a half-time section. Brass: the `muted-trumpet` is the noir city's soloist, slow and sparse over a pad with reverb 0.3 and a slap delay; `horns-epic` swells (long notes, `attack` 0.3) under a build; `trombone-section` low stabs doubled by the dark bass.
 
 **Goa trance (140-148 BPM).** Kick `psy-kick` four on the floor (`s.hits('X...X...X...X...')`). The rolling off-beat bass is
 `s.synth('psy-bass', { gain: -6, duck: 1 })` playing `prog.roots({ rhythm: '.xxx.xxx.xxx.xxx', len: 1, low: 28 })`, the three sixteenths after each
@@ -1135,7 +1180,7 @@ shows which of them to lower. Keys: `s.key('F#', 'phrygian')`, `'E', 'phrygian'`
 gives the exotic colour); a long build with a `riser` over the whole break (16 beats), a `reverse-crash` that ends on the drop, and a break without
 the kick for 4-16 bars. Voices: a `monks` or `throat` drone on the root in the break (`throat` with `overtone` stepped through 8 10 12 9 is a whistle tune over it, and the
 harmonic series is the genre's own scale), `chop-pad` with `vowelLfo: 1, vowelRate: 0.5` for pads that talk on the beat, `choir-high` in the
-euphoric breakdown. A complete, balanced track: `sandbox/album/examples/goa.ts`.
+euphoric breakdown. The brass has little place in Goa; a `french-horn` theme or a `horns-epic` swell can be the cinematic moment of a breakdown. A complete, balanced track: `sandbox/album/examples/goa.ts`.
 
 **Melodic dubstep (140-150 BPM, half time).** Kick `punchy-kick` or `808-kick` on beat 1 plus syncopations that stay off the snare
 (`X.........x.....`): in half time the snare owns beat 3, so a kick there would sit under it; `trap-snare` and `clap` only on beat 3 of each bar
@@ -1158,7 +1203,7 @@ The `yoi` preset is dark (almost nothing above 1.2 kHz): a talking growl that sh
 near 800 (`s.growl({ preset: 'yoi', vowel: 1, cutoff: 800 })`).
 The vocal chop is the genre's hook: `vocal-chop` in sixteenths and eighths from C4 to C6 with a syllable per note (`C5{ah} . E5{oh} G5{ee}`) and a
 delay, `chop-pad` for future-bass chords that pump (with `fx.pump`), `choir-aah` under the drop's supersaws, `vox-lead` for the breakdown's
-wordless hook. A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
+wordless hook. `horns-epic` states the theme in the intro or over the drop's chords (C3-F5, open fifths), and `trumpet-section` stabs with a fall (`{fall}`) are the hybrid-trap drop's brass hits. A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
 
 **Punk (170-200 BPM).** `acousticKit('punk-kit')`. A verse beat (the skate beat): kick `x.......x.x.....`, snare on 2 and 4 `....x.......x...`, closed
 hat eighths `x.x.x.x.x.x.x.x.`; a chorus beat: kick on every beat `x...x...x...x...`, snare on the off-beat eighths `..x...x...x...x.` (or on 2
@@ -1168,7 +1213,7 @@ bass: see "Writing guitar and bass guitar parts" in section 7. Keep the arrangem
 final chorus (a key change up a whole tone is a classic), stops and a ringing last chord. Starting gains that balance in the probe: kit -7,
 each guitar -4, bass guitar -5, lead -7 (a hard-panned single take reads 3 dB lower in the channel column than the same part centred, so compare
 the two guitars with each other). Loud and dense: `s.setMaster({ glue: 1, sat: 0.3 })`, trim with `AUTOTRIM=1`. Gang vocals: `gang-shout` "hey!" on beats 2 and 4
-of a chorus or at a stop (two takes, section 7), `whoa` for the "whoa-oh" singalong over the chorus chords (A3-E4, `~` between its notes).
+of a chorus or at a stop (two takes, section 7), `whoa` for the "whoa-oh" singalong over the chorus chords (A3-E4, `~` between its notes). Ska punk's horns: `horn-section` (-6) on the off-beat stabs of the verse and in unison riffs with the guitars in the chorus, falls at the end of a phrase, and `trombone` slides (`~`) between them; for a Balkan brass-band bridge, `tuba` oom-pah under fast `trumpet-section` lines in `phrygian dominant` or `harmonic minor`.
 
 ## 15. Honest notes on the instruments
 
@@ -1262,6 +1307,31 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   in a note's first 30 ms. Where an ear should check first: the soloist (`vox-lead`: its vibrato and scoop are regular curves and its source is
   a pulse train, so a slow exposed line is where it will sound synthetic first), the hard onset (a "t" or a click?), the `throat` whistle
   against a real sygyt, and the drive of `gang-shout`. There are no consonants but the onsets, no sibilants and no words.
+- **Brass.** FM brass in the classic way (Chowning's: a carrier and a modulator at the same frequency, the index following the amplitude
+  envelope, an overshoot of the index at the attack), a fixed bell resonance, a low-pass per horn and three mutes as filters. Two things
+  differ from the textbook, each for a measured reason: plain 1:1 FM is not monotonic (its fundamental cancels near an index of 2: the
+  centroid goes 1.4, 2.2, 1.9, 2.3 harmonics at an index of 1, 2, 3, 4), so the modulator has feedback of its own, the DX way, read from a
+  table (the solution of m = sin(t + 0.75 m)), which brightens steadily from 1.1 to 4 harmonics over an index of 0.5 to 2.3 with a smooth,
+  falling spectrum; and the index bends softly towards 2.4, where this FM is at its brightest (above it, it darkens again). Three players of
+  equal loudness on one pitch beat hard (with a symmetric detune the fundamental alone swings 7 to 9.5 dB), so every player's modulator has
+  a phase of its own against its carrier: the same spectrum within about 1 dB a harmonic, but harmonics that no longer peak together.
+  Measured (`sandbox/album/lab/brass-lab.ts`): the pitch is exact (0.06 cents at worst over every preset's register) and a detuned section
+  centres on the note within 5 cents; brightness follows loudness, the centroid of a held note at velocity 1 against 0.3 is x1.9 for the
+  trumpet and the trombone, x1.6 for the french horn and the tuba (x1.4 for the trumpet section, whose bright 1.1 is already near the top);
+  the blat puts a trumpet's centroid at 1.5 times its settled value 31 ms into the note (a trombone's at 56 ms, a french horn's at 90); an
+  accent is 3 dB louder and 1.5 times brighter, a ghost 5 dB quieter and darker. The harmon mute keeps 90 % of a trumpet's energy between
+  1.2 and 3 kHz, the cup 16 dB less above 3 kHz than open, and the plunger's centroid moves 1.35 octaves from closed to open. A `{fall}` drops
+  5.4 semitones and 21-24 dB over the last 0.2 s of the sounding note and is silent 0.25 s after the note's end; a `{doit}` rises the same. A
+  legato slur dips 0.2 dB and has no blat (its centroid after the join stays at the settled value, against 1.5 times for the same note tongued);
+  a slurred trumpet note is within 20 cents of its pitch in 60 ms, the trombone's slide in 190 ms. A section on a held unison beats as several players: its typical swing
+  (the 10th to the 90th percentile of the level in 40 ms windows) is 3.3-3.9 dB, the median over 12 seeds (1.2 to 7 for single seeds), but its
+  peak to trough is 5.2-6.3 dB at the median and up to 11.6 dB for an unlucky seed: two or three times in a long held chord the players line up
+  and the level dips. Its mono sum is 0.5-1 dB under its stereo level. With `octaves: [0, -12]` each layer sounds 3 to 4.5 dB under itself alone
+  (the layers share the note's loudness). Every preset is calibrated to -20 LUFS. Where an ear should check first: the `muted-trumpet` (a
+  steady pulse through a narrow resonance: velocity changes its brightness by only 6 % and its level by 7 dB, its held note moves 1.2 dB with
+  its vibrato and nothing else, so a long, quiet, exposed note is where it will sound synthetic first), the sections' beating on long held
+  chords, the blat (a brassy bite, or a click?), and the `plunger-trumpet` (a talking trumpet, or a filter sweep?). There are no lip trills, no
+  growls and no multiphonics, and the tone has no tonguing noise but the breath.
 
 ## 16. Adding the track to the album
 
@@ -2321,7 +2391,7 @@ s.brass('muted-trumpet', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5
 |---|---|
 | `horn` | 'trumpet' (default), 'trombone', 'french' (the french horn) or 'tuba': the bell's resonance, the register's low-pass, the attack when the options give none, the breath |
 | `players` | players per note, 1-6 (default 1): a section, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts) |
-| `octaves` | semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note's loudness (each 3 dB under one layer alone with two), and a layer below is a little darker; the harmony check sees every layer |
+| `octaves` | semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note's loudness (with two, each sounds 3 to 4.5 dB under itself alone), a layer below is a little darker, and the harmony check sees every layer |
 | `mute` | 'open' (default), 'cup' (soft, dull), 'harmon' (thin, nasal, close: the noir trumpet) or 'plunger' (with `wah`) |
 | `mode` | 'poly' (sections and chords, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, `~` slurs without a new attack) |
 | `voices` | polyphony in poly mode (default 8) |
