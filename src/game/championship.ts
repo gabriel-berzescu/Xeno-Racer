@@ -47,15 +47,15 @@ const PLAYER_COLOR = '#16e0bd';
 const FALLBACK_COLOR = '#8a93a3';
 
 /**
- * The calendar is fixed: nine circuits, nine rounds, each circuit once and on the day that is most its own. A golden hour at Aurelia to
+ * The calendar is fixed: ten circuits, ten rounds, each circuit once and on the day that is most its own. A golden hour at Aurelia to
  * begin; a cloudy morning on the Kuroyama pass; a clear night at Isvik, under the northern lights. Then the weather of the season: at Porto
  * Vela the dusk starts dry under cloud and the rain comes during the race (when and how hard is fixed for the season, so a restart repeats
  * it), Brennwald is the thunderstorm, and the night at Xenon Ring starts in the rain, the road a mirror for the neon, and dries as the race
- * goes on. The last three rounds leave the ground, each ten times further into the years to come: Hyperion Ring from its golden hour,
- * where a sunset, a night and a sunrise go by before the flag, Halcyon Ring at dawn, and Solstice Ring at dusk, where the sun does not
- * set but goes out (a season that began in a golden hour ends in the last light). The cup came to five circuits twice (ten rounds) while
- * there were fewer, to seven once before the eighth was built and to eight before the ninth; a season saved then keeps the calendar it was
- * saved with.
+ * goes on. The last four rounds leave the ground, each ten times further into the years to come: Hyperion Ring from its golden hour,
+ * where a sunset, a night and a sunrise go by before the flag, Halcyon Ring at dawn, Solstice Ring at dusk, where the sun does not set but
+ * goes out, and Alice Ring on a clear night under one galaxy and no star, driven twice each way round (a season that began in a golden
+ * hour ends with home in the sky). The cup came to five circuits twice (ten rounds) while there were fewer, to seven once before the eighth
+ * was built, to eight before the ninth and to nine before the tenth; a season saved then keeps the calendar it was saved with.
  */
 export const CALENDAR: readonly { trackId: string; environment: EnvironmentSettings; forecast?: Forecast }[] = [
   { trackId: 'aurelia', environment: { timeOfDay: 'golden', weather: 'clear' } },
@@ -67,6 +67,7 @@ export const CALENDAR: readonly { trackId: string; environment: EnvironmentSetti
   { trackId: 'hyperion', environment: { timeOfDay: 'golden', weather: 'clear' } },
   { trackId: 'halcyon', environment: { timeOfDay: 'dawn', weather: 'clear' } },
   { trackId: 'solstice', environment: { timeOfDay: 'dusk', weather: 'clear' } },
+  { trackId: 'alice', environment: { timeOfDay: 'night', weather: 'clear' } },
 ];
 
 /** The weather change a round really runs at this many laps (a one-lap race is over before it would come). */

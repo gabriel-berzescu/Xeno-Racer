@@ -1,5 +1,5 @@
 // Nine Shades: Goa trance in nine for Xeno-Racer Vol. 2, side B. 140 BPM, G double harmonic (G Ab B C D Eb F#), 108 bars, 3:33.
-// Solstice Ring, the last circuit: a ring round its star, sixty thousand years from now. The sun stands at the zenith for ever, so
+// Solstice Ring, the ninth circuit: a ring round its star, sixty thousand years from now. The sun stands at the zenith for ever, so
 // the day is made another way: nine shades of foil stand still on the star's light while the ring turns under them, and each
 // shade's passing is a night. The song is one turn of the ring: nine days of twelve bars, each ending in its dusk, and the fifth
 // spent under a shade. At its centre are the oud, the ney and the darbuka (a kanun joins them at the zenith and on the last day),
