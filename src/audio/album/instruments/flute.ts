@@ -30,7 +30,7 @@ export const FLUTE_SPECS = {
   tone: { default: 0.6, min: 0, max: 1, doc: 'The tone from pure (0: nearly a sine, the ocarina) to reedy (1: the ney): how fast the harmonics fall, 28 dB a harmonic at 0, 4 at 1, at velocity 0.8. Breath pressure (velocity, the envelope, the vibrato) moves it.' },
   hollow: { default: 0, min: 0, max: 1, doc: 'Weakens the even harmonics: a stopped pipe (the pan flute). At 1 every even harmonic is 20 dB under the odd one above it.' },
   breath: { default: 0.2, min: 0, max: 1, doc: 'Breath noise: band-passed round the fundamental and its next two harmonics (it follows the pitch), and a little open air above 4 kHz. Strongest at the start of a tongued note. 1 is about 4 dB under the tone.' },
-  chiff: { default: 0.4, min: 0, max: 1, doc: 'The chiff of a tongued note: a burst of breath noise in its first 20 to 60 ms, a brief overshoot of pitch (up to 25 cents) and brightness, and on an accent a moment of the octave (overblowing). A slurred note has none.' },
+  chiff: { default: 0.4, min: 0, max: 1, doc: 'The chiff of a tongued note: a burst of breath noise in its first 20 to 60 ms, a brief overshoot of pitch (up to 25 cents) and brightness, and on an accent a moment of the octave (overblowing). The burst grows with `breath`; from silence the tone speaks up to 20 ms after it. A slurred note has none.' },
   attack: { default: 0.04, min: 0.002, max: 2, unit: 's', doc: 'The breath\'s attack: level and brightness rise together (a smooth curve, from a pure tone to the full one).' },
   release: { default: 0.12, min: 0.01, max: 4, unit: 's', doc: 'The breath\'s release after the note ends (the tone darkens as it fades).' },
   vibDepth: { default: 15, min: 0, max: 100, unit: 'cents', doc: 'Breath vibrato depth, with a matching small tremolo (20 cents moves the level 6 %, and the brightness with it). It fades in over 0.4 s after `vibDelay`.' },
@@ -66,7 +66,7 @@ const A_REEDY = 4;
 const A_MIN = 4;
 /** `hollow` 1 puts an even harmonic this far under the odd one above it. */
 const HOLLOW_DB = 20;
-/** Brightness, in dB a harmonic: per unit of velocity above 0.8, at an envelope of 0 against 1, per unit of tremolo, at the chiff's peak. */
+/** Brightness, in dB a harmonic: per unit of velocity away from 0.8, at an envelope of 0 against 1, per unit of tremolo, at the chiff's peak. */
 const PB = 40;
 const PE = 12;
 const PT = 40;

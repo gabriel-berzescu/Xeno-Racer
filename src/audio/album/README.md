@@ -2534,7 +2534,7 @@ Parameters (all automatable; also usable as options):
 | `tone` | 0.6 | 0 .. 1 |  | The tone from pure (0: nearly a sine, the ocarina) to reedy (1: the ney): how fast the harmonics fall, 28 dB a harmonic at 0, 4 at 1, at velocity 0.8. Breath pressure (velocity, the envelope, the vibrato) moves it. |
 | `hollow` | 0 | 0 .. 1 |  | Weakens the even harmonics: a stopped pipe (the pan flute). At 1 every even harmonic is 20 dB under the odd one above it. |
 | `breath` | 0.2 | 0 .. 1 |  | Breath noise: band-passed round the fundamental and its next two harmonics (it follows the pitch), and a little open air above 4 kHz. Strongest at the start of a tongued note. 1 is about 4 dB under the tone. |
-| `chiff` | 0.4 | 0 .. 1 |  | The chiff of a tongued note: a burst of breath noise in its first 20 to 60 ms, a brief overshoot of pitch (up to 25 cents) and brightness, and on an accent a moment of the octave (overblowing). A slurred note has none. |
+| `chiff` | 0.4 | 0 .. 1 |  | The chiff of a tongued note: a burst of breath noise in its first 20 to 60 ms, a brief overshoot of pitch (up to 25 cents) and brightness, and on an accent a moment of the octave (overblowing). The burst grows with `breath`; from silence the tone speaks up to 20 ms after it. A slurred note has none. |
 | `attack` | 0.04 | 0.002 .. 2 | s | The breath's attack: level and brightness rise together (a smooth curve, from a pure tone to the full one). |
 | `release` | 0.12 | 0.01 .. 4 | s | The breath's release after the note ends (the tone darkens as it fades). |
 | `vibDepth` | 15 | 0 .. 100 | cents | Breath vibrato depth, with a matching small tremolo (20 cents moves the level 6 %, and the brightness with it). It fades in over 0.4 s after `vibDelay`. |
