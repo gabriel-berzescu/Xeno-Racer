@@ -2,7 +2,7 @@
  * Long ringing struck metal (a tam-tam, a singing bowl, a temple bell, a thunder sheet, a pair of crash cymbals) rendered once into two
  * mono buffers, the way dsp/cymbal.ts renders cymbals: a "body" layer with the low modes, which every strike sounds, and a "bright" layer
  * with the upper modes, a cloud of dense partials and the strike noise, which the player mixes in by velocity (a soft stroke barely wakes
- * the upper modes). Every mode can be a doublet (two unequal modes a few tenths of a hertz to a few hertz apart, placed symmetrically around its
+ * the upper modes). Every mode can be a doublet (two unequal modes a few tenths of a hertz to a few hertz apart, the stronger at its
  * frequency: the slow beating of a bowl or a bell) and can swell (its envelope is (1 - e^(-t/swell)) e^(-t/tau): the tam-tam, whose
  * energy climbs into the upper partials after the stroke). Deterministic: the cloud comes from a seeded generator.
  */
@@ -75,9 +75,10 @@ export function renderGong(sr: number, spec: GongSpec): GongBuffer {
     for (const [hz, t40, level, beat, swell] of list) {
       const ph = rng.next() * TAU;
       if (beat > 0) {
-        // the two halves of a doublet are unequal (an object is never perfectly round): the beating dips, it does not vanish
-        addMode(buf, sr, hz - beat / 2, t40, level * 0.6, swell, ph, onset);
-        addMode(buf, sr, hz + beat / 2, t40, level * 0.4, swell, ph, onset);
+        // the two halves of a doublet are unequal (an object is never perfectly round): the beating dips, it does not vanish; the
+        // stronger half sounds the mode's frequency (the pitch that is heard), the weaker one is `beat` Hz above it
+        addMode(buf, sr, hz, t40, level * 0.6, swell, ph, onset);
+        addMode(buf, sr, hz + beat, t40, level * 0.4, swell, ph, onset);
       } else addMode(buf, sr, hz, t40, level, swell, ph, onset);
     }
   };

@@ -475,7 +475,7 @@ export const WORLD_PRESETS: Record<string, PresetDef> = {
   darbuka: { doc: 'Darbuka: doum (the deep centre), tek (the ringing edge), ka (the left hand), slap, roll (three quick taps). The maqsum and the baladi.', opts: { level: -4 } },
   orchestral: { doc: 'Orchestral percussion: timpLo, timpHi (the kettledrums, the key\'s tonic and fifth below C3), granCassa, tamtam (swells, rings 10 s), piatti, snare. Builds, impacts and the end of a race.', opts: { level: -12 } },
   crowd: { doc: 'A grandstand: clap (about twelve people within 30 ms), stomp (feet on wooden boards), snap. Set `people` (4 to 24); "stomp stomp clap".', opts: { level: -7 } },
-  temple: { doc: 'A temple: bowl (a singing bowl tuned by `bowlNote`), bell (a great hanging bell), gong (a small flat gong), mokugyo (the wooden fish), chime (finger cymbals). Intros, rests and endings.', opts: { level: -1 } },
+  temple: { doc: 'A temple: bowl (a singing bowl tuned by `bowlNote`), bell (a great hanging bell), gong (a small flat gong), mokugyo (the wooden fish), chime (finger cymbals). Intros, rests and endings.', opts: { level: -2.5 } },
   metal: { doc: 'Scrap metal: anvil, pipe (tuned by `pipeNote`), sheet (a thunder sheet), chain, clank, hammer (a sledgehammer on a plate). Industrial cyberpunk.', opts: { level: -11 } },
 };
 

@@ -432,7 +432,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
-guitars and bass guitars -18; the plucked strings -22 (the strummed `steel-acoustic` -20); the piano -20 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
+guitars and bass guitars -18; the plucked strings -22 (the strummed `steel-acoustic` -20); the piano -20; a world percussion kit -16, playing a typical bar (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
 on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
 3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
 the mix (section 8).
@@ -542,6 +542,59 @@ the quietest fades out in 30 ms.
   leave the limiter some room. `reverb: 0.2` to `0.3` suits every preset but the electric grand (0.1 and a chorus). Low keys sound to the
   left and high ones to the right, as the player hears them (`width`): a part in the bass leans left; `width: 0` puts it all in the centre.
 
+### Writing parts for the world percussion
+
+`s.worldKit(preset)` is a kit like the acoustic kit, written in drum lanes; the preset chooses the kit and so the part names. Every part
+is a drum, a gong or a stick that rings on: a stroke while it rings is a stroke on top of its ringing (not a restart), so fast repeated
+strokes are clean and a part can be left to ring into the next bar.
+
+| kit | parts (the low end in bold) | write | it cannot |
+|---|---|---|---|
+| `taiko` | **`odaiko`** (55 Hz, rings 2.6 s), `chu` (118 Hz), `shime` (420 Hz, short), `ka` (the rim), `clack` (two sticks) | the odaiko on the big beats, chu and shime between, `r` for the rim of a drum, `players: 3` for an ensemble | sound small: even one player is a big drum in a hall |
+| `tabla` | **`ge`** (bent up from 87 to 113 Hz), `ka` (its dead slap), `na`, `tin`, `tun`, `te` (the small drum on `tune`) | cycles of 8 or 16 steps; `dha` is `ge` with `na`, `dhin` is `ge` with `tin` | a melody: the small drum has one note (`tune`) |
+| `darbuka` | **`doum`** (95 Hz), `tek` (the ringing edge), `ka` (the other hand, softer), `slap`, `roll` (three taps) | the maqsum, the baladi, `ka` filling the off-beats, a `roll` into a doum | low notes other than the doum |
+| `orchestral` | **`timpLo`**, `timpHi` (the key's tonic and fifth), **`granCassa`** (46 Hz, rings 2.8 s), `tamtam` (swells, rings 10 s), `piatti`, `snare` | timpani rolls as rising digits (`'123456789999'`), a hit of everything on a downbeat, the tam-tam a bar before a drop, `m` to choke it | a drum-kit groove: it is a section that marks the big moments |
+| `crowd` | **`stomp`** (feet on boards, 68 Hz), `clap`, `snap` (`people`, 12 by default) | "stomp stomp clap" (`stomp: 'x.x.....'`, `clap: '....x...'`), claps on 2 and 4 | tight sixteenths: a crowd is 30 ms wide |
+| `temple` | `bowl` (on `bowlNote`, rings 9 s), **`bell`** (a 98 Hz hum, rings 11 s), `gong` (420 Hz, its pitch rising), `mokugyo`, `chime` | a bowl or a bell every bar or two, the wooden fish on the beat, the chime on a phrase's last beat | fast rhythms on the bowl and the bell: they pile up |
+| `metal` | `anvil` (1180 Hz), `pipe` (on `pipeNote`), **`sheet`** (a 52 Hz roar), `chain`, `clank`, **`hammer`** (78 Hz boom) | anvil and pipe as a melody of two clangs, clanks on the off-beats, the hammer as the beat, the sheet or the chain once in a while | a groove without space: the anvil and the pipe ring 2.6 and 3.2 s |
+
+```ts run
+const taiko = s.worldKit({ preset: 'taiko', players: 3 }, { reverb: 0.25 });
+taiko.play(s.drums({ odaiko: 'X.......X.....x.', chu: '..x.x.x...x.x.r.', shime: 'x.xxx.xxx.xxx.xx', ka: '...x...x...x....' }), S.drop); // r: the chu's rim
+const tabla = s.worldKit('tabla', { reverb: 0.15 });
+tabla.play(s.drums({ ge: 'x.x.........x...', ka: '..........x.....', na: 'x...x...x.....x.', tin: '......x.....x...', te: '.x.x...x.x.x...x' }), S.verse); // kaharwa
+const darbuka = s.worldKit('darbuka', { reverb: 0.15 });
+darbuka.play(s.drums({ doum: 'x.......x.......', tek: '..x...x.....x...', ka: '.x.x.x.x.x.x.x.x', roll: '..............x.' }), S.verse); // maqsum
+const orch = s.worldKit('orchestral', { reverb: 0.3 });
+orch.play(s.drums({ timpLo: '1234567899999999|X...............', granCassa: '................|X...............', tamtam: '................|X.............m.' }), S.drop.end - 2); // a roll into a hit
+const crowd = s.worldKit({ preset: 'crowd', people: 16 });
+crowd.play(s.drums({ stomp: 'x.x.....x.x.....', clap: '....x.......x...' }), S.outro); // stomp stomp clap
+```
+
+- **The low end.** The parts in bold carry it: `odaiko`, `ge`, `doum`, `timpLo`, `granCassa`, `stomp`, the `bell`'s hum, the `sheet` and the
+  `hammer`. Keep the kick out of their way: no kick on their beats (or no kick at all under a taiko or a stomp section), or `hp: 120` on the
+  world kit when a kick and a sub own the bottom. A kit keys the sidechain only with `key: true` in its mix, and then only these parts do.
+- **Balance inside a kit**, as a player plays it (the loudest 400 ms of one stroke at velocity 0.8, against the kit's first part): taiko:
+  chu -2, shime -6, ka -10, clack -11; tabla: na -3, tun -3, tin -6, ka -8, te -10; darbuka: tek -2, slap -3, roll -4, ka -7; orchestral:
+  timpHi -1, piatti -1, granCassa -2, tamtam -3, snare -6; crowd: stomp +1, snap -7; temple: bell +1, gong -1, chime -5, mokugyo -6;
+  metal: hammer +2, pipe 0, sheet -1, clank -3, chain -4. Move a part with `<part>.gain` (`na.gain: -3`), never with velocity alone.
+- **Hit characters.** `x`, `X` (accent), `g` (ghost), `1`-`9` velocity; `m` a muted stroke (the hand stays on the head, the gong is choked: the
+  part rings a fifth as long until its next stroke, and what was ringing dies with it); `f` a flam (a soft grace stroke, then the stroke 20 ms
+  later: write it where the grace goes); `r` the part's other stroke: the rim of `odaiko`, `chu` and `shime`, the centre of a kettledrum (dull
+  and short), a rim shot on the `snare`, `ge` without the heel. `ka` (tabla) stops a ringing `ge`, `te` stops `na`, `tin` and `tun`, a `slap`
+  stops the darbuka's ringing strokes.
+- **Expression.** Velocity is level and brightness: a stroke at 1 is 14 to 21 dB louder than at 0.3 and its first 150 ms are brighter (the
+  centroid 1.15 to 5.5 times higher): a softer stroke is a longer contact, and the upper modes wake only on hard strokes. Accents (`X`) on
+  the big beats, ghosts (`g`) between: that is most of what makes a hand drum sound played.
+- **Tuning.** `tune` (tabla), `timpLoNote`, `timpHiNote`, `bowlNote` and `pipeNote` follow the song's key by default (the key can be set before
+  or after the channel), or take a note. `<part>.tune` moves any part by semitones on top of its note, and it can be automated while the part
+  rings: `orch.auto('timpLo.tune', [[16, 0], [17, 5]])` is a pedal timpani's glissando.
+- **Ensembles.** `players` (taiko, 1 to 4) doubles every stroke a few ms later on drums a few cents apart, across the stage: a kumi-daiko
+  group. `people` (crowd, 4 to 24) is the size of the grandstand; a muted clap is a tight, cupped one.
+- **In the mix.** Give every kit a reverb send (`reverb: 0.15` to `0.3`; the taiko and the orchestral kit want the hall). Their peaks stand
+  12 dB and more above their loudness: leave the limiter room. The long rings (`tamtam`, `bowl`, `bell`, `piatti`, `sheet`) run on into the
+  next section: end them with an `m` where the music stops.
+
 The parameter tables and the presets of every instrument are in **Reference A** at the end of this guide; the presets are named for what they are for, so read the preset table of an instrument before you tweak parameters.
 
 ## 8. The mixer
@@ -587,6 +640,7 @@ mix for the same roles (then adjust with the probe's channel column and set the 
 | growl (with `sub: 0`, over a sub at -8) | -3 | bass guitar / lead guitar | -5 / -7 |
 | plucked strings, a lead (sitar, oud, koto) | -5 to -7 | plucked strings under the mix (harp, nylon, santoor, strums) | -8 to -11 |
 | piano, the lead or the only harmony (a ballad) | -4 to -6 | piano chords under a lead or with pads | -8 to -11 |
+| world percussion as the beat (taiko, tabla, darbuka, crowd) | -7 (as the acoustic kit) | world percussion as colour over another kit (temple, metal, an orchestral hit) | -10 to -14 |
 
 Bright, busy parts (hats, shakers, tambourines, cymbals) are the usual cause of an overbright mix: the `high` and `air` columns of the probe
 show it (section 12).
@@ -1119,6 +1173,7 @@ second of audio.
 | growl with a `width` (the stereo side, on top of the 8) | +0.6 |
 | plucked strings: a harp arpeggio of eight ringing notes / the sitar with its sympathetic strings | 4.2 / 3.9 (a ringing string 0.3, a body 1.3, the eight sympathetic strings 1.3) |
 | piano: a four-note chord held / ten notes with the pedal down | 5.9 / 11.2 (a sounding key about 1, the soundboard 1.9, the pedal's undamped strings 1.9) |
+| world percussion, a busy bar of a kit (its typical bar, every part struck at least once a bar) | 1.3 to 2.5 (the orchestral kit with its tam-tam and cymbals struck every bar 5; the taiko with four players 6); the buffers of the long metal are built once per track, for the parts the track uses (the tam-tam 0.3 s, the others 20 to 100 ms) |
 
 A mix of 12 busy channels costs 70-90 ms per second (11-14x real time); the sound check, which plays one instrument at a time, renders at
 about 33x. Idle channels cost nothing (instruments that are silent are skipped), so arrangements that bring instruments in and out are
@@ -1198,6 +1253,16 @@ breakdown of broken chords in sixteenths, the pedal held through each bar, befor
 `grand` is at home: the chords and the hook of the intro and the break, the pedal at each chord, then the same hook on a supersaw at the
 drop; `felt` for the most intimate intro. *Punk:* the `honky-tonk` for a pub-rock or ska-punk section (a stride left hand, repeated chords
 in eighths) under the guitars; an `upright` for a ballad bridge.
+
+**The world percussion in the four genres.** *Cyberpunk:* the `metal` kit is the industrial layer over the darksynth kick (clanks on the
+off-beats, the anvil and the pipe as a two-note figure, the sledgehammer on the downbeats of a breakdown, the thunder sheet into a drop); the
+`taiko` for a chase, its odaiko in the kick's place; the temple's `bell` and `bowl` for a neon-temple intro. *Goa trance:* the `tabla` and the
+`darbuka` are the genre's own colour: a tabla cycle or a maqsum over the rolling bass in the breakdown (keep the kick off the `ge` and the
+`doum`, or drop the kick there), `chime` and `bowl` in the ambient intro (`bowlNote` on the tonic). *Melodic dubstep:* the `orchestral` kit
+marks the big moments: a timpani roll into the drop, the `tamtam` struck a bar before it (it swells into the downbeat), the `granCassa` and
+the `piatti` on the drop's first beat; the `taiko` with `players: 3` for an epic half-time drop; the crowd's "stomp stomp clap" for a build.
+*Punk:* the `crowd` for a gang intro or a stop (stomps and claps over the guitars' silence), the `metal` kit's clanks in a breakdown; the
+taiko for a tribal bridge.
 
 ## 15. Honest notes on the instruments
 
@@ -1324,6 +1389,23 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   (8 to 14 cents: a saloon, or broken). The pedal's wash (twelve undamped strings, G3 to F#4, adding 1 to 5 dB to a chord's tail at
   `resonance` 1) is faint by design: whether it is heard at all is for an ear. QA reports its low test phrase as left-heavy: low keys sound
   to the left by design.
+- **World percussion.** Modal recipes, not recordings: every part is a few modes (a frequency, a time to fall 40 dB, a level), a band of
+  noise and a click, driven by a force pulse as long as the contact (a raised cosine, 0.1 ms for the finger cymbals to 9 ms for the bass
+  drum, longer when struck softer); membranes start sharp and relax (at full velocity the kettledrums by 0.35 semitone, the taiko by 0.6
+  to 1.2, with time constants of 20 to 60 ms), the tabla's `ge` is bent up by 4.2 semitones in 0.15 s (87 Hz over its first 30 ms, 111 Hz at 0.15 s); the long metal is
+  rendered once per track from its recipe (the tam-tam's four low modes and 110 partials that swell after the stroke, 0.3 s to build at 48 kHz; the bowl, the bell, the sheet and the
+  cymbals 20 to 100 ms).
+  Measured (`sandbox/album/lab/worldkit-lab.ts` prints every number here): all 36 parts have their lowest strong mode within 0.1 % of the
+  recipe (the noise bands of the crowd and the chain within 4 and 7 %) and its time to fall 40 dB within 5 % (the crowd's clap as a whole 5.2 % short; the bowl and
+  the bell, whose low modes beat, 3.5 and 4.4 % long); the tuned parts are within 0.3 cents of their notes; the crowd's clap has 12 to 14 onsets within 40
+  ms at 12 people (4 to 8 at 4, 21 to 24 at 24), never twice the same; the tam-tam is loudest 0.57 s after the stroke and rings 10.7 s to
+  -40 dB; a stroke at velocity 1 is 14 to 21 dB louder than at 0.3 (the crowd's hands 31 to 33) and its centroid 1.15 to 5.5 times higher;
+  a muted stroke rings 3.2 to 7.4 times shorter. Every kit's typical bar is within 0.2 LU of -16 LUFS. **Trust most** the membranes and the
+  struck bars (taiko, the kettledrums, `granCassa`, `doum`, the pipe, the anvil): few modes, well-known ratios, the numbers exact. **An ear
+  should check first:** the crowd (twelve noise bursts through twelve band-passes: a grandstand, or rain on a roof?); the tam-tam, the
+  thunder sheet and the crash cymbals (clouds of partials: a gong, or a synthesizer's idea of one?); the tabla's `na` and `ge` (the
+  harmonic dayan and the heel's bend are the tabla's soul and the hardest to fake); the chain (26 clicks of one link). The brightness of a
+  stroke changes with velocity by design: whether the softest strokes are too dull is also for an ear.
 - **Bass guitar.** The same string model through a bass amp that keeps the lows under 220 Hz clean and drives the band above with a mid push
   (`punk-bass` has 9 dB more energy above 400 Hz than before: the growl that cuts through guitars); picked punk tones are better than
   fingerstyle, which stays clean.

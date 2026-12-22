@@ -110,7 +110,7 @@ const BARS = PHRASES.reduce((a, p) => a + p.bars + 0.5, 0);
 
 export default defineTrack({ id: 'demo-worldkit', title: 'World percussion demo', genre: 'Test', bpm: 100, bars: Math.ceil(BARS), tail: 4 }, (s) => {
   s.key('A', 'minor');
-  s.setMaster({ trim: 4.4 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
+  s.setMaster({ trim: 4.7 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   let bar = 0;
   for (const p of PHRASES) {
     const ch = s.worldKit({ preset: p.preset, ...p.opts }, { name: p.preset, gain: 0, reverb: 0.2 });
