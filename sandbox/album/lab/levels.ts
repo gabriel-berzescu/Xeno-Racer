@@ -16,6 +16,8 @@ import { VOICE_PRESETS } from '../../../src/audio/album/instruments/voice';
 import { VOICE_PHRASE } from './voice-lab';
 import { BRASS_PRESETS } from '../../../src/audio/album/instruments/brass';
 import { BRASS_PHRASE } from './brass-lab';
+import { FLUTE_PRESETS } from '../../../src/audio/album/instruments/flute';
+import { FLUTE_PHRASE } from './flute-lab';
 import { measure } from '../../../src/audio/album/measure';
 import { renderAll } from './tools';
 import { writeFileSync } from 'node:fs';
@@ -91,6 +93,11 @@ for (const name of Object.keys(VOICE_PRESETS)) {
 for (const name of Object.keys(BRASS_PRESETS)) {
   const [phrase, target] = BRASS_PHRASE[name] ?? ['G4 - - - C5 - - - E5 - - - D5 - - -', -20];
   noteCase('brass', 'brass', name, phrase, target);
+}
+// the flute: every preset on a line in its own register
+for (const name of Object.keys(FLUTE_PRESETS)) {
+  const [phrase, target] = FLUTE_PHRASE[name] ?? ['A4 - - - C5 - - - E5 - - - D5 - - -', -20];
+  noteCase('flute', 'flute', name, phrase, target);
 }
 
 const results: Record<string, number> = {};
