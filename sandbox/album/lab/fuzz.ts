@@ -22,6 +22,8 @@ const DRUMS = new Set(['kick', 'snare', 'clap', 'hat', 'cymbal', 'perc']);
 const FEATURES: Record<string, Record<string, unknown>> = {
   growl: { width: 1, pEnv: 12 },
   synth: { click: 0.8, glideMode: 'fingered' },
+  // the first preset is the sitar (mono, buzz, gourd, sympathetic strings): the rest of the model with the other choices
+  pluck: { mode: 'poly', course: 'octave', strike: 'hammer', body: 'skin', ring: true },
 };
 let bad = 0;
 let runs = 0;

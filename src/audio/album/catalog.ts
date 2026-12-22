@@ -8,6 +8,7 @@ import { ACID_PRESETS, ACID_SPECS, DARK_PRESETS, DARK_SPECS, GROWL_PRESETS, GROW
 import { CLAP_SPECS, CYMBAL_SPECS, DRUM_PRESETS, HAT_SPECS, KICK_SPECS, PERC_SPECS, SNARE_SPECS, TOM_SPECS } from './instruments/drums';
 import { AKIT_PARTS, AKIT_PRESETS, AKIT_SPECS } from './instruments/acoustic-kit';
 import { BASSG_PRESETS, BASSG_SPECS, GUITAR_PRESETS, GUITAR_SPECS } from './instruments/guitar';
+import { PLUCK_BODIES, PLUCK_PRESETS, PLUCK_SPECS } from './instruments/pluck';
 import { IMPACT_PRESETS, IMPACT_SPECS, RISER_PRESETS, RISER_SPECS, ZAP_PRESETS, ZAP_SPECS } from './instruments/sfx';
 import { SYNTH_PRESETS, SYNTH_SPECS } from './instruments/synth';
 import { AMP_SPECS, CHORUS_SPECS, CRUSH_SPECS, DELAY_SPECS, DRIVE_SPECS, FILTER_SPECS, GATE_SPECS, PHASER_SPECS, PUMP_SPECS, REVERB_FX_SPECS, WIDEN_SPECS } from './fx';
@@ -322,6 +323,30 @@ export const CATALOG: InstrumentDoc[] = [
     options: [['cab', "'bass-8x10' (default), 'bass-1x15' or 'none'"]],
     presets: BASSG_PRESETS,
     notes: ['`{pm}` palm mute, `?` ghost note, `~` slide, `{ring}` let ring.'],
+  },
+  {
+    factory: 'pluck',
+    channel: 'pluck',
+    plays: 'notes and chords (strummed); the mono presets (sitar, oud) single lines with `~` glides',
+    example: 's.pluck(\'koto\', { reverb: 0.2 }).play(s.notes(\'A3 C4 E4 . A4:2 G4 E4 D4:4 [A3,E4]:4\'), S.drop);',
+    title: 'Plucked and hammered strings',
+    summary:
+      'Plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon and steel-string acoustic guitars, pizzicato strings, santoor and cimbalom. Each note is a course of one to three waveguide strings (the engine\'s string, read as the force on the bridge), plucked or struck, with a buzzing bridge (the sitar\'s jawari), sympathetic strings tuned to the song\'s scale, a body (a few resonances and a short tail) and a thump of the hand or the plectrum.',
+    specs: PLUCK_SPECS,
+    options: [
+      ['course', "strings per note: 'single' (default), 'double' (two in unison, `courseDetune` apart: oud, bouzouki, mandolin), 'octave' (a pair an octave apart; the harmony check hears both), 'triple' (three: santoor, cimbalom, a pizzicato section)"],
+      ['strike', "'pluck' (default) or 'hammer' (the dulcimers: a short pulse whose width is the hammer's contact time)"],
+      ['body', `'none' (default), ${(Object.keys(PLUCK_BODIES) as (keyof typeof PLUCK_BODIES)[]).filter((b) => b !== 'none').map((b) => `'${b}' (${PLUCK_BODIES[b].doc}: ${PLUCK_BODIES[b].res.map((r) => r[0]).join(', ')} Hz)`).join(', ')}`],
+      ['mode', "'poly' (default: chords, every note its own course) or 'mono' (one string re-fretted: a `~` glides along it without a new pluck, for `glide` s)"],
+      ['ring', 'true: the end of a note does not damp the string (a harp, a santoor); `{ring}` does it for one note'],
+      ['tuning', 'the sympathetic strings\' notes, 1 to 16 (`[\'D3\', \'A3\', ...]` or MIDI numbers); default: 8 notes of the song\'s scale (`s.key`; C major without one) spread over C3 to C5'],
+      ['voices', 'courses that can sound at once in poly mode (default 12; the harp preset 16)'],
+    ],
+    presets: PLUCK_PRESETS,
+    notes: [
+      'Articulations: `{pm}` damped with the palm (short and dull), `{ring}` rings on after the note, `?` ghost, `!` a hard pluck (louder and brighter), `{up}` an up-strum (high to low), `~`: in mono mode a glide along the string from the note before (no new pluck; it must follow that note directly), in poly mode a scoop up from a semitone below.',
+      'A repeated note is the same string plucked again: the old one stops (in 25 ms) and the new one starts, so tremolo is written as repeated notes (`A4 A4 A4 A4`). `bend` (automate it) bends every sounding string; `vibDepth` adds a finger vibrato to held notes.',
+    ],
   },
 ];
 

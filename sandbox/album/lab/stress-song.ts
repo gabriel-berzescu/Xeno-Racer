@@ -44,6 +44,8 @@ export function stressTrack(bars = 16, bpm = 128) {
     gtr.play(s.notes('[A2,E3,A3]{pm} [A2,E3,A3]{pm} [A2,E3,A3]{pm} [A2,E3,A3]{pm} [C3,G3,C4]! . [D3,A3,D4] . [A2,E3,A3]{pm} [A2,E3,A3]{pm} [E2,B2,E3]{pm} [E2,B2,E3]{pm} [G2,D3,G3]! . [A2,E3,A3]:2'), 0, bars);
     const bass = s.bassGuitar('punk-bass', { gain: -9 });
     bass.play(s.notes('A1 A1 A1 A1 A1 A1 A1 A1 C2 C2 C2 C2 D2 D2 E2 E2'), 0, bars);
+    const koto = s.pluck('koto', { gain: -10, reverb: 0.2 });
+    koto.play(s.arp(s.chords(prog, { octave: 4 }), { order: 'up', octaves: 1, res: 4 }), 0, bars);
     const riser = s.riser('riser', { gain: -12 });
     riser.hit(bars - 4, '', 1, 0, 16);
   });

@@ -14,6 +14,7 @@ import { Chorus, Drive } from '../../../src/audio/album/fx';
 import { GuitarAmp } from '../../../src/audio/album/dsp/amp';
 import { DarkBass, GrowlBass, AcidBass, ReeseBass } from '../../../src/audio/album/instruments/bass';
 import { MasterBus } from '../../../src/audio/album/mixer';
+import { Pluck } from '../../../src/audio/album/instruments/pluck';
 
 const sr = 48000;
 const SEG = 64;
@@ -165,6 +166,28 @@ time('chorus insert', 8, (l, r, n) => {
     r[i] = noiseR[i];
   }
   ch.process(l, r, n);
+});
+// the plucked strings: a harp arpeggio of eight notes ringing on (an eighth apart at 120 BPM, then a new arpeggio every two bars), and a
+// sitar line of quarter notes with its sympathetic strings (the budgets: 8 and 6 ms per second)
+const harp = new Pluck(ctx, 'harp');
+const eighth120 = Math.round((sr * 60) / 120 / 2 / SEG);
+const harpNotes = [48, 55, 60, 64, 67, 72, 76, 79];
+time('pluck harp, eight ringing notes', 8, (l, r, n, i) => {
+  const k = i % (16 * eighth120);
+  if (k % eighth120 === 0 && k / eighth120 < 8) harp.noteOn(harpNotes[k / eighth120], 0.8, 0, 0);
+  harp.process(l, r, n);
+});
+const sitar = new Pluck(ctx, 'sitar');
+sitar.prepare();
+const quarter120 = 2 * eighth120;
+const sitarLine = [60, 62, 64, 67, 65, 64, 62, 60];
+time('pluck sitar with sympathetic strings', 8, (l, r, n, i) => {
+  if (i % quarter120 === 0) {
+    const k = Math.floor(i / quarter120);
+    sitar.noteOn(sitarLine[k % 8], 0.8, 0, k % 4 === 3 ? 2 : 0);
+  }
+  if (i % quarter120 === quarter120 - 2) sitar.noteOff(sitarLine[Math.floor(i / quarter120) % 8]);
+  sitar.process(l, r, n);
 });
 const dr = new Drive(ctx, { drive: 14 });
 time('drive insert (2x oversampled), mono', 8, (l, _r, n) => {

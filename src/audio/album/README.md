@@ -424,6 +424,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 | `s.zap(...)` | `zap` | one hit | Falling lasers, FM zaps, long pitch falls and sirens. |
 | `s.guitar(...)` | `guitar` | notes and chords (power chords, open chords) | Plucked-string waveguides (extended Karplus-Strong with pick position, a pickup comb, damping and palm muting), strummed chords, into an amp (noise gate, tight filter, screamer boost, three asymmetric gain stages at 2x oversampling, tone stack, sagging power amp) and a cabinet. |
 | `s.bassGuitar(...)` | `bass` | notes (mono) | A plucked-string model (picked or fingered) through a bass amp with compression, overdrive and an 8x10 cabinet. |
+| `s.pluck(...)` | `pluck` | notes and chords (strummed); the mono presets (sitar, oud) single lines with `~` glides | Plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon and steel-string acoustic guitars, pizzicato strings, santoor and cimbalom. |
 <!-- /gen -->
 
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
@@ -2137,6 +2138,77 @@ Presets:
 | `rock-bass` | Round, growly rock bass with a little drive. | bright 0.5, pickHard 0.5, drive 0.28, comp 0.4, mid 1.5 |
 | `finger-bass` | Warm fingerstyle bass, clean and round. | bright 0.3, pickHard 0.2, pickPos 0.3, drive 0.05, comp 0.35, bass 3, treble 0, decay 3 |
 | `dirty-bass` | Fuzzy, overdriven bass for garage and noisy parts. | bright 0.6, pickHard 0.7, drive 0.75, comp 0.5, mid 2, treble 1 |
+<!-- /gen -->
+
+### Plucked and hammered strings
+
+<!-- gen:instrument:pluck -->
+Plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon and steel-string acoustic guitars, pizzicato strings, santoor and cimbalom. Each note is a course of one to three waveguide strings (the engine's string, read as the force on the bridge), plucked or struck, with a buzzing bridge (the sitar's jawari), sympathetic strings tuned to the song's scale, a body (a few resonances and a short tail) and a thump of the hand or the plectrum.
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.pluck('koto', { reverb: 0.2 }).play(s.notes('A3 C4 E4 . A4:2 G4 E4 D4:4 [A3,E4]:4'), S.drop);
+```
+
+- Articulations: `{pm}` damped with the palm (short and dull), `{ring}` rings on after the note, `?` ghost, `!` a hard pluck (louder and brighter), `{up}` an up-strum (high to low), `~`: in mono mode a glide along the string from the note before (no new pluck; it must follow that note directly), in poly mode a scoop up from a semitone below.
+- A repeated note is the same string plucked again: the old one stops (in 25 ms) and the new one starts, so tremolo is written as repeated notes (`A4 A4 A4 A4`). `bend` (automate it) bends every sounding string; `vibDepth` adds a finger vibrato to held notes.
+
+| option | meaning |
+|---|---|
+| `course` | strings per note: 'single' (default), 'double' (two in unison, `courseDetune` apart: oud, bouzouki, mandolin), 'octave' (a pair an octave apart; the harmony check hears both), 'triple' (three: santoor, cimbalom, a pizzicato section) |
+| `strike` | 'pluck' (default) or 'hammer' (the dulcimers: a short pulse whose width is the hammer's contact time) |
+| `body` | 'none' (default), 'gourd' (the sitar's gourd (tumba): 140, 330, 760, 1900 Hz), 'box' (a long hollow table (koto): 125, 270, 520, 980 Hz), 'skin' (a membrane (banjo, shamisen): a strong low-mid resonance, a quick dry twang: 300, 700, 1500, 3200 Hz), 'bowl' (a round-backed bowl (oud, bouzouki, mandolin): 115, 260, 480, 1150 Hz), 'guitar' (a guitar: the air resonance near 100 Hz and the top plate near 200: 100, 200, 400, 2400 Hz), 'harp' (a harp's soundboard, open: 170, 480, 1200 Hz) |
+| `mode` | 'poly' (default: chords, every note its own course) or 'mono' (one string re-fretted: a `~` glides along it without a new pluck, for `glide` s) |
+| `ring` | true: the end of a note does not damp the string (a harp, a santoor); `{ring}` does it for one note |
+| `tuning` | the sympathetic strings' notes, 1 to 16 (`['D3', 'A3', ...]` or MIDI numbers); default: 8 notes of the song's scale (`s.key`; C major without one) spread over C3 to C5 |
+| `voices` | courses that can sound at once in poly mode (default 12; the harp preset 16) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -30 .. 12 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `decay` | 2.5 | 0.1 .. 20 | s | Ring time at middle C (C4): seconds for a held note to fall 60 dB. Higher notes die sooner (an octave up rings 0.71 times as long), lower ones longer. |
+| `brightness` | 0.5 | 0 .. 1 |  | How well the string keeps its high harmonics as it rings (the loop's damping of the highs): 0 dull gut, 1 bright steel. |
+| `hardness` | 0.5 | 0 .. 1 |  | How bright the excitation is: a fingertip (0.1-0.3) to a plectrum (0.7-1); for a hammer, felt (low) to bare wood (high). |
+| `position` | 0.2 | 0.05 .. 0.5 |  | Where the string is plucked or struck, as a fraction of its length from the bridge: near the bridge (0.05-0.12) thin and bright, 0.5 round and hollow. |
+| `thump` | 0 | 0 .. 1 |  | The sound of the plectrum or the hand on the instrument's skin or table at every pluck (through the body). |
+| `buzz` | 0 | 0 .. 1 |  | The flat bridge of a sitar (jawari): a sustained bright buzz with a formant that sweeps down as the note dies. 0.3-0.5 for a shamisen's sawari, 0.8-1 for a sitar. |
+| `sympathetic` | 0 | 0 .. 1 |  | How strongly the played strings set the unplayed sympathetic strings ringing (tuned by the option `tuning`; wide in the stereo field). |
+| `sympDecay` | 3 | 0.3 .. 12 | s | Ring time of the sympathetic strings. |
+| `bodyLevel` | 0.6 | 0 .. 1 |  | How much of the body (its resonances and its short tail) is heard: 0 the bare strings. |
+| `courseDetune` | 4 | 0 .. 30 | cents | Distance in cents between the strings of a double or triple course, centred on the note (the shimmer of an oud or a mandolin). |
+| `courseTime` | 0 | 0 .. 40 | ms | Time between the strings of a course (the players of a pizzicato section; 0 = together). |
+| `strum` | 10 | 0 .. 80 | ms | Time between the notes of a chord, low to high (high to low with `{up}`). |
+| `glide` | 0.12 | 0.01 .. 2 | s | Time of a `~` slide: in mono mode the glide along the string, in poly mode the scoop from a semitone below. |
+| `bend` | 0 | -12 .. 12 | semitones | Bend of every sounding string (the koto's pressed string): automate it, `koto.auto('bend', ...)`. |
+| `vibDepth` | 0 | 0 .. 100 | cents | Finger vibrato on held notes: how far the pitch swings up and back (0 = none). |
+| `vibRate` | 5 | 1 .. 10 | Hz | Speed of the vibrato. |
+| `vibDelay` | 0.25 | 0 .. 2 | s | How long a note sounds before the vibrato starts (then it fades in over 0.25 s). |
+| `releaseDamp` | 0.08 | 0.01 .. 1 | s | How quickly a string is silenced at the end of its note (unless `ring` or `{ring}`). |
+| `muteDecay` | 0.12 | 0.03 .. 0.6 | s | Ring time of a note damped with the palm (`{pm}`). |
+| `velocity` | 0.7 | 0 .. 1 |  | How much velocity changes the pluck: louder and brighter. |
+| `spread` | 0 | 0 .. 1 |  | Each note at its own place in the stereo field, low notes left and high notes right (the harp): 0 = all in the centre. |
+| `pickVar` | 0.08 | 0 .. 0.4 |  | Random variation of the pluck position and hardness from note to note (a hand never plucks twice the same). |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `sitar` | The lead of a raga, C3 to C5: one buzzing string (the jawari bridge), a gourd and eight sympathetic strings tuned to the song's scale. Mono: single lines, `~` glides along the string (meend). | mode mono, body gourd, buzz 0.9, sympathetic 0.8, sympDecay 3, decay 3.5, brightness 0.75, hardness 0.85, position 0.12, thump 0.15, bodyLevel 0.6, glide 0.18 |
+| `koto` | Koto, C3 to C6: a bright plectrum near the bridge, a long hollow box; bend a held note with `bend` (the pressed string). Single lines, arpeggios, slow chords. | body box, decay 2.2, brightness 0.6, hardness 0.8, position 0.08, thump 0.2, bodyLevel 0.6, strum 25, glide 0.15 |
+| `shamisen` | Shamisen, C3 to C5: dry and percussive, a skin body, a little buzz (sawari) and a strong thump of the plectrum on the skin at every note. | body skin, buzz 0.35, thump 0.8, decay 0.9, brightness 0.55, hardness 0.9, position 0.1, bodyLevel 0.75 |
+| `oud` | Oud, C2 to C4: double courses, a bowl, warm and short. Mono: a low, dark tune; `~` slides along the string. | velocity 0.85, mode mono, course double, courseDetune 5, body bowl, decay 1.2, brightness 0.4, hardness 0.65, position 0.18, thump 0.25, bodyLevel 0.65, glide 0.15 |
+| `bouzouki` | Bouzouki, C3 to C6: double steel courses, bright, a bowl. Fast tunes, and tremolo written as repeated sixteenths or thirty-seconds. | course double, courseDetune 5, body bowl, decay 1.6, brightness 0.8, hardness 0.85, position 0.12, thump 0.15, bodyLevel 0.5, strum 8 |
+| `mandolin` | Mandolin, G3 to E6: double courses, a small bright body, short. Tremolo (repeated notes) and chop chords ({pm}). | velocity 1, course double, courseDetune 4, body bowl, decay 0.9, brightness 0.85, hardness 0.9, position 0.15, thump 0.2, bodyLevel 0.45, strum 6 |
+| `banjo` | Banjo, C3 to C6: a skin, very bright, very short. Rolls in sixteenths (three-finger patterns over a chord). | body skin, decay 0.7, brightness 0.85, hardness 0.85, position 0.08, thump 0.35, bodyLevel 0.8, strum 6 |
+| `harp` | Concert harp, C2 to C7: a fingertip at a third of the string, long ring (the notes ring on after they end), each note at its own place in the stereo field. Arpeggios and glissandi. | velocity 1, ring true, voices 16, body harp, decay 4, brightness 0.55, hardness 0.75, position 0.33, spread 0.8, bodyLevel 0.5, strum 30 |
+| `nylon` | Classical (nylon-string) guitar, E2 to E5: a fingertip, a guitar body, warm. Fingerpicked arpeggios, melodies, soft chords. | body guitar, decay 2.5, brightness 0.4, hardness 0.4, position 0.2, bodyLevel 0.6, strum 15 |
+| `steel-acoustic` | Strummed steel-string acoustic guitar, E2 to E5: a plectrum, a guitar body, strum 12 ms. Open chords (guitarChord('G'), {up} on the up-strokes). | velocity 0.85, body guitar, decay 2.8, brightness 0.75, hardness 0.8, position 0.15, strum 12, bodyLevel 0.55, thump 0.1 |
+| `pizzicato` | A string section plucked (pizzicato), C2 to C6: three players a few ms apart, short (0.35 s at C4), woody. Staccato lines and chords. | velocity 0.95, course triple, courseDetune 6, courseTime 10, body box, decay 0.35, brightness 0.35, hardness 0.6, position 0.3, bodyLevel 0.6, pickVar 0.2, strum 4 |
+| `santoor` | Santoor, C3 to C6: hammered, three strings a note, bright and shimmering, a medium ring (no dampers: notes ring on). Fast runs and tremolo. | strike hammer, course triple, courseDetune 6, ring true, body box, decay 1.5, brightness 0.8, hardness 0.75, position 0.12, bodyLevel 0.45 |
+| `cimbalom` | Cimbalom, the big hammered dulcimer of the Balkans, G2 to C6: darker and longer than the santoor, a strong low end; the damper stops a note at its end. | strike hammer, course triple, courseDetune 4, body box, decay 3.5, brightness 0.55, hardness 0.55, position 0.15, bodyLevel 0.6, releaseDamp 0.15 |
 <!-- /gen -->
 
 ## Reference B. Insert effects: parameters

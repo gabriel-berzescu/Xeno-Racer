@@ -40,6 +40,8 @@ export class PluckString extends KsString {
   private onLeft = 0;
   private onEnv = 1;
   private onStep = 0;
+  /** The loop gain in use: it glides to KsString's rho (or to the damping's relRho) instead of jumping (see process). */
+  private gCur = 0.999;
 
   /**
    * Starts the string. `hammer` strikes it (the excitation is rebuilt as a struck one); `buzz` 0..1 is the bridge; a pluck is rounded off
@@ -61,6 +63,7 @@ export class PluckString extends KsString {
     this.onLeft = Math.max(0, Math.round(release * this.sr));
     this.onEnv = this.onLeft > 0 ? 0 : 1;
     this.onStep = this.onLeft > 0 ? 1 / this.onLeft : 0;
+    this.gCur = this.rho;
     this.setBuzz(buzz);
   }
 
@@ -159,6 +162,46 @@ export class PluckString extends KsString {
     this.slideStep = fromSemis / this.slideLeft;
   }
 
+  /**
+   * The common case, a string ringing at its pitch with nothing changing (no slide, bend, vibrato, buzz, damping on its way or release ramp):
+   * the same arithmetic as process, without its branches (a harp's eight ringing strings are most of its cost).
+   */
+  private still(out: Float64Array, n: number, start: number, g: number, gain: number): void {
+    const buf = this.buf;
+    const mask = this.mask;
+    const N = this.N;
+    const c = this.apC;
+    const S = this.S;
+    let wp = this.wp;
+    let apX = this.apX;
+    let apY = this.apY;
+    let lpPrev = this.lpPrev;
+    let fPrev = this.fPrev;
+    let peak = 0;
+    for (let i = start; i < n; i++) {
+      const yN = buf[(wp - N) & mask];
+      const v = g * ((1 - S) * yN + S * lpPrev);
+      lpPrev = yN;
+      const a = c * v + apX - c * apY;
+      apX = v;
+      apY = a;
+      buf[wp & mask] = a + 1e-24;
+      wp = (wp + 1) & mask;
+      out[i] += (a - fPrev) * gain;
+      fPrev = a;
+      const ao = a < 0 ? -a : a;
+      if (ao > peak) peak = ao;
+    }
+    this.wp = wp;
+    this.apX = apX;
+    this.apY = apY;
+    this.lpPrev = lpPrev;
+    this.fPrev = fPrev;
+    this.age += n - start;
+    this.level = Math.max(peak, this.level * 0.9);
+    if (this.age > this.sr * 0.05 && this.level < 1e-5) this.active = false;
+  }
+
   process(out: Float64Array, n: number, start = 0, extBend = 0): void {
     if (!this.active) return;
     const buf = this.buf;
@@ -171,7 +214,11 @@ export class PluckString extends KsString {
     const a1 = this.a1;
     const b1 = 1 - a1;
     const S = this.S;
-    const rho = this.releasing ? this.relRho : this.rho;
+    // KsString damps a string by switching its loop gain from one sample to the next (to 0.46 a pass for a damping of 80 ms at 110 Hz): a
+    // step in the displacement, which the bridge-force read turns into a click. Here the gain glides to its target with a 2 ms time constant.
+    const gT = this.releasing ? this.relRho : this.rho;
+    let g = this.gCur;
+    const gK = g === gT ? 0 : 1 - Math.exp(-1 / (0.002 * this.sr));
     const ex = this.exc;
     let excPos = this.excPos;
     const excLen = this.excLen;
@@ -185,6 +232,10 @@ export class PluckString extends KsString {
     let onEnv = this.onEnv;
     const onStep = this.onStep;
     const moving = this.vibDepth > 0 || extBend !== 0 || this.tunedSemis !== 0;
+    if (!moving && this.slideLeft <= 0 && this.bendSemis === 0 && D <= 0 && gK === 0 && onLeft <= 0 && a1 === 0 && pOff === 0 && excPos >= excLen) {
+      this.still(out, n, start, g, gain);
+      return;
+    }
     let peak = 0;
     for (let i = start; i < n; i++) {
       if (((i - start) & 31) === 0 && (moving || this.slideLeft > 0 || this.bendSemis !== 0)) {
@@ -214,7 +265,8 @@ export class PluckString extends KsString {
         }
       }
       const yN = buf[(wp - N) & mask];
-      let v = rho * ((1 - S) * yN + S * lpPrev);
+      if (gK > 0) g += gK * (gT - g);
+      let v = g * ((1 - S) * yN + S * lpPrev);
       if (a1 > 0) {
         lp1 = b1 * v + a1 * lp1;
         v = lp1;
@@ -264,6 +316,7 @@ export class PluckString extends KsString {
     this.lp1 = lp1;
     this.excPos = excPos;
     this.fPrev = fPrev;
+    this.gCur = Math.abs(g - gT) < 1e-9 ? gT : g;
     this.onLeft = onLeft;
     this.onEnv = onLeft > 0 ? onEnv : 1;
     this.age += n - start;

@@ -195,9 +195,9 @@ export function centroidOf(x: Float64Array, t0: number, t1: number, sr = SR): nu
 export function bodyPeaks(body: PluckBody): { want: number; got: number }[] {
   const evs: PluckEvent[] = [];
   for (let m = 36; m <= 84; m++) evs.push({ t: 0.05 + (m - 36) * 0.06, kind: 'on', note: m, vel: 0.8 });
-  // a bright source (a steel string with a plectrum): with a dark one the body's diffuse tail fills the gaps between the harmonics where
-  // the source has little energy, and the ratio's broad peaks lean towards them
-  const base = { preset: 'steel-acoustic', bodyLevel: 1, thump: 0, pickVar: 0, ring: true, voices: 24 } as PluckOpts;
+  // a flat source: single strings struck by the hardest hammer (a pulse of 0.2 ms, flat to about 5 kHz). With a plucked one the spectrum falls
+  // and the body's diffuse tail fills the gaps between the harmonics where the source has little energy: the broad peaks lean towards them.
+  const base = { preset: 'santoor', course: 'single', hardness: 1, velocity: 0, brightness: 1, bodyLevel: 1, thump: 0, pickVar: 0, ring: true, voices: 24 } as PluckOpts;
   const secs = 0.05 + 49 * 0.06 + 1;
   const a = play({ ...base, body }, evs, secs).m;
   const b = play({ ...base, body: 'none' }, evs, secs).m;

@@ -12,6 +12,7 @@ import { ACID_PRESETS, DARK_PRESETS, GROWL_PRESETS, REESE_PRESETS, SUB_PRESETS }
 import { RISER_PRESETS, IMPACT_PRESETS, ZAP_PRESETS } from '../../../src/audio/album/instruments/sfx';
 import { AKIT_PRESETS } from '../../../src/audio/album/instruments/acoustic-kit';
 import { BASSG_PRESETS, GUITAR_PRESETS } from '../../../src/audio/album/instruments/guitar';
+import { PLUCK_PRESETS } from '../../../src/audio/album/instruments/pluck';
 import { measure } from '../../../src/audio/album/measure';
 import { renderAll } from './tools';
 import { writeFileSync } from 'node:fs';
@@ -78,6 +79,18 @@ for (const name of Object.keys(GUITAR_PRESETS)) {
   noteCase('guitar', 'guitar', name, '[A2,E3,A3]{pm} [A2,E3,A3]{pm} [A2,E3,A3]{pm} [A2,E3,A3]{pm} [C3,G3,C4]! . [D3,A3,D4] . [A2,E3,A3]{pm} [A2,E3,A3]{pm} [E2,B2,E3]{pm} [E2,B2,E3]{pm} [G2,D3,G3]! . [A2,E3,A3] -', -18);
 }
 for (const name of Object.keys(BASSG_PRESETS)) noteCase('bassguitar', 'bassGuitar', name, 'A1 A1 A1 A1 A1 A1 A1 A1 C2 C2 C2 C2 D2 D2 E2 E2', -18);
+// the plucked strings: the arpeggio of the plucks, moved into each preset's register; the strummed acoustic guitar is judged on chords (-20)
+const PLUCK_ARP: Record<string, string> = {
+  oud: ARP.replace(/([A-G])(\d)/g, (_m, l: string, o: string) => `${l}${Number(o) - 1}`),
+  bouzouki: ARP.replace(/([A-G])(\d)/g, (_m, l: string, o: string) => `${l}${Number(o) + 1}`),
+  mandolin: ARP.replace(/([A-G])(\d)/g, (_m, l: string, o: string) => `${l}${Number(o) + 1}`),
+  banjo: ARP.replace(/([A-G])(\d)/g, (_m, l: string, o: string) => `${l}${Number(o) + 1}`),
+  santoor: ARP.replace(/([A-G])(\d)/g, (_m, l: string, o: string) => `${l}${Number(o) + 1}`),
+};
+for (const name of Object.keys(PLUCK_PRESETS)) {
+  if (name === 'steel-acoustic') noteCase('pluck', 'pluck', name, '[E2,B2,E3,G3,B3,E4] - - - [E2,B2,E3,G3,B3,E4]{up} - - - [A2,E3,A3,C4,E4] - - - [A2,E3,A3,C4,E4]{up} - - -', -20);
+  else noteCase('pluck', 'pluck', name, PLUCK_ARP[name] ?? ARP, -22);
+}
 
 const results: Record<string, number> = {};
 console.log('instrument:preset'.padEnd(36) + 'LUFS    peak    target  trim');

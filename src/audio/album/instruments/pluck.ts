@@ -25,7 +25,7 @@ export const PLUCK_SPECS = {
   level: { default: 0, min: -30, max: 12, unit: 'dB', doc: 'Trim in dB on top of the preset\'s calibrated loudness (0 = as calibrated; the fader is the channel\'s `gain` in the mix).' },
   decay: { default: 2.5, min: 0.1, max: 20, unit: 's', doc: 'Ring time at middle C (C4): seconds for a held note to fall 60 dB. Higher notes die sooner (an octave up rings 0.71 times as long), lower ones longer.' },
   brightness: { default: 0.5, min: 0, max: 1, doc: 'How well the string keeps its high harmonics as it rings (the loop\'s damping of the highs): 0 dull gut, 1 bright steel.' },
-  hardness: { default: 0.5, min: 0, max: 1, doc: 'How bright the excitation is: a fingertip (0.1-0.3) to a plectrum (0.7-1); for a hammer, felt (low) to bare wood (high).' },
+  hardness: { default: 0.5, min: 0, max: 1, doc: 'How hard the pluck is, at full velocity: a soft fingertip (0.2-0.4), a harpist\'s or a guitarist\'s finger (0.4-0.75), a nail or a plectrum (0.75-1); for a hammer, felt (low) to bare wood (high). With the velocity it sets how far up the harmonics the pluck reaches, and how sharp its start is.' },
   position: { default: 0.2, min: 0.05, max: 0.5, doc: 'Where the string is plucked or struck, as a fraction of its length from the bridge: near the bridge (0.05-0.12) thin and bright, 0.5 round and hollow.' },
   thump: { default: 0, min: 0, max: 1, doc: 'The sound of the plectrum or the hand on the instrument\'s skin or table at every pluck (through the body).' },
   buzz: { default: 0, min: 0, max: 1, doc: 'The flat bridge of a sitar (jawari): a sustained bright buzz with a formant that sweeps down as the note dies. 0.3-0.5 for a shamisen\'s sawari, 0.8-1 for a sitar.' },
@@ -73,7 +73,7 @@ export interface PluckOpts {
 const STRUCT = ['course', 'strike', 'body', 'mode', 'ring', 'tuning', 'voices'] as const;
 
 /** Internal output gain (dB) that puts the default patch near the plucks' convention before the presets' own trims. */
-const CAL = -6;
+const CAL = -20;
 /** Middle C: the `decay` parameter is the ring time here. */
 const C4 = 261.6255653005986;
 
@@ -146,8 +146,9 @@ class Body {
       if (++p2 >= n2) p2 = 0;
       if (++p3 >= n3) p3 = 0;
       const res = (y - x[i]) * amount;
-      const tl = (s0 + s2) * amount;
-      const tr = (s1 + s3) * amount;
+      // each side hears all four lines, with different signs: as loud as each other on average, and not alike
+      const tl = 0.5 * (s0 + s1 + s2 - s3) * amount;
+      const tr = 0.5 * (s0 - s1 + s2 + s3) * amount;
       l[i] += res + tl;
       r[i] += res + tr;
       const m = Math.abs(res) + Math.abs(tl) + Math.abs(tr);
@@ -184,8 +185,9 @@ class Sympathetic {
   private readonly apY: Float64Array;
   private readonly lpPrev: Float64Array;
   private readonly rho: Float64Array;
-  private readonly gl: Float64Array;
-  private readonly gr: Float64Array;
+  /** The strings ring in two groups, alternately: one to the left, one to the right. */
+  private readonly sideA = new Float64Array(BLOCK);
+  private readonly sideB = new Float64Array(BLOCK);
   private readonly sr: number;
   private count = 0;
   private decay = 3;
@@ -204,10 +206,8 @@ class Sympathetic {
     this.apY = new Float64Array(16);
     this.lpPrev = new Float64Array(16);
     this.rho = new Float64Array(16);
-    this.gl = new Float64Array(16);
-    this.gr = new Float64Array(16);
   }
-  /** Tunes the strings (MIDI notes) and spreads them across the stereo field, alternately left and right, further out going up. */
+  /** Tunes the strings (MIDI notes): they ring alternately to the left and to the right (process). */
   tune(notes: number[], decay: number): void {
     this.notes = notes.slice(0, 16);
     this.count = this.notes.length;
@@ -220,11 +220,6 @@ class Sympathetic {
       this.N[k] = N;
       this.apC[k] = (1 - d) / (1 + d);
       this.rho[k] = Math.pow(10, -3 / (decay * f));
-      const side = k % 2 === 0 ? -1 : 1;
-      const pan = side * (0.55 + (0.4 * k) / Math.max(1, this.count - 1));
-      const a = ((pan + 1) * Math.PI) / 4;
-      this.gl[k] = Math.cos(a);
-      this.gr[k] = Math.sin(a);
     }
   }
   setDecay(decay: number): void {
@@ -236,8 +231,12 @@ class Sympathetic {
   process(x: Float64Array, l: Float64Array, r: Float64Array, n: number, couple: number, gain: number): void {
     const S = Sympathetic.S;
     const mask = this.mask;
-    let peak = 0;
+    const A = this.sideA;
+    const B = this.sideB;
+    A.fill(0, 0, n);
+    B.fill(0, 0, n);
     for (let k = 0; k < this.count; k++) {
+      const acc = k % 2 === 0 ? A : B;
       const buf = this.bufs[k];
       const N = this.N[k];
       const c = this.apC[k];
@@ -245,8 +244,6 @@ class Sympathetic {
       let apX = this.apX[k];
       let apY = this.apY[k];
       let lpPrev = this.lpPrev[k];
-      const gl = this.gl[k] * gain;
-      const gr = this.gr[k] * gain;
       let wp = this.wp;
       for (let i = 0; i < n; i++) {
         const y = buf[(wp - N) & mask];
@@ -258,16 +255,25 @@ class Sympathetic {
         const s = a + couple * x[i];
         buf[wp & mask] = s + 1e-24;
         wp = (wp + 1) & mask;
-        l[i] += s * gl;
-        r[i] += s * gr;
-        const as = s < 0 ? -s : s;
-        if (as > peak) peak = as;
+        acc[i] += s;
       }
       this.apX[k] = apX;
       this.apY[k] = apY;
       this.lpPrev[k] = lpPrev;
     }
     this.wp = (this.wp + n) & mask;
+    // the two groups: one at 0.8 to the left, the other at 0.8 to the right (equal power)
+    const near = 0.988 * gain;
+    const far = 0.156 * gain;
+    let peak = 0;
+    for (let i = 0; i < n; i++) {
+      const a = A[i];
+      const b = B[i];
+      l[i] += a * near + b * far;
+      r[i] += b * near + a * far;
+      const m = (a < 0 ? -a : a) + (b < 0 ? -b : b);
+      if (m > peak) peak = m;
+    }
     this.level = Math.max(peak * gain, this.level * 0.7);
   }
 }
@@ -748,7 +754,7 @@ export class Pluck extends ParamBase<typeof PLUCK_SPECS> implements Instrument {
 export const PLUCK_PRESETS: Record<string, PresetDef> = {
   sitar: {
     doc: 'The lead of a raga, C3 to C5: one buzzing string (the jawari bridge), a gourd and eight sympathetic strings tuned to the song\'s scale. Mono: single lines, `~` glides along the string (meend).',
-    opts: { level: 0, mode: 'mono', body: 'gourd', buzz: 0.9, sympathetic: 0.8, sympDecay: 3, decay: 3.5, brightness: 0.75, hardness: 0.85, position: 0.12, thump: 0.15, bodyLevel: 0.6, glide: 0.18 },
+    opts: { level: -9.5, mode: 'mono', body: 'gourd', buzz: 0.9, sympathetic: 0.8, sympDecay: 3, decay: 3.5, brightness: 0.75, hardness: 0.85, position: 0.12, thump: 0.15, bodyLevel: 0.6, glide: 0.18 },
   },
   koto: {
     doc: 'Koto, C3 to C6: a bright plectrum near the bridge, a long hollow box; bend a held note with `bend` (the pressed string). Single lines, arpeggios, slow chords.',
@@ -756,23 +762,23 @@ export const PLUCK_PRESETS: Record<string, PresetDef> = {
   },
   shamisen: {
     doc: 'Shamisen, C3 to C5: dry and percussive, a skin body, a little buzz (sawari) and a strong thump of the plectrum on the skin at every note.',
-    opts: { level: 0, body: 'skin', buzz: 0.35, thump: 0.8, decay: 0.9, brightness: 0.55, hardness: 0.9, position: 0.1, bodyLevel: 0.75 },
+    opts: { level: -3, body: 'skin', buzz: 0.35, thump: 0.8, decay: 0.9, brightness: 0.55, hardness: 0.9, position: 0.1, bodyLevel: 0.75 },
   },
   oud: {
     doc: 'Oud, C2 to C4: double courses, a bowl, warm and short. Mono: a low, dark tune; `~` slides along the string.',
-    opts: { level: 0, velocity: 0.85, mode: 'mono', course: 'double', courseDetune: 5, body: 'bowl', decay: 1.2, brightness: 0.4, hardness: 0.65, position: 0.18, thump: 0.25, bodyLevel: 0.65, glide: 0.15 },
+    opts: { level: -2, velocity: 0.85, mode: 'mono', course: 'double', courseDetune: 5, body: 'bowl', decay: 1.2, brightness: 0.4, hardness: 0.65, position: 0.18, thump: 0.25, bodyLevel: 0.65, glide: 0.15 },
   },
   bouzouki: {
     doc: 'Bouzouki, C3 to C6: double steel courses, bright, a bowl. Fast tunes, and tremolo written as repeated sixteenths or thirty-seconds.',
-    opts: { level: 0, course: 'double', courseDetune: 5, body: 'bowl', decay: 1.6, brightness: 0.8, hardness: 0.85, position: 0.12, thump: 0.15, bodyLevel: 0.5, strum: 8 },
+    opts: { level: -1, course: 'double', courseDetune: 5, body: 'bowl', decay: 1.6, brightness: 0.8, hardness: 0.85, position: 0.12, thump: 0.15, bodyLevel: 0.5, strum: 8 },
   },
   mandolin: {
     doc: 'Mandolin, G3 to E6: double courses, a small bright body, short. Tremolo (repeated notes) and chop chords ({pm}).',
-    opts: { level: 0, velocity: 1, course: 'double', courseDetune: 4, body: 'bowl', decay: 0.9, brightness: 0.85, hardness: 0.9, position: 0.15, thump: 0.2, bodyLevel: 0.45, strum: 6 },
+    opts: { level: 1, velocity: 1, course: 'double', courseDetune: 4, body: 'bowl', decay: 0.9, brightness: 0.85, hardness: 0.9, position: 0.15, thump: 0.2, bodyLevel: 0.45, strum: 6 },
   },
   banjo: {
     doc: 'Banjo, C3 to C6: a skin, very bright, very short. Rolls in sixteenths (three-finger patterns over a chord).',
-    opts: { level: 0, body: 'skin', decay: 0.7, brightness: 0.85, hardness: 0.85, position: 0.08, thump: 0.35, bodyLevel: 0.8, strum: 6 },
+    opts: { level: 1.5, body: 'skin', decay: 0.7, brightness: 0.85, hardness: 0.85, position: 0.08, thump: 0.35, bodyLevel: 0.8, strum: 6 },
   },
   harp: {
     doc: 'Concert harp, C2 to C7: a fingertip at a third of the string, long ring (the notes ring on after they end), each note at its own place in the stereo field. Arpeggios and glissandi.',
@@ -780,7 +786,7 @@ export const PLUCK_PRESETS: Record<string, PresetDef> = {
   },
   nylon: {
     doc: 'Classical (nylon-string) guitar, E2 to E5: a fingertip, a guitar body, warm. Fingerpicked arpeggios, melodies, soft chords.',
-    opts: { level: 0, body: 'guitar', decay: 2.5, brightness: 0.4, hardness: 0.4, position: 0.2, bodyLevel: 0.6, strum: 15 },
+    opts: { level: 4.5, body: 'guitar', decay: 2.5, brightness: 0.4, hardness: 0.4, position: 0.2, bodyLevel: 0.6, strum: 15 },
   },
   'steel-acoustic': {
     doc: 'Strummed steel-string acoustic guitar, E2 to E5: a plectrum, a guitar body, strum 12 ms. Open chords (guitarChord(\'G\'), {up} on the up-strokes).',
@@ -788,14 +794,14 @@ export const PLUCK_PRESETS: Record<string, PresetDef> = {
   },
   pizzicato: {
     doc: 'A string section plucked (pizzicato), C2 to C6: three players a few ms apart, short (0.35 s at C4), woody. Staccato lines and chords.',
-    opts: { level: 0, velocity: 0.95, course: 'triple', courseDetune: 6, courseTime: 10, body: 'box', decay: 0.35, brightness: 0.35, hardness: 0.6, position: 0.3, bodyLevel: 0.6, pickVar: 0.2, strum: 4 },
+    opts: { level: 6.5, velocity: 0.95, course: 'triple', courseDetune: 6, courseTime: 10, body: 'box', decay: 0.35, brightness: 0.35, hardness: 0.6, position: 0.3, bodyLevel: 0.6, pickVar: 0.2, strum: 4 },
   },
   santoor: {
     doc: 'Santoor, C3 to C6: hammered, three strings a note, bright and shimmering, a medium ring (no dampers: notes ring on). Fast runs and tremolo.',
-    opts: { level: 0, strike: 'hammer', course: 'triple', courseDetune: 6, ring: true, body: 'box', decay: 1.5, brightness: 0.8, hardness: 0.75, position: 0.12, bodyLevel: 0.45 },
+    opts: { level: -7, strike: 'hammer', course: 'triple', courseDetune: 6, ring: true, body: 'box', decay: 1.5, brightness: 0.8, hardness: 0.75, position: 0.12, bodyLevel: 0.45 },
   },
   cimbalom: {
     doc: 'Cimbalom, the big hammered dulcimer of the Balkans, G2 to C6: darker and longer than the santoor, a strong low end; the damper stops a note at its end.',
-    opts: { level: 0, strike: 'hammer', course: 'triple', courseDetune: 4, body: 'box', decay: 3.5, brightness: 0.55, hardness: 0.55, position: 0.15, bodyLevel: 0.6, releaseDamp: 0.15 },
+    opts: { level: -11, strike: 'hammer', course: 'triple', courseDetune: 4, body: 'box', decay: 3.5, brightness: 0.55, hardness: 0.55, position: 0.15, bodyLevel: 0.6, releaseDamp: 0.15 },
   },
 };
