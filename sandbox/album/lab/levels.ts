@@ -13,6 +13,7 @@ import { RISER_PRESETS, IMPACT_PRESETS, ZAP_PRESETS } from '../../../src/audio/a
 import { AKIT_PRESETS } from '../../../src/audio/album/instruments/acoustic-kit';
 import { BASSG_PRESETS, GUITAR_PRESETS } from '../../../src/audio/album/instruments/guitar';
 import { VOICE_PRESETS } from '../../../src/audio/album/instruments/voice';
+import { VOICE_PHRASE } from './voice-lab';
 import { measure } from '../../../src/audio/album/measure';
 import { renderAll } from './tools';
 import { writeFileSync } from 'node:fs';
@@ -80,20 +81,6 @@ for (const name of Object.keys(GUITAR_PRESETS)) {
 }
 for (const name of Object.keys(BASSG_PRESETS)) noteCase('bassguitar', 'bassGuitar', name, 'A1 A1 A1 A1 A1 A1 A1 A1 C2 C2 C2 C2 D2 D2 E2 E2', -18);
 // the voice: every preset on a phrase in its own register (pads a held chord and a bar of rest, leads a held line, the chop sixteenths)
-const VOICE_PHRASE: Record<string, [string, number]> = {
-  'choir-aah': ['[C3,G3,C4,E4] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
-  'choir-ooh': ['[C3,G3,C4,E4] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
-  'choir-high': ['[C5,E5,G5] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
-  monks: ['[E2,B2,E3] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
-  'vox-lead': ['A4 - - - C5 - - - E5 - - - D5 - - -', -20],
-  'vox-breathy': ['A4 - - - C5 - - - E5 - - - D5 - - -', -20],
-  'vocal-chop': ['C5{ah} E5{oh} G5{ee} C6{ah} G5{eh} E5{oh} C5{ah} G4{ee} C5{ah} E5{oh} G5{ee} C6{ah} G5{eh} E5{oh} C5{ah} G4{ee}', -22],
-  'chop-pad': ['[C4,E4,G4] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
-  'gang-shout': ['A3 - . . A3 - . . E4 - . . D4 - . .', -20],
-  whoa: ['A3 - - - C4 - - - E4 - - - D4 - - -', -20],
-  robot: ['C4{oo} - - - E4{ah} - - - G4{ee} - - - E4{oh} - - -', -20],
-  throat: ['E2 - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
-};
 for (const name of Object.keys(VOICE_PRESETS)) {
   const [phrase, target] = VOICE_PHRASE[name] ?? ['A3 - - - C4 - - - E4 - - - D4 - - -', -20];
   noteCase('voice', 'voice', name, phrase, target);

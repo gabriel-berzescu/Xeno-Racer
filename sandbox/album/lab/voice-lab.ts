@@ -209,6 +209,22 @@ export function width(l: ArrayLike<number>, r: ArrayLike<number>, start: number,
   return { sideToMidDb: 10 * Math.log10(ss / mm), monoLossDb: 10 * Math.log10((ll + rr) / 2 / mm), corr: lr / Math.sqrt(ll * rr) };
 }
 
+/** The phrase each preset is calibrated on (levels.ts, at 120 BPM, four bars) and the loudness its role asks for (LUFS). */
+export const VOICE_PHRASE: Record<string, [string, number]> = {
+  'choir-aah': ['[C3,G3,C4,E4] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
+  'choir-ooh': ['[C3,G3,C4,E4] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
+  'choir-high': ['[C5,E5,G5] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
+  monks: ['[E2,B2,E3] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
+  'vox-lead': ['A4 - - - C5 - - - E5 - - - D5 - - -', -20],
+  'vox-breathy': ['A4 - - - C5 - - - E5 - - - D5 - - -', -20],
+  'vocal-chop': ['C5{ah} E5{oh} G5{ee} C6{ah} G5{eh} E5{oh} C5{ah} G4{ee} C5{ah} E5{oh} G5{ee} C6{ah} G5{eh} E5{oh} C5{ah} G4{ee}', -22],
+  'chop-pad': ['[C4,E4,G4] - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
+  'gang-shout': ['A3 - . . A3 - . . E4 - . . D4 - . .', -20],
+  whoa: ['A3 - - - C4 - - - E4 - - - D4 - - -', -20],
+  robot: ['C4{oo} - - - E4{ah} - - - G4{ee} - - - E4{oh} - - -', -20],
+  throat: ['E2 - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . ', -20],
+};
+
 // ── the measurements ─────────────────────────────────────────────────────────
 
 /** 1. The first three peaks of each voice type's and vowel's envelope against the table: the worst error in %. */

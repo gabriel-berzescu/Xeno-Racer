@@ -19,9 +19,17 @@
  * peak gain of its level in the table.
  * Parameters are listed in VOICE_SPECS, presets in VOICE_PRESETS.
  */
-import { ANTI_DENORMAL, TAU, clamp, dbToLin, sinCyc, smoothstep, tanh3 } from '../dsp/core';
+import { ANTI_DENORMAL, TAU, clamp as clampI, dbToLin, sinCyc as sinCycI, smoothstep as smoothstepI, tanh3 as tanh3I } from '../dsp/core';
 import { Adsr } from '../dsp/env';
 import { BLOCK, Ctx, FLAG, Instrument, ParamBase, ParamSpecs, PresetDef, pickWord, resolveOpts } from '../instrument';
+
+// Module-local copies of the helpers the hot loops use: under a module transform that turns every use of an import into a property read
+// (vitest's), a per-sample import costs as much as the loop around it.
+const clamp = clampI;
+const sinCyc = sinCycI;
+const smoothstep = smoothstepI;
+const tanh3 = tanh3I;
+const DENORMAL = ANTI_DENORMAL;
 
 export const VOICE_SPECS = {
   level: { default: 0, min: -40, max: 24, unit: 'dB', doc: 'Trim in dB on top of the preset\'s calibrated loudness (0 = as calibrated; the fader is the channel\'s `gain` in the mix).' },
@@ -309,6 +317,52 @@ function runTract(u: Float64Array, uo: number, y: Float64Array, m: number, co: F
   st[so + 11] = dy;
 }
 
+/**
+ * runTract while the vowel moves: every coefficient ramps from `from` to `co` over the m samples, so that a formant that moves fast does not
+ * step every control period (stepping coefficients put a zipper of highs on a quick vowel change: 14 dB above 8 kHz over any held vowel).
+ */
+function runTractRamp(u: Float64Array, uo: number, y: Float64Array, m: number, co: Float64Array, from: Float64Array, st: Float64Array, so: number, dcR: number): void {
+  let dx = st[so + 10];
+  let dy = st[so + 11];
+  for (let i = 0; i < m; i++) y[i] = 0;
+  const inv = 1 / m;
+  for (let k = 0; k < 5; k++) {
+    const b = k * 4;
+    const a1f = from[b], a2f = from[b + 1], a3f = from[b + 2], gf = from[b + 3];
+    const da1 = (co[b] - a1f) * inv, da2 = (co[b + 1] - a2f) * inv, da3 = (co[b + 2] - a3f) * inv, dg = (co[b + 3] - gf) * inv;
+    let p = st[so + k * 2];
+    let q = st[so + k * 2 + 1];
+    let x1 = dx;
+    let y1 = dy;
+    for (let i = 0; i < m; i++) {
+      const t = i + 1;
+      const a1 = a1f + da1 * t;
+      const a2 = a2f + da2 * t;
+      const a3 = a3f + da3 * t;
+      const g = gf + dg * t;
+      // the DC blocker, run once per formant pass from the same state (cheap, and the same samples every pass)
+      const xin = u[uo + i];
+      const x = xin - x1 + dcR * y1;
+      x1 = xin;
+      y1 = x;
+      const v3 = x - q;
+      const v1 = a1 * p + a2 * v3;
+      const v2 = q + a2 * p + a3 * v3;
+      p = 2 * v1 - p;
+      q = 2 * v2 - q;
+      y[i] += g * (k === 0 ? v2 : v1);
+    }
+    st[so + k * 2] = p;
+    st[so + k * 2 + 1] = q;
+    if (k === 4) {
+      dx = x1;
+      dy = y1;
+    }
+  }
+  st[so + 10] = dx;
+  st[so + 11] = dy;
+}
+
 const ONSET_NONE = 0;
 const ONSET_SOFT = 1;
 const ONSET_H = 2;
@@ -380,6 +434,10 @@ class Note {
   k1 = 0;
   k2 = 0;
   readonly co = new Float64Array(20);
+  readonly coFrom = new Float64Array(20);
+  coValid = false; // co holds the coefficients this note's tract used last: a change ramps from them
+  readonly wFrom = new Float64Array(4);
+  wValid = false;
   coPos = NaN;
   coClosed = NaN;
   coShift = NaN;
@@ -441,6 +499,8 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
   private readonly u = new Float64Array(CH);
   private readonly y = new Float64Array(CH);
   private readonly co = new Float64Array(20);
+  private readonly coFrom = new Float64Array(20); // the shared tract's coefficients of the step before (ramped from)
+  private coValid = false;
   private coPos = NaN;
   private coShift = NaN;
   private coGain = NaN;
@@ -507,7 +567,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     const prevPos = v.pos;
     const prevClosed = v.closed;
     v.vowelIdx = vn >= 1 && vn <= 6 ? vn - 1 : -1;
-    v.tensOff = flags & FLAG.ACCENT ? 0.25 : flags & FLAG.GHOST ? -0.25 : 0;
+    v.tensOff = flags & FLAG.ACCENT ? 0.35 : flags & FLAG.GHOST ? -0.25 : 0;
     v.breathOff = flags & FLAG.GHOST ? 0.3 : 0;
     v.onsetGain = flags & FLAG.ACCENT ? 1.5 : flags & FLAG.GHOST ? 0.5 : 1;
     v.vTime = p.vowelTime;
@@ -541,6 +601,8 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
         v.carry.fill(0);
         v.tract.fill(0);
         v.wst.fill(0);
+        v.coValid = false;
+        v.wValid = false;
       }
     } else {
       // tied: no onset, no scoop; the vowel glides from where it is to the new note's
@@ -744,7 +806,11 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     for (let c0 = 0; c0 < n; c0 += CH, ci++) {
       const m = Math.min(CH, n - c0);
       const pos = this.vArr[ci] + this.lfoArr[ci];
+      let ramp = false;
       if (pos !== this.coPos || this.fsArr[ci] !== this.coShift || tg !== this.coGain || this.shF0 !== this.coF0) {
+        this.coFrom.set(co);
+        ramp = this.coValid;
+        this.coValid = true;
         tractCoefs(this.tab, pos, 0, this.fsArr[ci], tg, sr, this.shF0, co);
         this.coF0 = this.shF0;
         this.coPos = pos;
@@ -755,7 +821,8 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
         const src = side === 0 ? this.shInL : this.shInR;
         const ex = side === 0 ? this.shExL : this.shExR;
         const out = side === 0 ? outL : outR;
-        runTract(src, c0, y, m, co, this.shTract, side * 12, this.dcR);
+        if (ramp) runTractRamp(src, c0, y, m, co, this.coFrom, this.shTract, side * 12, this.dcR);
+        else runTract(src, c0, y, m, co, this.shTract, side * 12, this.dcR);
         for (let i = 0; i < m; i++) {
           let s = y[i] + ex[c0 + i];
           if (dG > 0) s = tanh3(s * dG) * dOut;
@@ -993,7 +1060,11 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
       const kb = this.kb;
       const burstOn = v.onset === ONSET_HARD && v.age < 8 * BURST_TAU * sr;
       const fT = 440 * Math.exp(((v.slideNote + p.bend - 69) * Math.LN2) / 12); // the pitch the tract is tuned to (no scoop, no vibrato)
+      let tractRamp = false;
       if (v.own && (v.pos !== v.coPos || v.closed !== v.coClosed || this.fsArr[ci] !== v.coShift || tg !== v.coGain || fT !== v.coF0)) {
+        v.coFrom.set(v.co);
+        tractRamp = v.coValid;
+        v.coValid = true;
         tractCoefs(this.tab, v.pos, v.closed, this.fsArr[ci], tg, sr, fT, v.co);
         v.coF0 = fT;
         v.coPos = v.pos;
@@ -1042,7 +1113,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
             nz ^= nz >>> 17;
             nz ^= nz << 5;
             const a0 = nz * 4.656612875245797e-10 * (op[i] * aspE[i] + onA[i]);
-            hp += kh * (a0 - hp) + ANTI_DENORMAL; // with no breath the high-pass would decay into denormals
+            hp += kh * (a0 - hp) + DENORMAL; // with no breath the high-pass would decay into denormals
             dst[d0 + i] += lp2 * vgE[i] + (a0 - hp);
           }
         } else {
@@ -1054,7 +1125,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
             nz ^= nz << 5;
             const e = c0 + i < end ? env[c0 + i] : 0;
             const a0 = nz * 4.656612875245797e-10 * op[i] * aspG * e;
-            hp += kh * (a0 - hp) + ANTI_DENORMAL;
+            hp += kh * (a0 - hp) + DENORMAL;
             dst[d0 + i] += lp2 * e * srcG + (a0 - hp);
           }
         }
@@ -1083,7 +1154,8 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
         else v.nzR = nz;
         const out = side === 0 ? outL : outR;
         if (v.own) {
-          runTract(u, 0, y, m, v.co, v.tract, side * 12, this.dcR);
+          if (tractRamp) runTractRamp(u, 0, y, m, v.co, v.coFrom, v.tract, side * 12, this.dcR);
+          else runTract(u, 0, y, m, v.co, v.tract, side * 12, this.dcR);
           if (wOn) this.addWhistle(v, u, y, m, side);
           for (let i = 0; i < m; i++) {
             let s2 = y[i];
@@ -1144,8 +1216,8 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
       const w = op[i] * g;
       const al = nz * w;
       const ar = Math.imul(nz, 0x9e3779b1) * w; // the right side's noise: a hash of the left's (uncorrelated with it)
-      hL += kh * (al - hL) + ANTI_DENORMAL;
-      hR += kh * (ar - hR) + ANTI_DENORMAL;
+      hL += kh * (al - hL) + DENORMAL;
+      hR += kh * (ar - hR) + DENORMAL;
       const ge = e * srcG;
       inL[c0 + i] += l2 * ge + (al - hL);
       inR[c0 + i] += r2 * ge + (ar - hR);
@@ -1162,14 +1234,25 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
   /** The whistle resonance of overtone singing on a note's source, added into y. */
   private addWhistle(v: Note, u: Float64Array, y: Float64Array, m: number, side: number): void {
     const w = this.wco;
-    const a1 = w[0];
-    const a2 = w[1];
-    const a3 = w[2];
-    const g = w[3];
+    // the coefficients ramp from the last step's (the whistle moves when `overtone` or the pitch does)
+    const f = v.wValid ? v.wFrom : w;
+    const inv = 1 / m;
+    const da1 = (w[0] - f[0]) * inv;
+    const da2 = (w[1] - f[1]) * inv;
+    const da3 = (w[2] - f[2]) * inv;
+    const dg = (w[3] - f[3]) * inv;
+    let a1 = f[0];
+    let a2 = f[1];
+    let a3 = f[2];
+    let g = f[3];
     const o = side * 2;
     let ic1 = v.wst[o];
     let ic2 = v.wst[o + 1];
     for (let i = 0; i < m; i++) {
+      a1 += da1;
+      a2 += da2;
+      a3 += da3;
+      g += dg;
       const v3 = u[i] - ic2;
       const v1 = a1 * ic1 + a2 * v3;
       const v2 = ic2 + a2 * ic1 + a3 * v3;
@@ -1179,6 +1262,11 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     }
     v.wst[o] = ic1;
     v.wst[o + 1] = ic2;
+    // the next step ramps from these (once both sides have used them)
+    if (side === 1 || v.singers === 1 || this.params.spread === 0) {
+      v.wFrom.set(w);
+      v.wValid = true;
+    }
   }
 }
 
