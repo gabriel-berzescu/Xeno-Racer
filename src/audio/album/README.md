@@ -551,7 +551,7 @@ strokes are clean and a part can be left to ring into the next bar.
 | kit | parts (the low end in bold) | write | it cannot |
 |---|---|---|---|
 | `taiko` | **`odaiko`** (55 Hz, rings 2.6 s), `chu` (118 Hz), `shime` (420 Hz, short), `ka` (the rim), `clack` (two sticks) | the odaiko on the big beats, chu and shime between, `r` for the rim of a drum, `players: 3` for an ensemble | sound small: even one player is a big drum in a hall |
-| `tabla` | **`ge`** (bent up from 87 to 113 Hz), `ka` (its dead slap), `na`, `tin`, `tun`, `te` (the small drum on `tune`) | cycles of 8 or 16 steps; `dha` is `ge` with `na`, `dhin` is `ge` with `tin` | a melody: the small drum has one note (`tune`) |
+| `tabla` | **`ge`** (bent up from 86 to 113 Hz), `ka` (its dead slap), `na`, `tin`, `tun`, `te` (the small drum on `tune`) | cycles of 8 or 16 steps; `dha` is `ge` with `na`, `dhin` is `ge` with `tin` | a melody: the small drum has one note (`tune`) |
 | `darbuka` | **`doum`** (95 Hz), `tek` (the ringing edge), `ka` (the other hand, softer), `slap`, `roll` (three taps) | the maqsum, the baladi, `ka` filling the off-beats, a `roll` into a doum | low notes other than the doum |
 | `orchestral` | **`timpLo`**, `timpHi` (the key's tonic and fifth), **`granCassa`** (46 Hz, rings 2.8 s), `tamtam` (swells, rings 10 s), `piatti`, `snare` | timpani rolls as rising digits (`'123456789999'`), a hit of everything on a downbeat, the tam-tam a bar before a drop, `m` to choke it | a drum-kit groove: it is a section that marks the big moments |
 | `crowd` | **`stomp`** (feet on boards, 68 Hz), `clap`, `snap` (`people`, 12 by default) | "stomp stomp clap" (`stomp: 'x.x.....'`, `clap: '....x...'`), claps on 2 and 4 | tight sixteenths: a crowd is 30 ms wide |
@@ -1392,20 +1392,22 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
 - **World percussion.** Modal recipes, not recordings: every part is a few modes (a frequency, a time to fall 40 dB, a level), a band of
   noise and a click, driven by a force pulse as long as the contact (a raised cosine, 0.1 ms for the finger cymbals to 9 ms for the bass
   drum, longer when struck softer); membranes start sharp and relax (at full velocity the kettledrums by 0.35 semitone, the taiko by 0.6
-  to 1.2, with time constants of 20 to 60 ms), the tabla's `ge` is bent up by 4.2 semitones in 0.15 s (87 Hz over its first 30 ms, 111 Hz at 0.15 s); the long metal is
-  rendered once per track from its recipe (the tam-tam's four low modes and 110 partials that swell after the stroke, 0.3 s to build at 48 kHz; the bowl, the bell, the sheet and the
-  cymbals 20 to 100 ms).
-  Measured (`sandbox/album/lab/worldkit-lab.ts` prints every number here): all 36 parts have their lowest strong mode within 0.1 % of the
-  recipe (the noise bands of the crowd and the chain within 4 and 7 %) and its time to fall 40 dB within 5 % (the crowd's clap as a whole 5.2 % short; the bowl and
-  the bell, whose low modes beat, 3.5 and 4.4 % long); the tuned parts are within 0.3 cents of their notes; the crowd's clap has 12 to 14 onsets within 40
-  ms at 12 people (4 to 8 at 4, 21 to 24 at 24), never twice the same; the tam-tam is loudest 0.57 s after the stroke and rings 10.7 s to
-  -40 dB; a stroke at velocity 1 is 14 to 21 dB louder than at 0.3 (the crowd's hands 31 to 33) and its centroid 1.15 to 5.5 times higher;
-  a muted stroke rings 3.2 to 7.4 times shorter. Every kit's typical bar is within 0.2 LU of -16 LUFS. **Trust most** the membranes and the
-  struck bars (taiko, the kettledrums, `granCassa`, `doum`, the pipe, the anvil): few modes, well-known ratios, the numbers exact. **An ear
-  should check first:** the crowd (twelve noise bursts through twelve band-passes: a grandstand, or rain on a roof?); the tam-tam, the
-  thunder sheet and the crash cymbals (clouds of partials: a gong, or a synthesizer's idea of one?); the tabla's `na` and `ge` (the
-  harmonic dayan and the heel's bend are the tabla's soul and the hardest to fake); the chain (26 clicks of one link). The brightness of a
-  stroke changes with velocity by design: whether the softest strokes are too dull is also for an ear.
+  to 1.2, with time constants of 20 to 60 ms); the tabla's `ge` is bent up by 4.3 semitones in 0.15 s (86 Hz over its first 30 ms, 111 Hz
+  at 0.15 s). What is heard is each mode's velocity (the pressure follows it), which has no net offset where a struck mode's displacement
+  has one. The long metal is rendered once per track from its recipe (the tam-tam's four low modes and 110 partials that swell after the
+  stroke, 0.3 s to build at 48 kHz; the bowl, the bell, the sheet and the cymbals 20 to 100 ms). Measured
+  (`sandbox/album/lab/worldkit-lab.ts` prints every number here): all 36 parts have their lowest strong mode within 0.1 % of the recipe
+  (the noise bands of the crowd and the chain within 4 and 7 %) and its time to fall 40 dB within 5 % (the crowd's clap as a whole 5.2 %
+  short; the bowl and the bell, whose low modes beat, 3.5 and 4.4 % long); the tuned parts are within 0.3 cents of their notes; the crowd's
+  clap has 12 to 14 onsets within 40 ms at 12 people (4 to 8 at 4, 21 to 24 at 24), never twice the same; the tam-tam is loudest 0.61 s
+  after the stroke and rings 10.7 s to -40 dB; a stroke at velocity 1 is 14 to 21 dB louder than at 0.3 (the crowd's hands 31 to 33) and
+  its centroid 1.15 to 5.5 times higher; a muted stroke rings 3.3 to 7.4 times shorter. Every kit's typical bar is within 0.2 LU of -16
+  LUFS. **Trust most** the membranes and the struck bars (taiko, the kettledrums, `granCassa`, `doum`, the pipe, the anvil): few modes,
+  well-known ratios, the numbers exact. **An ear should check first:** the crowd (twelve noise bursts through twelve band-passes: a
+  grandstand, or rain on a roof?); the tam-tam, the thunder sheet and the crash cymbals (clouds of partials: a gong, or a synthesizer's idea
+  of one?); the tabla's `na` and `ge` (the harmonic dayan and the heel's bend are the tabla's soul and the hardest to fake); the chain (26
+  clicks of one link). The brightness of a stroke changes with velocity by design: whether the softest strokes are too dull is also for an
+  ear.
 - **Bass guitar.** The same string model through a bass amp that keeps the lows under 220 Hz clean and drives the band above with a mid push
   (`punk-bass` has 9 dB more energy above 400 Hz than before: the growl that cuts through guitars); picked punk tones are better than
   fingerstyle, which stays clean.

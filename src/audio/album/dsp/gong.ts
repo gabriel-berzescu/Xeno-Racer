@@ -113,6 +113,18 @@ export function renderGong(sr: number, spec: GongSpec): GongBuffer {
       s *= ks;
     }
   }
+  // a DC blocker (12 Hz) on both layers: low modes struck from rest ring around a net displacement
+  const R = Math.exp((-TAU * 12) / sr);
+  for (const buf of [body, bright]) {
+    let x1 = 0;
+    let y1 = 0;
+    for (let i = 0; i < n; i++) {
+      const y = buf[i] - x1 + R * y1;
+      x1 = buf[i];
+      y1 = y;
+      buf[i] = y;
+    }
+  }
   // fade out the last 10 %, then normalise both layers together (the body alone peaks at 0.9 at most)
   const fadeStart = Math.floor(n * 0.9);
   for (let i = fadeStart; i < n; i++) {

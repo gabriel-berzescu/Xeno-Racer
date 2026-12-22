@@ -473,8 +473,8 @@ export const WORLD_PRESETS: Record<string, PresetDef> = {
   taiko: { doc: 'Taiko: odaiko (the great drum, 55 Hz), chu, shime (small and high), ka (the rim), clack (two sticks). Write the odaiko on the big beats; `players: 3` for an ensemble.', opts: { level: -11.5 } },
   tabla: { doc: 'Tabla: ge (the bass drum, bent up by the heel), ka (its dead slap), na, tin, tun (the small drum, tuned to `tune`: the key\'s tonic near C4), te (a dead tap). Cycles of 8 or 16 steps.', opts: { level: -9.5 } },
   darbuka: { doc: 'Darbuka: doum (the deep centre), tek (the ringing edge), ka (the left hand), slap, roll (three quick taps). The maqsum and the baladi.', opts: { level: -4 } },
-  orchestral: { doc: 'Orchestral percussion: timpLo, timpHi (the kettledrums, the key\'s tonic and fifth below C3), granCassa, tamtam (swells, rings 10 s), piatti, snare. Builds, impacts and the end of a race.', opts: { level: -12 } },
-  crowd: { doc: 'A grandstand: clap (about twelve people within 30 ms), stomp (feet on wooden boards), snap. Set `people` (4 to 24); "stomp stomp clap".', opts: { level: -7 } },
+  orchestral: { doc: 'Orchestral percussion: timpLo, timpHi (the kettledrums, the key\'s tonic and fifth below C3), granCassa, tamtam (swells, rings 10 s), piatti, snare. Builds, impacts and the end of a race.', opts: { level: -11.5 } },
+  crowd: { doc: 'A grandstand: clap (about twelve people within 30 ms), stomp (feet on wooden boards), snap. Set `people` (4 to 24); "stomp stomp clap".', opts: { level: -6.5 } },
   temple: { doc: 'A temple: bowl (a singing bowl tuned by `bowlNote`), bell (a great hanging bell), gong (a small flat gong), mokugyo (the wooden fish), chime (finger cymbals). Intros, rests and endings.', opts: { level: -2.5 } },
   metal: { doc: 'Scrap metal: anvil, pipe (tuned by `pipeNote`), sheet (a thunder sheet), chain, clank, hammer (a sledgehammer on a plate). Industrial cyberpunk.', opts: { level: -11 } },
 };
@@ -492,7 +492,11 @@ const MUTE = 0.2;
 /** A part stopped by another (a flat hand) rings at this fraction. */
 const CHOKE = 0.06;
 
-/** A modal part: modes driven by force pulses, a noise part and a click. It lives as long as the instrument and is struck again and again. */
+/**
+ * A modal part: modes driven by force pulses, a noise part and a click. It lives as long as the instrument and is struck again and again.
+ * Every mode is a rotating, decaying phasor; what is heard is its real part, the mode's velocity (the radiated pressure follows it): a
+ * mode struck from rest rings around a net displacement (its first half-cycle is never quite paid back), but its velocity has no offset.
+ */
 class Drum {
   nm = 0;
   readonly ratio = new Float64Array(MAXM);
@@ -802,14 +806,14 @@ class Drum {
               const r2 = cra * rea - cia * ima + Fm[oa + j];
               ima = cia * rea + cra * ima;
               rea = r2;
-              acc[j] += ima;
+              acc[j] += rea;
             }
           } else {
             for (let j = i; j < end; j++) {
               const r2 = cra * rea - cia * ima;
               ima = cia * rea + cra * ima;
               rea = r2;
-              acc[j] += ima;
+              acc[j] += rea;
             }
           }
           if (k === 0 && rat) for (let j = i; j < end; j++) m0[j] = acc[j];
@@ -831,8 +835,8 @@ class Drum {
             const rb = crb * reb - cib * imb + (force ? Fm[ob + j] : 0);
             imb = cib * reb + crb * imb;
             reb = rb;
-            acc[j] += ima + imb;
-            m0[j] = ima;
+            acc[j] += rea + reb;
+            m0[j] = rea;
           }
         } else if (force) {
           for (let j = i; j < end; j++) {
@@ -842,7 +846,7 @@ class Drum {
             const rb = crb * reb - cib * imb + Fm[ob + j];
             imb = cib * reb + crb * imb;
             reb = rb;
-            acc[j] += ima + imb;
+            acc[j] += rea + reb;
           }
         } else {
           for (let j = i; j < end; j++) {
@@ -852,7 +856,7 @@ class Drum {
             const rb = crb * reb - cib * imb;
             imb = cib * reb + crb * imb;
             reb = rb;
-            acc[j] += ima + imb;
+            acc[j] += rea + reb;
           }
         }
         this.re[k] = rea;
