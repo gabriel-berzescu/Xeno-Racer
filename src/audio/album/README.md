@@ -1238,7 +1238,7 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   displacement: warping the displacement and taking the force from it turned every jump of the read into a spike (five times the note's
   peak at a hard pluck); a warp of the force only reads values the force has had. At `buzz` 1 the centroid from 0.3 s on is 2.6-3.1 times
   that without (the koto and the sitar at C4, the sitar at C3); it sweeps down as the note dies (sitar C4: 2.3 kHz at 0.1 s, 1.5 kHz at 0.6,
-  1.2 kHz at 1 s, 0.5 kHz at 1.5). The note as heard rings 8-21 % longer than without. The energy between the harmonics (more than a tenth of
+  1.2 kHz at 1 s, 0.5 kHz at 1.5). The note as heard rings 8-22 % longer than without. The energy between the harmonics (more than a tenth of
   the fundamental from each) rises from -63..-78 to -44..-60 dB of the note; the lines themselves are smeared by the sweep. The shamisen's
   0.6 is a light sawari on the attack: its first 0.3 s are twice as bright as without, and it is gone with the note's swing after
   that. **An ear should check the sitar first**: whether the buzz is a jawari or a fuzz, and whether the sweep is the right speed.

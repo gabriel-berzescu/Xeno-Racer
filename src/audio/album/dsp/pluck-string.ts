@@ -39,6 +39,9 @@ export class PluckString extends KsString {
    * the force only reads values the force has had).
    */
   private readonly fbuf: Float64Array;
+  /** State of the DC blocker on the bridge's read. */
+  private dcX = 0;
+  private dcY = 0;
 
   constructor(sr: number, lowestHz = 30, seed = 1) {
     super(sr, lowestHz, seed);
@@ -77,6 +80,8 @@ export class PluckString extends KsString {
     this.onStep = this.onLeft > 0 ? 1 / this.onLeft : 0;
     this.gCur = this.rho;
     this.setBuzz(buzz);
+    this.dcX = 0;
+    this.dcY = 0;
   }
 
   /** Changes the bridge depth of a sounding string (automation of `buzz`). */
@@ -246,6 +251,9 @@ export class PluckString extends KsString {
     const pOff = this.pickupOff;
     const D = this.bD;
     const fbuf = this.fbuf;
+    let dcX = this.dcX;
+    let dcY = this.dcY;
+    const dcR = 1 - (2 * Math.PI * 15) / this.sr;
     const gain = this.gain * this.fGain;
     let fPrev = this.fPrev;
     let onLeft = this.onLeft;
@@ -318,7 +326,11 @@ export class PluckString extends KsString {
         const c1 = 0.5 * (y2 - y0);
         const c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
         const c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
-        f = ((c3 * fr + c2) * fr + c1) * fr + y1;
+        const w = ((c3 * fr + c2) * fr + c1) * fr + y1;
+        // a warp lingers on some parts of the wave more than on others, so the warped force has a mean: a DC blocker (one pole at 15 Hz)
+        f = w - dcX + dcR * dcY;
+        dcX = w;
+        dcY = f;
       }
       wp = (wp + 1) & mask;
       let fo = f * gain;
@@ -338,6 +350,8 @@ export class PluckString extends KsString {
     this.lp1 = lp1;
     this.excPos = excPos;
     this.fPrev = fPrev;
+    this.dcX = dcX;
+    this.dcY = dcY;
     this.gCur = Math.abs(g - gT) < 1e-9 ? gT : g;
     this.onLeft = onLeft;
     this.onEnv = onLeft > 0 ? onEnv : 1;
