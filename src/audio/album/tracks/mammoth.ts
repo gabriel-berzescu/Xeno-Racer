@@ -150,7 +150,7 @@ const TUBA: SynthOpts = {
   attack: 0.012, decay: 0.3, sustain: 0.85, release: 0.09, drive: 8, pEnv: -1, pEnvTime: 0.03,
 };
 
-export default defineTrack({ id: 'mammoth', title: 'Mammoth', genre: 'Cyberpunk', bpm: 92, bars: 77, tail: 4, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'mammoth', title: 'Mammoth', genre: 'Cyberpunk', bpm: 92, bars: 77, tail: 4, album: 1, side: 'B', track: 5 }, (s) => {
   s.key('D', 'phrygian');
   const S = s.sections({ intro: 4, stomp: 8, walk: 8, anthem: 16, ice: 8, run: 16, stampede: 12, outro: 5 });
   if (HARMONY.length !== s.bars) throw new Error(`mammoth: ${HARMONY.length} chords for ${s.bars} bars`);

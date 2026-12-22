@@ -74,7 +74,7 @@ const GHOST: SynthOpts = {
   attack: 0.04, decay: 0.5, sustain: 0.85, release: 0.5, vibDepth: 14, vibRate: 5.2, vibDelay: 0.3,
 };
 
-export default defineTrack({ id: 'ghost-lap', title: 'Ghost Lap', genre: 'Cyberpunk', bpm: 104, bars: 88, tail: 5, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'ghost-lap', title: 'Ghost Lap', genre: 'Cyberpunk', bpm: 104, bars: 88, tail: 5, album: 1, side: 'B', track: 8 }, (s) => {
   s.key('C', 'minor');
   const S = s.sections({ intro: 8, verse: 16, build: 8, drop: 16, break: 8, build2: 8, drop2: 16, outro: 8 });
 

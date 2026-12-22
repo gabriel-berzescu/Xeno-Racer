@@ -89,7 +89,7 @@ const riff = (c: string): string => (c === 'Bb A' ? tres('Bb', 'A') : tres(c.rep
 // the lead: a clean amp turned up to the edge, picked near the bridge, the clean preset's 2x12 cabinet
 const SURF: GuitarOpts = { preset: 'clean-guitar', level: 0, gain: 0.42, boost: 0.22, treble: 3, presence: 2, mid: 1.5, pickPos: 0.1, pickup: 0.1, pickHard: 0.85, bright: 0.75, sag: 0.3, vibrato: 0.3, vibratoDelay: 0.22 };
 
-export default defineTrack({ id: 'harbour-chicane', title: 'Harbour Chicane', genre: 'Punk', bpm: 184, bars: 112, tail: 4, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'harbour-chicane', title: 'Harbour Chicane', genre: 'Punk', bpm: 184, bars: 112, tail: 4, album: 1, side: 'B', track: 2 }, (s) => {
   s.key('A', 'phrygian dominant');
   const S = s.sections({ dive: 2, hook1: 8, verse1: 16, hook2: 8, verse2: 16, hook3: 8, quay: 16, run: 8, brake: 8, final: 16, outro: 6 });
 

@@ -353,7 +353,7 @@ const HOME_2 = ['x--x--x-..o--x--', 'x--x--o-..x-o-f-'];
 const KICK_DROP = 'X.........x..... | X.....x...x.....';
 const KICK_SOFT = 'X.........x..... | X...............';
 
-export default defineTrack({ id: 'blue-hour', title: 'Blue Hour', genre: 'Melodic dubstep', bpm: 138, bars: 112, tail: 5, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'blue-hour', title: 'Blue Hour', genre: 'Melodic dubstep', bpm: 138, bars: 112, tail: 5, album: 1, side: 'B', track: 4 }, (s) => {
   s.key('F#', 'major');
   const S = s.sections({ intro: 8, verse: 8, build: 8, drop: 16, break: 16, build2: 8, drop2: 16, bridge: 8, finale: 16, outro: 8 });
 

@@ -92,6 +92,11 @@ Two players, one screen: on two controllers, on a controller and the keyboard, o
 
 Xeno-Racer has an album of its own: instrumental race music, composed in code and synthesized sample by sample (no recordings), which plays **shuffled whenever you drive**, on any circuit: a race, a time trial, free roam or a championship round, through the results and the replay. Every song plays once before any plays again and never the same one twice in a row, and the order carries on where it stopped last time. A restart keeps the song that is playing; going back to the menus fades it out and brings the menu theme back.
 
+The album is **Xeno-Racer Vol. 1**: twenty songs on two sides, in four styles (cyberpunk, Goa trance, melodic dubstep and punk).
+
+- **Side A:** Redline Protocol, Slipstream, Third Eye Highway, Gumdrop Grand Prix, Flat Out, Sodium Rain, Black Ice Circuit, Storm Chaser, Solar Chariot, Victory Lap.
+- **Side B:** Neon Overdrive, Harbour Chicane, Switchback Sutra, Blue Hour, Mammoth, Late Braker, Orbital Resonance, Ghost Lap, Home Straight, Photo Finish.
+
 - **Next track:** D-pad right (either player's, in split screen) or **N** skips to the next song, with a short fade. The pause menu has a **Next track** item too and says what is playing, and the music drops by 10 dB while the game is paused.
 - **Now playing:** when a song starts, a small card in the corner above the minimap shows its title, its genre and the album ("♪ Neon Overdrive, Cyberpunk · Xeno-Racer Vol. 1") for about five seconds. In split screen it is shown once, in player 1's view.
 - **Volume:** Settings, Audio: **Race music** (0 turns it off, and nothing is rendered then) and **Menu music**, the theme of the menus, which keeps its own slider.

@@ -75,7 +75,7 @@ const bassBar = (n: string, art = ''): string => `${n}!${art} ${rep(`${n}${art}`
 /** Bass: six eighths, then two that lead on. */
 const bassWalk = (n: string, a: string, b: string, art = ''): string => `${n}!${art} ${rep(`${n}${art}`, 5)} ${a}${art} ${b}${art}`;
 
-export default defineTrack({ id: 'home-straight', title: 'Home Straight', genre: 'Punk', bpm: 172, bars: 118, tail: 3, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'home-straight', title: 'Home Straight', genre: 'Punk', bpm: 172, bars: 118, tail: 3, album: 1, side: 'B', track: 9 }, (s) => {
   s.key('D', 'major');
   const S = s.sections({ far: 4, intro: 4, verse1: 16, pre1: 8, chorus1: 16, verse2: 8, pre2: 8, chorus2: 16, bridge: 8, rise: 4, final: 8, flag: 4, line: 4, chant: 8, end: 2 });
 

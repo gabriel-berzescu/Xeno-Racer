@@ -232,7 +232,7 @@ const FLICK_OPEN = 'x....... ....x... x.x..... ..x.x.x. | x...x.x. xx.xx.xx x.xx
 const FLICK_CLOSE = 'x...x.x. xx.xx.xx x.xxxxxx xxxxxxxx';
 const FLICK_SHIFT = 'x.x.xx.x xxxxxxxx xxxxxxxx'; // three beats
 
-export default defineTrack({ id: 'neon-overdrive', title: 'Neon Overdrive', genre: 'Cyberpunk', bpm: 128, bars: 112, tail: 4, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'neon-overdrive', title: 'Neon Overdrive', genre: 'Cyberpunk', bpm: 128, bars: 112, tail: 4, album: 1, side: 'B', track: 1 }, (s) => {
   s.key('A', 'minor');
   const S = s.sections({ intro: 8, verse: 16, build: 8, drop: 16, break: 8, verse2: 8, build2: 8, drop2: 16, overdrive: 16, outro: 8 });
   if (HARMONY.length !== s.bars) throw new Error(`neon-overdrive: ${HARMONY.length} chords for ${s.bars} bars`);

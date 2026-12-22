@@ -131,7 +131,7 @@ const HYPERION: SynthOpts = {
 /** The pad: the supersaw pad without its sub-octave saws. */
 const PADP: SynthOpts = { preset: 'supersaw-pad', layers: [{ wave: 'saw', unison: 6 }], cutoff: 2200 };
 
-export default defineTrack({ id: 'orbital-resonance', title: 'Orbital Resonance', genre: 'Goa trance', bpm: 141, bars: 121, tail: 4.5, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'orbital-resonance', title: 'Orbital Resonance', genre: 'Goa trance', bpm: 141, bars: 121, tail: 4.5, album: 1, side: 'B', track: 7 }, (s) => {
   s.key('G', 'lydian');
   const S = s.sections({ dawn: 6, orbit: 12, pair: 12, theme: 12, ascent: 12, transit: 12, freefall: 12, build: 6, peak: 12, climax: 12, outro: 13 });
   const ORBIT = 3; // bars: the three-beat cycle is home on the bar line every third bar

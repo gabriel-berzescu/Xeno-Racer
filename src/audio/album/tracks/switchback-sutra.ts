@@ -150,7 +150,7 @@ const MONKS: SynthOpts = {
 /** The halo: the supersaw pad without its sub-octave saws, for the three notes of the mode that have no semitone neighbour. */
 const HALO: SynthOpts = { preset: 'supersaw-pad', layers: [{ wave: 'saw', unison: 5 }], cutoff: 1700 };
 
-export default defineTrack({ id: 'switchback-sutra', title: 'Switchback Sutra', genre: 'Goa trance', bpm: 147, bars: 128, tail: 5, album: 1, side: 'B' }, (s) => {
+export default defineTrack({ id: 'switchback-sutra', title: 'Switchback Sutra', genre: 'Goa trance', bpm: 147, bars: 128, tail: 5, album: 1, side: 'B', track: 3 }, (s) => {
   s.key('E', 'phrygian');
   const S = s.sections({ trailhead: 8, terraceE: 12, terraceF: 8, terraceG: 8, terraceA: 8, steep: 8, crest: 4, ridge: 16, tunnel: 8, light: 8, descent: 24, valley: 8, outro: 8 });
   const N = (name: string): number => s.note(name);
