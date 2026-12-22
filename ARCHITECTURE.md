@@ -647,6 +647,65 @@ shader programs it had.
 - **Development**: `?alice=300` stands a glass (45 m, its middle 30 m up) that far before the line of any circuit that has none;
   `?aliceflip=0` leaves everybody the right way round. `tests/alice.test.ts`.
 
+## The country beyond the glass: Alice Ring
+
+Alice Ring lies on the planet of a lone star thrown out of the galaxy long ago, six hundred thousand light years from home and six hundred
+thousand years from now. The three rings before it were worlds, each ten times further ahead and far greater than the last; the last ring
+of all is a hoop ninety metres across with a looking-glass in it, standing over the start straight (`TrackInfo.alice`: the section above
+says what it does to whoever drives through it). Light takes as long to cross that distance as the place is far ahead in time, so the
+galaxy in its sky is ours as it is on the evening the game is played. The land is the chessboard country of *Through the Looking-Glass*,
+the twelve corners are the book's twelve chapters in their order, and the race is a heritage event as on the rings before it. A circuit
+that is not this one gets the objects, numbers and shader programs it had.
+
+- **The lap** (`src/track/defs/alice.ts`): clockwise, 5.11 km, twelve corners, twenty metres of relief. The start straight is 1.18 km: a
+  car comes out of the wood at Waking, drives 350 m at itself in the glass, goes through, and has 300 m to the line and 530 m more to Lily.
+  The road is dead level from 230 m before the glass to 380 m beyond it, and unbanked and as wide on both sides under it, which is what a
+  glass asks for. Authored with the turtle layout and then turned by 185 degrees (`TURN`), which is the one choice of the layout that is
+  not about driving: the start straight runs away from azimuth 275 (`ALICE_ASTERN`), between the golden hour's sun (262) and dusk's (285),
+  so the sun goes down in the glass, a little to one side of the road's own image, and after dark the galaxy stands there.
+- **The board** (`TerrainParams.board`, a `BoardDef`; `ALICE_BOARD`): two unit vectors at right angles, an origin and the side of a square;
+  a place is on a white square where its file and its rank add up to an even number. It was laid on the road, not the road on it: the Red
+  Queen straight runs along the line v = 0 (the board is turned to her heading), the leg after the Knight is parallel to her 790.6 m away,
+  so a square is a quarter of that (197.64 m) and that leg is the line v = 4 squares, and `u0` puts a line between two files under the leg
+  before the Knight. So the Knight's corner is a corner of the board, and his move (two squares along, one across) is the run from Unicorn
+  into the corner and the leg from it to Queen. A brook runs along every line between two ranks and a hedge along every line between two
+  files, as in the book (`SceneryDef.country`); Gnat is where the road crosses the brook it has followed all the way down the Red Queen.
+- **The squares** (`XR_BOARD` in `src/track/scene/terrainMat.ts`): the meadow is sown in squares, white clover and crimson clover turn
+  about, with a headland of plain grass a few metres wide along every line. The two crops are for two kinds of people: a body that has been
+  through the glass once cannot live on ordinary food, and some who came through stayed. Near the eye a field is leaves and flower heads
+  (the meadow texture's own grain says where a head stands); the contrast of that goes down with the distance, so that where a head is
+  smaller than a pixel the field is the mean of its heads and leaves, and nothing shimmers or steps (a threshold on a fine noise drew
+  a lattice at forty metres). The drills run across the white squares and along the red ones, six metres apart, as far as they can be told
+  apart. The mown verge beside the road stays a verge, and rock, earth and gravel stay what they are. `LOOKS.alice` has no forest on its
+  far hills: the board runs to the horizon.
+- **The downs** (`TerrainParams.mountains`): from the cockpit a flat board is a few thin stripes, however large. So the land rises
+  beyond the circuit, 330 m in three kilometres, and the board goes up its flanks: a square on a hillside faces the eye, and from every
+  part of the lap the horizon is a chequered cloth. Humpty's crest is the highest place of the lap (28.7 m) and the lake inside Wool the
+  lowest (the water at 6.4 m).
+- **The sky** (`TrackInfo.home`, a `HomeGalaxy`; `EnvironmentSettings.home`, set by the game from the track; `HOME` and `homeHour` in
+  `src/render/environment.ts`): by day an ordinary sky under an ordinary sun, the game's six hours as they are. After dark there is no star
+  in it (`EnvSolution.stars` is 0 at every hour) and no moon (`moonVis` 0): a star thrown out of the galaxy has none for company. There is
+  the galaxy (`EnvSolution.home`: how much of it shows, twice as early as stars would, so it is the first thing in the dusk and the only
+  one; nothing of it under a rain deck).
+- **Home** (`homeGalaxy` in `src/render/skyShader.ts`, compiled into the sky dome's fifth program, `SkyDome.homeMaterial`, `XR_HOME`):
+  the Milky Way face on. A disc of 100 000 light years at 600 000 is 9.5 degrees wide; it is drawn at 17, as this game draws its suns
+  and its moons larger than they are. On the tangent plane of where it stands: a bulge and a bar of old yellow stars (the bar a quarter
+  as long as the disc is wide, twenty degrees off the axis), two great arms and two lesser ones on a logarithmic spiral with a pitch of
+  sixteen degrees, pulled about by the shared noise (more the further out: no arm is as tidy as its equation), blue where stars are
+  being made and knotted with them, a little pink in the knots, dust along the inner edge of every arm, and a halo that is hardly
+  there. The air dims it toward the horizon as it would a star; the clouds are in front of it. `winding` says which way the arms go; for
+  whoever has been through the glass it is the other way, with everything else.
+- **The night's light is the galaxy's** (`homeHour`): the light-casting body of the night stands where the galaxy does (sixteen degrees
+  up, straight astern of the start straight), not where the game's moon would, and it is nearly white and a little warm (`HOME.colour`:
+  the light of all the stars of a galaxy together, where moonlight reads blue). So after dark every shadow on the circuit points away
+  from home. This is the one large lie of the place, and it is told on purpose: the whole galaxy at that distance is as bright as one
+  bright star, a full moon is a hundred and eighty thousand times that, and the picture is exposed for it as a camera would be, the
+  ground lit to match. The floodlights do the real work. The sun visibility map is made for that light as for a low sun, and the far
+  downs are not high enough to hide it from the road.
+- **The glass and the sky** are placed for each other: at the golden hour the sun stands in the glass thirteen degrees to one side, at
+  dusk its glow is in the middle of it, and at night the middle of the galaxy is in it from about 250 m out and the whole of it from 160 m (the
+  top of the disc is 75 m above the road, the galaxy's upper edge 24 degrees up).
+
 ## The Mammoth: all-wheel drive and the all-terrain tyre
 
 `CARS[4]`, class `SUV`: 2.45 t, 710 hp, 8 speeds, 4x4 on 315/55R20 all-terrain tyres. It is the one car with all-wheel drive and with an all-terrain tyre, and the numbers

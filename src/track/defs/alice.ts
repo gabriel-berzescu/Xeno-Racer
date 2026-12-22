@@ -135,7 +135,7 @@ const widths = (): Key[] => [
 ];
 
 // elevation: the start straight level at 24 m (dead level under the glass), up a little to Lily, down the Red Queen to the first
-// brook, on down to the lake (8 m, the lowest place of the lap), the climb to Humpty's crest (28.5 m), the fall through Lion and
+// brook, on down to the lake (8 m, the lowest place of the lap), the climb to Humpty's crest (28.7 m), the fall through Lion and
 // Unicorn to the Knight, and the climb back through the wood
 const pvi: Pvi[] = [
   { at: m('main0', 80), y: 24.0, vc: 80 },
