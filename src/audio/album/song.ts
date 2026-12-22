@@ -40,6 +40,7 @@ import { AcousticKit, AcousticKitOpts } from './instruments/acoustic-kit';
 import { BassGuitar, BassGuitarOpts, Guitar, GuitarOpts, guitarChord } from './instruments/guitar';
 import { Pluck, PluckOpts } from './instruments/pluck';
 import { Piano, PianoOpts } from './instruments/piano';
+import { WorldKit, WorldKitOpts } from './instruments/world-kit';
 
 export type { LaneCurve, LfoWave } from './engine';
 export { Pattern, PatternBuilder, euclid, articulation, FLAG };
@@ -66,6 +67,8 @@ export { PLUCK_PRESETS } from './instruments/pluck';
 export type { PluckOpts } from './instruments/pluck';
 export { PIANO_PRESETS } from './instruments/piano';
 export type { PianoOpts } from './instruments/piano';
+export { WORLD_PRESETS } from './instruments/world-kit';
+export type { WorldKitOpts } from './instruments/world-kit';
 
 // ── track definition ─────────────────────────────────────────────────────────
 
@@ -675,6 +678,13 @@ export class Song {
    */
   piano(opts?: PianoOpts | string, mix: MixOpts = {}): ChannelHandle<Piano> {
     return this.add('piano', (c) => new Piano(c, opts), { name: nameOf(opts), ...mix });
+  }
+  /**
+   * World percussion: seven kits chosen by the preset, written in drum lanes like the acoustic kit: taiko, tabla, darbuka, orchestral,
+   * crowd, temple, metal (each preset's doc lists its parts). The tuned parts (tabla, kettledrums, bowl, pipe) follow the song's key.
+   */
+  worldKit(opts?: WorldKitOpts | string, mix: MixOpts = {}): ChannelHandle<WorldKit> {
+    return this.add('world', (c) => new WorldKit(c, opts, () => this.keySig), { name: nameOf(opts), ...mix }, false, 'worldKit');
   }
 
   /** A bus (group) channel: route channels to it with `bus: 'name'` in their mix options. */
