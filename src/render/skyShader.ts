@@ -257,6 +257,51 @@ vec3 galaxy(vec3 d) {
   return vec3(0.46, 0.52, 0.74) * band * (0.15 + 0.85 * dust) * (0.55 + 1.2 * core);
 }
 
+#ifdef XR_HOME
+uniform vec4 uHome;       // where the galaxy stands (unit vector), and how much of it shows (0..1)
+uniform vec3 uHomeShape;  // its angular radius (rad), which way it is wound (+-1), how it is turned about the line of sight (rad)
+// The galaxy people came from, face on, from far above its disc: a bulge and a bar of old yellow stars, two great arms and two
+// lesser ones wound at twelve and a half degrees, blue where stars are being made and knotted with them, dust along their inner
+// edges. Nothing else is in this sky.
+vec3 homeGalaxy(vec3 d) {
+  vec3 c = uHome.xyz;
+  float mu = dot(d, c);
+  if (mu < 0.55) return vec3(0.0);
+  vec3 ax = normalize(cross(vec3(0.0, 1.0, 0.0), c));
+  vec3 ay = cross(c, ax);
+  vec2 q = vec2(dot(d, ax), dot(d, ay)) / (mu * tan(uHomeShape.x));
+  float cr = cos(uHomeShape.z);
+  float sr = sin(uHomeShape.z);
+  q = vec2(cr * q.x - sr * q.y, sr * q.x + cr * q.y);
+  q.x *= uHomeShape.y;
+  float r = length(q);
+  if (r > 1.3) return vec3(0.0);
+  float n1 = texture2D(uNoise, q * 0.31 + 0.37).r;
+  float n2 = texture2D(uNoise, q * 0.9 + 0.11).g;
+  float n3 = texture2D(uNoise, q * 2.3 + 0.71).b;
+  // a logarithmic spiral: the angle an arm is at goes with the logarithm of the distance (cot 16 degrees = 3.5); no arm is as
+  // tidy as that, so the noise pulls it about, more the further out
+  float ph = atan(q.y, q.x) - 3.5 * log(max(r, 0.03) / 0.14) + (1.5 * (n1 - 0.5) + 0.8 * (n2 - 0.5)) * (0.5 + r);
+  float major = pow(0.5 + 0.5 * cos(2.0 * ph), 2.6);
+  float minor = pow(0.5 - 0.5 * cos(2.0 * ph), 5.0) * 0.32 * (0.4 + 1.2 * n1);
+  float arms = (major + minor) * smoothstep(0.1, 0.26, r);
+  float edge = 1.0 - smoothstep(0.7, 1.15, r + 0.3 * (n1 - 0.5));
+  float disc = exp(-r / 0.3) * edge;
+  float knots = smoothstep(0.46, 0.84, n2 * 0.45 + n3 * 0.55);
+  float dust = pow(0.5 + 0.5 * cos(2.0 * ph - 0.9), 4.0) * smoothstep(0.08, 0.26, r) * (0.3 + 1.4 * n3);
+  // (the bar lies twenty degrees off the axis; it is a quarter as long as the disc is wide)
+  vec2 b = vec2(0.94 * q.x + 0.34 * q.y, -0.34 * q.x + 0.94 * q.y);
+  float bar = exp(-(b.x * b.x) / 0.02 - (b.y * b.y) / 0.0032);
+  float bulge = exp(-(r * r) / 0.0042);
+  vec3 col = vec3(1.0, 0.8, 0.56) * (bulge * 1.7 + bar * 0.6 + disc * (0.3 + 0.25 * n2))
+    + vec3(0.6, 0.75, 1.0) * disc * arms * (0.5 + 2.9 * knots)
+    + vec3(1.0, 0.42, 0.52) * disc * arms * smoothstep(0.72, 0.9, n3 * 0.55 + n2 * 0.45) * 1.6;
+  col *= 1.0 - 0.66 * clamp(dust, 0.0, 1.0) * (1.0 - bulge);
+  // a halo of old stars round it all, hardly there
+  col += vec3(0.9, 0.85, 0.8) * 0.012 * exp(-r / 0.5);
+  return col * 0.34;
+}
+#endif
 #ifdef XR_ORBITAL
 ${orbitalSkyChunk}
 #endif
@@ -389,6 +434,10 @@ void main() {
 #endif
   }
 
+#ifdef XR_HOME
+  // far outside the galaxy: no star and no moon, and home, dimmed by the air toward the horizon as a star would be
+  if (uHome.w > 0.004) col += homeGalaxy(d) * uHome.w * smoothstep(-0.02, 0.2, d.y);
+#else
   // night: stars, galaxy, moon
   if (uStars > 0.01) {
     float horizonFade = smoothstep(0.0, 0.25, d.y);
@@ -405,6 +454,7 @@ void main() {
   }
 #endif
   if (uMoonVis > 0.01) col += moon(d, uMoonVis);
+#endif
   if (uAurora > 0.01) col += aurora(d) * uAurora * 0.13;
 #endif
 

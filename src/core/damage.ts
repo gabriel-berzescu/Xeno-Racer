@@ -91,6 +91,12 @@ export interface RubEvent {
 
 export type DamageEvent = HitEvent | RubEvent;
 
+/** The same event on the other side of the car: a car that is the other way round (through a looking-glass) took it on its other flank. */
+export function turnOverEvent(e: DamageEvent): DamageEvent {
+  const over = (v: V3): V3 => [-v[0] + 0, v[1], v[2]];
+  return { ...e, p: over(e.p), n: over(e.n), slide: over(e.slide) };
+}
+
 /** An event on a replay's timeline: `f` is the replay frame it happened after (fractional: between two frames). */
 export interface StampedEvent {
   f: number;
@@ -906,7 +912,12 @@ export interface CarDamageControl {
   onEvent: ((e: DamageEvent) => void) | null;
   /** The other car at a world point (its paint and velocity), for car-to-car contacts. */
   otherAt: ((x: number, y: number, z: number) => ContactOther | undefined) | null;
-  /** Light output right now of headL, headR, tailL, tailR (0..1, flicker included): what the lights and effects around the car follow. */
+  /**
+   * The car is the other way round (CarVisual.setMirrored): the record, and every event, is in the car's own frame, whose left is then the
+   * right of the state's.
+   */
+  readonly mirrored: boolean;
+  /** Light output right now of headL, headR, tailL, tailR (0..1, flicker included; the state's left and right): what the lights and effects around the car follow. */
   readonly lamps: Readonly<Float32Array>;
   /** The car's body colour, 0xRRGGBB (the debris of a hit is painted with it). */
   readonly paint: number;

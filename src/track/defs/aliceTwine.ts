@@ -7,11 +7,11 @@
  * and the light is all in front of one. It takes the road in fifty metres after the Knight, where the leg along the fourth rank's
  * line begins to bend.
  */
-import type { TwineDef } from '../types';
+import type { BoardDef, TwineDef } from '../types';
 import { m } from './dsl';
 
 /** `board`: ALICE_BOARD, handed over by alice.ts (this file is one of the things that one is made of). */
-export function aliceTwine(board: { square: number; ux: number; uz: number; vx: number; vz: number; u0: number; v0: number }): TwineDef {
+export function aliceTwine(board: BoardDef): TwineDef {
   const u0 = board.u0 + 5 * board.square;
   const area = { ux: board.ux, uz: board.uz, vx: board.vx, vz: board.vz, u0, u1: 1618, v0: 532, v1: 884, round: 38 };
   // the floor of the wood on the ground's own material: eight discs that fill the box and stay inside it

@@ -277,14 +277,15 @@ export class CarSoundImpl implements CarSound {
     } else this.offTick = 0;
     this.wasSilent = silent;
     n.node.port.postMessage(v);
-    if (second === null) {
+    if (second === null && !heard.mirrored) {
       applySpatial(n, f.sp, st.position.x, st.position.y, st.position.z);
       return;
     }
     // split screen: the sound worked out for `heard` goes into the real listener's frame (the engine's place into `sp`, the car's own
     // place, for an opponent's chassis voice, apart)
     const sp = f.sp;
-    const p = placeSplit(host.listener, heard, this.seat, this.isPlayer, sp, st.position.x, st.position.y, st.position.z, this.placed);
+    // (alone, with the ears the other way round: the same, without the swing that tells two humans apart)
+    const p = placeSplit(host.listener, heard, this.seat, this.isPlayer && second !== null, sp, st.position.x, st.position.y, st.position.z, this.placed);
     sp.x = p.x;
     sp.y = p.y;
     sp.z = p.z;

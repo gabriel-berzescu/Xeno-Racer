@@ -55,6 +55,7 @@ import {
   drawsOnFrame,
   makeQuad,
   makeWindowView,
+  mirroredPose,
   quadFromMatrix,
   quadPixelSize,
   quadSeenBy,
@@ -122,7 +123,7 @@ export const SPRAY = { nearFrom: 7, nearTo: 18, alpha: 0.5, light: 0.8 };
 const DOOR_CONVEX = 1.2;
 
 /** A render target with a depth texture, plus (for the particle pass) a second depth texture it can read while drawing. */
-class MirrorTarget {
+export class MirrorTarget {
   readonly color: WebGLRenderTarget;
   private copy: WebGLRenderTarget | null = null;
   w: number;
@@ -251,6 +252,7 @@ export class MirrorSystem {
 
   private readonly flares = new LampFlares();
 
+  private handed = false;
   private skid: Object3D | null | undefined;
   private frameIndex = 0;
   private rain = 0;
@@ -358,12 +360,13 @@ export class MirrorSystem {
       const screen = g.kind === 'camera';
       const mat = new ShaderMaterial({
         name: screen ? 'xr.mirror.screen' : 'xr.mirror.glass',
-        defines: screen ? { XR_SCREEN: '' } : {},
+        defines: { ...(screen ? { XR_SCREEN: '' } : {}), ...(this.handed ? { XR_ALICE: '' } : {}) },
         uniforms: {
           uMap: new Uniform<Texture | null>(null),
           uTint: new Uniform(screen ? new Color(0.95, 0.97, 1.0) : g.convex >= DOOR_CONVEX ? new Color(0.78, 0.82, 0.86) : new Color(0.88, 0.9, 0.93)),
           uRain: new Uniform(0),
           uTime: new Uniform(0),
+          ...(this.handed ? { uHand: new Uniform(1) } : {}),
           uSize: new Uniform(new Vector2(g.halfW * 2, g.halfH * 2)),
         },
         vertexShader: glassVertex,
@@ -483,6 +486,7 @@ export class MirrorSystem {
       // (hideGlass cleared `visible` for the draw: the car's own state is in hiddenGlass)
       if (!this.hiddenGlass[i].visible && !force) continue;
       quadFromMatrix(e.mesh.matrixWorld, e.halfW, e.halfH, g.quad);
+      if (g.material.uniforms.uHand) g.material.uniforms.uHand.value = mirroredPose(e.mesh.matrixWorld) ? -1 : 1;
       let eye = _eye;
       if (force) {
         // the warm-up frame draws every mirror from a viewer 0.7 m in front of it, whatever the camera happens to see
@@ -572,8 +576,34 @@ export class MirrorSystem {
     cam.updateMatrixWorld(true);
   }
 
+  /**
+   * The circuit has a looking-glass: the player's car can be the other way round, and the glass of the cars attached from now on has a
+   * program that knows it (no other circuit's glass changes).
+   */
+  setHanded(on: boolean): void {
+    this.handed = on;
+  }
+
+  /** The picture is shown turned over (a circuit with a looking-glass): the strip, which is drawn over it afterwards, goes with it. */
+  setMirrored(on: boolean): void {
+    this.hudMat.uniforms.uFlip.value = on ? 0 : 1;
+  }
+
+  /**
+   * A reflection that is not the car's (the looking-glass, aliceGlass.ts): the scene and the particles into `t`, right after the picture
+   * of `main` was drawn, with its shadow maps and its matrices.
+   */
+  drawScene(t: MirrorTarget, cam: PerspectiveCamera, main: PerspectiveCamera): void {
+    const auto = this.scene.matrixWorldAutoUpdate;
+    this.scene.matrixWorldAutoUpdate = false;
+    this.draw(t, cam, false);
+    this.scene.matrixWorldAutoUpdate = auto;
+    this.renderer.setRenderTarget(null);
+    this.hooks.setView(main);
+  }
+
   /** One mirror pass: the scene, then the particles, into `t`. */
-  private draw(t: MirrorTarget, cam: PerspectiveCamera): void {
+  private draw(t: MirrorTarget, cam: PerspectiveCamera, flares = true): void {
     const r = this.renderer;
     const end = this.hooks.time?.('mirror ' + t.name) ?? null;
     const cpu0 = performance.now();
@@ -584,7 +614,7 @@ export class MirrorSystem {
     r.setRenderTarget(t.color);
     r.clear(true, true, false);
     r.render(this.scene, cam);
-    if (this.flares.n > 0) {
+    if (flares && this.flares.n > 0) {
       // the lamps' glare, over the picture and under the spray (which veils it)
       this.flares.fit(t.w, t.h);
       r.setRenderTarget(t.color);

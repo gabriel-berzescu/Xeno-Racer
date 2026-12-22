@@ -28,6 +28,7 @@ import type {
   TrackInfo,
   Weather,
 } from '../core/contracts';
+import { fitLaps } from '../core/alice';
 import { sanitizeForecast } from '../core/forecast';
 import { opponentLivery } from './liveries';
 
@@ -46,15 +47,15 @@ const PLAYER_COLOR = '#16e0bd';
 const FALLBACK_COLOR = '#8a93a3';
 
 /**
- * The calendar is fixed: nine circuits, nine rounds, each circuit once and on the day that is most its own. A golden hour at Aurelia to
+ * The calendar is fixed: ten circuits, ten rounds, each circuit once and on the day that is most its own. A golden hour at Aurelia to
  * begin; a cloudy morning on the Kuroyama pass; a clear night at Isvik, under the northern lights. Then the weather of the season: at Porto
  * Vela the dusk starts dry under cloud and the rain comes during the race (when and how hard is fixed for the season, so a restart repeats
  * it), Brennwald is the thunderstorm, and the night at Xenon Ring starts in the rain, the road a mirror for the neon, and dries as the race
- * goes on. The last three rounds leave the ground, each ten times further into the years to come: Hyperion Ring from its golden hour,
- * where a sunset, a night and a sunrise go by before the flag, Halcyon Ring at dawn, and Solstice Ring at dusk, where the sun does not
- * set but goes out (a season that began in a golden hour ends in the last light). The cup came to five circuits twice (ten rounds) while
- * there were fewer, to seven once before the eighth was built and to eight before the ninth; a season saved then keeps the calendar it was
- * saved with.
+ * goes on. The last four rounds leave the ground, each ten times further into the years to come: Hyperion Ring from its golden hour,
+ * where a sunset, a night and a sunrise go by before the flag, Halcyon Ring at dawn, Solstice Ring at dusk, where the sun does not set but
+ * goes out, and Alice Ring on a clear night under one galaxy and no star, driven twice each way round (a season that began in a golden
+ * hour ends with home in the sky). The cup came to five circuits twice (ten rounds) while there were fewer, to seven once before the eighth
+ * was built, to eight before the ninth and to nine before the tenth; a season saved then keeps the calendar it was saved with.
  */
 export const CALENDAR: readonly { trackId: string; environment: EnvironmentSettings; forecast?: Forecast }[] = [
   { trackId: 'aurelia', environment: { timeOfDay: 'golden', weather: 'clear' } },
@@ -66,6 +67,7 @@ export const CALENDAR: readonly { trackId: string; environment: EnvironmentSetti
   { trackId: 'hyperion', environment: { timeOfDay: 'golden', weather: 'clear' } },
   { trackId: 'halcyon', environment: { timeOfDay: 'dawn', weather: 'clear' } },
   { trackId: 'solstice', environment: { timeOfDay: 'dusk', weather: 'clear' } },
+  { trackId: 'alice', environment: { timeOfDay: 'night', weather: 'clear' } },
 ];
 
 /** The weather change a round really runs at this many laps (a one-lap race is over before it would come). */
@@ -77,10 +79,10 @@ const LENGTH_FACTOR: Record<ChampionshipLength, number> = { short: 0.5, standard
 const LAPS_FALLBACK = 3;
 const LAPS_MAX = 50;
 
-/** Laps of a round: the track's own default scaled by the chosen race length (never fewer than one). */
-export function lapsFor(defaultLaps: number, length: ChampionshipLength): number {
+/** Laps of a round: the track's own default scaled by the chosen race length (never fewer than one; even where the circuit has a looking-glass). */
+export function lapsFor(defaultLaps: number, length: ChampionshipLength, track?: TrackInfo): number {
   const base = Number.isFinite(defaultLaps) && defaultLaps > 0 ? defaultLaps : LAPS_FALLBACK;
-  return Math.min(LAPS_MAX, Math.max(1, Math.round(base * LENGTH_FACTOR[length])));
+  return fitLaps(track, Math.min(LAPS_MAX, Math.max(1, Math.round(base * LENGTH_FACTOR[length]))), LAPS_MAX);
 }
 
 /** The calendar and rules as the setup screen previews them. */
@@ -88,12 +90,13 @@ export function championshipDef(tracks: readonly TrackInfo[]): ChampionshipDef {
   return {
     name: CHAMPIONSHIP_NAME,
     rounds: CALENDAR.map((c) => {
-      const base = tracks.find((t) => t.id === c.trackId)?.defaultLaps ?? LAPS_FALLBACK;
+      const track = tracks.find((t) => t.id === c.trackId);
+      const base = track?.defaultLaps ?? LAPS_FALLBACK;
       return {
         trackId: c.trackId,
         environment: { ...c.environment },
         ...(c.forecast ? { forecast: c.forecast } : {}),
-        laps: { short: lapsFor(base, 'short'), standard: lapsFor(base, 'standard'), long: lapsFor(base, 'long') },
+        laps: { short: lapsFor(base, 'short', track), standard: lapsFor(base, 'standard', track), long: lapsFor(base, 'long', track) },
       };
     }),
     points: [...POINTS],
@@ -245,12 +248,15 @@ const forecastSeedFor = (seed: number, round: number): number => 1 + (Math.abs(M
 
 export function createChampionship(o: CreateOptions): ChampionshipState {
   const setup = sanitizeSetup(o.setup);
-  const calendar: ChampionshipRound[] = CALENDAR.map((c, i) => ({
-    trackId: c.trackId,
-    environment: { ...c.environment },
-    laps: lapsFor(o.tracks.find((t) => t.id === c.trackId)?.defaultLaps ?? LAPS_FALLBACK, setup.length),
-    ...(c.forecast && c.forecast !== 'stable' ? { forecast: c.forecast, forecastSeed: forecastSeedFor(o.seed, i) } : {}),
-  }));
+  const calendar: ChampionshipRound[] = CALENDAR.map((c, i) => {
+    const track = o.tracks.find((t) => t.id === c.trackId);
+    return {
+      trackId: c.trackId,
+      environment: { ...c.environment },
+      laps: lapsFor(track?.defaultLaps ?? LAPS_FALLBACK, setup.length, track),
+      ...(c.forecast && c.forecast !== 'stable' ? { forecast: c.forecast, forecastSeed: forecastSeedFor(o.seed, i) } : {}),
+    };
+  });
   const name = o.playerName.trim() || 'You';
   const drivers: ChampionshipDriver[] = [
     { id: PLAYER_ID, name, isPlayer: true, color: PLAYER_COLOR },

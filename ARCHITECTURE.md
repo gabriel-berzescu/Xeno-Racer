@@ -33,6 +33,9 @@ Solstice Ring, sixty thousand years on, is the rule in another light: rock, sand
 the light itself, which falls straight down at every hour and changes only its colour (see The ring round its
 star and canyon country); the one bright thing a person made is the cloth people sit under.
 
+Alice Ring, six hundred thousand years on, is the rule once more: downs, a lake, a sky. What is new there is one plain hoop across the
+start straight with a looking-glass in it (see The looking-glass), and a night with no star in it and one galaxy (`TrackInfo.home`).
+
 ## Layout and ownership
 
 | Path | Owner | What |
@@ -331,7 +334,7 @@ sets none of them gets the very same objects, numbers and shader programs as bef
 - **Cost** (High, 1920x1080, a night race of twelve, sampled every 2.5 s round a lap): 381 draw calls and 1.38 M triangles on average, 594 and
   2.0 M at the most. Porto Vela in the same race, run
   side by side: 447 and 1.66 M on average, 774 and 2.27 M at the most, and a frame a tenth longer.
-- **The Xeno Cup** comes to Xenon Ring once, in round six of nine, the last one on the ground: the night in the rain that clears. (The cup came
+- **The Xeno Cup** comes to Xenon Ring once, in round six of ten, the last one on the ground: the night in the rain that clears. (The cup came
   to five circuits twice while there were fewer; a season saved then keeps its calendar: `tests/championship.test.ts`, `tests/isvik.test.ts`.)
 
 ## Orbital circuits
@@ -406,7 +409,7 @@ before: the sky's ordinary program is the same source with `XR_ORBITAL` undefine
 - **The future at the trackside** (`SceneryDef.hover`; `src/track/scene/hover.ts` and `hoverKit`, `hoverTerrace`, `hoverDrones`, `hoverSky`, `hoverBanner`): seven hovering grandstands (a white hull, tiers of spectators that are strips of the hull's own mesh, a canopy, a ring of pale light under each and a pool of it on the ground that is always drawn, black by day, so that it comes up with the dark without a step), camera drones every 150 m and four marshal drones in one instanced draw call, six lanes of traffic in the sky that follow the ring's floor, and the event's name in the air over the back of the grid. The quiet lines of light (the pit wall, the grandstand fence, the wall of the Edge) and the ring over the start line are the neon kit's, with options Xenon Ring sets none of: `NeonDef.stripSpans` (strips on stretches only), a ring's inner colour, the frames' colour, `chunk`.
 - **No shader after the start** holds through a whole day: `renderer.info.programs` is 83 on the grid of a twelve-car race started at golden hour and 83 four minutes later, after a sunset, a night and a sunrise.
 - **Cost** (High, 1920x1080, that race, in stretches of 30 s): 347 to 536 draw calls and 1.58 to 2.40 M triangles on average per stretch, a frame in 7.0 ms at the median. Brennwald in a night race of twelve, counted the same way: 405 to 651 calls and 2.7 to 4.1 M triangles.
-- **The last round but two of the Xeno Cup** (`CALENDAR` in `src/game/championship.ts`): the cup comes to every circuit once, each on the day that is most its own, and its last three rounds are off the ground: this one, from the golden hour, on a clear day with nothing in the forecast (the sky is the round), then Halcyon Ring and Solstice Ring. A round's hour is the hour its day starts at: a standard race of three laps sees the sunset in its first corners, Saturn in the night, and the sunrise before the flag (`tests/hyperion.test.ts`).
+- **The last round but three of the Xeno Cup** (`CALENDAR` in `src/game/championship.ts`): the cup comes to every circuit once, each on the day that is most its own, and its last four rounds are off the ground: this one, from the golden hour, on a clear day with nothing in the forecast (the sky is the round), then Halcyon Ring, Solstice Ring and Alice Ring. A round's hour is the hour its day starts at: a standard race of three laps sees the sunset in its first corners, Saturn in the night, and the sunrise before the flag (`tests/hyperion.test.ts`).
 
 ## The great ring and the atoll: Halcyon Ring
 
@@ -483,7 +486,7 @@ nothing of what a habitat ring changes applies to it. A circuit that is neither 
 - **Cost** (High, 1920x1080, that race, in stretches of about 20 s round the lap): 268 to 549 draw calls and 1.77 to 2.52 M triangles on average
   per stretch (the most on the grid, the least in the wood, where the giants keep the island's own trees off), a frame in 7.7 ms at the
   median. On Low from the cockpit: 297 calls, 1.39 M triangles. A rainy night that clears: 81 programs at the start and 81 after the sky has opened.
-- **The last round but one of the Xeno Cup**: at dawn, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/halcyon.test.ts`). At dawn the
+- **The last round but two of the Xeno Cup**: at dawn, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/halcyon.test.ts`). At dawn the
   lit half of the arch is the southern one, which stands over Meridian ahead of the grid, and the Causeway is driven toward the rising sun.
 
 ## The ring round its star and canyon country: Solstice Ring
@@ -575,13 +578,139 @@ numbers and shader programs it had.
 - **No shader after the start** holds: `renderer.info.programs` is 78 on the grid of a twelve-car race at golden hour and 78 a lap later.
 - **Cost** (High, 1920x1080, that race, in stretches of about 20 s round the lap): 290 to 437 draw calls and 1.63 to 1.91 M triangles on average
   per stretch, a frame in 7.7 ms at the median.
-- **The last round of the Xeno Cup**: at dusk, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/solstice.test.ts`): the foil's
-  edge is across the sun, an ember of what noon has, under a sky gone to plum, and the floodlights are on. A season that began in a golden
-  hour ends in the last light.
+- **The last round but one of the Xeno Cup**: at dusk, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/solstice.test.ts`): the foil's
+  edge is across the sun, an ember of what noon has, under a sky gone to plum, and the floodlights are on. It is the
+  last light of the season: the round after it is a night.
 - **The warm-up frame and far trees** (`src/render/casters.ts`): the grid stands on bare rock, and the nearest tree is in the canyon. A block of
   trees casts and is shown only while the camera is near, so the hidden warm-up frame never met its depth program, and it was built in the
   race when the first car reached the Narrows. Such a block is marked (`userData.xrNearCaster`), its kind is taken though it is hidden, and
   it is shown for that frame with the depth material of its own.
+
+## The looking-glass: a lap the right way round, a lap the other
+
+A circuit with a looking-glass (`TrackInfo.alice`, an `AliceGlass`: how far before the line it stands, the radius of the disc, the height of
+its middle) has a mirror standing across the road. A car goes through it once a lap, and its driver comes out the other way round: the
+picture, the stick, the map and the ears are turned over, left for right, until the next time through puts them right. So the lap learned
+going right is driven going left, and a race has an even number of laps. A circuit without one gets the objects, numbers, passes and
+shader programs it had.
+
+- **Nothing on the track knows.** The physics, the collisions, the AI, the racing line, lap times and ghosts are those of the one track that
+  is built. What is turned over belongs to whoever has been through: a view (`ViewHand`, one per seat), and how each car is drawn.
+- **The arithmetic** (`src/core/alice.ts`, pure): `glassPlane` stands the disc on the track; `glassCrossing` says whether a car's step from
+  one frame to the next took it through (+1) or back out (-1), by the glass itself and not by the distance along the lap, so that the count
+  changes on the very frame the car passes behind it. `RaceSession` keeps the count (`EntrantProgress.through`); odd is the other way
+  round. A step longer than 60 m is a car that was put somewhere, and counts for nothing.
+- **Which way round a view is** (`Game.turnView`): as its car, unless the straight line from the camera to the car goes through the disc
+  (`throughGlass`): then the car has gone through and the camera behind it has not, and what the camera sees is still this side. A camera that
+  rides on the car (cockpit, hood, bumper) turns over with it, when the camera goes through (`turnCars`). Either way the picture turns on the
+  frame the camera passes the glass. A car on the centreline stays there; one two metres to the right of it comes out two metres to the
+  left, and a blink of silver (`FinalEffect.silver`, `SILVER_TAU`) covers the road changing sides. A TV camera does not look for its car
+  through the glass (`CameraRig.setGlass`), so the director cuts to one on the far side.
+- **The picture** (`letFlip` in `renderSystem.ts`): the last full-screen pass of the chain draws its triangle mirrored on the canvas
+  (`gl_Position.x` times a uniform). What the pass reads comes from the triangle's own uv, so nothing before it knows: the bloom, the blur, the
+  anti-aliasing and the wet road's reflections are worked out on the track as it is. No pass is added. The vertex shader is the
+  `postprocessing` library's, patched by its text (`FLIP_FROM`): if a new version of the library changes it, the console says so and the
+  picture stays as it is. In a split screen the uniform is set before each view. The HUD strip of the hood and bumper views is drawn over the
+  picture afterwards and is turned over by its own uniform.
+- **The stick and the look** (`handed` in `Game`): the steering goes into the steering filter the way round the track has it, so the
+  filter's help with a slide still helps; the menus, which read the same input, are not touched. A dev autopilot drives the track and needs
+  nothing. `CameraRig.turnOver` keeps a held look, and the driver's head, where they are on the screen.
+- **The HUD** is told everything as the driver sees it (`buildHud`: steering, lateral g, the order of the tyres; `updateSpotter`), and
+  `HudState.mirrored` turns the minimap over. Nothing with writing on it is turned over.
+- **The ears** (`ListenerState.mirrored`, `transplant` in `src/audio/spatial.ts`): a car's sound is put on the other side of the median plane of
+  whoever hears it, as far ahead and as far off. In a split screen each seat has its own.
+- **The cars** (`CarVisual.setMirrored`): a car that has been through an odd number of times is scaled by -1 across, whoever looks at it.
+  Shown to its own driver, turned over twice, it is the car it always was: the wheel on the same side, the display to be read, the
+  same number on the door. To a driver on the other hand (one it has lapped, or been lapped by) its number is backwards. The state it is given
+  stays the track's, so the wheels are taken from the other side of it. The damage record is the car's own (`turnOverEvent`: a hit on the
+  track's left is on the right flank of a car that is the other way round), and `MechLink` hands it to the physics the way round the track has
+  it (`turnOverEffects`), so that a car pulls to the side of its bent wheel on every lap. The cockpit's mirrors read a mirrored mesh
+  (`quadFromMatrix`), and the windscreen's wiper is drawn the other way round before the picture is turned over.
+- **The glass** (`src/render/aliceGlass.ts`, `aliceView.ts`): a mirror like the car's own (`mirrorMath.ts`), drawn after its view with that view's
+  shadow maps, for the next frame. What is drawn is the part of the disc in the picture (`glassWindow`), as through a window: from afar a
+  narrow view of a few pixels, close by never more than a screenful. Every frame within 140 m on the road toward it, every second or
+  third from further off or from beside the road (`glassRate`), and none from beyond a kilometre or at a slant (`glassLive`), nor in the
+  car's own mirrors: there it is a plain sky. From the cockpit the player's car is shown whole in it. It is opaque, which is what makes the
+  crossing work: a car that has gone through is behind it, and nobody sees it turn over. Close to the eye it goes over to silver. The hoop
+  round it is a plain ring of metal, `HOOP`.
+- **The laps** (`lapStep`, `fitLaps`): the setup's stepper goes in twos from two, the championship and `?laps=` round up to an even number.
+  A driver classified a lap down has gone through an odd number of times and goes home the other way round: the results print the
+  name mirrored (`RaceResultEntry.mirrored`).
+- **The last round of the Xeno Cup** is at Alice Ring, on a clear night with nothing in the forecast (`CALENDAR` in `src/game/championship.ts`,
+  `tests/alice-ring.test.ts`): 2, 4 or 8 laps, so that at the standard length it is driven twice each way round. A season that began in a
+  golden hour ends with home in the sky.
+- **The replay** has one more bit in each car's flags, and between two frames either side of the glass a car turns over where it goes
+  through (`ReplayPlayer.mirrored`).
+- **Where to stand it**: at least 280 m before the line (a time trial rolls out 250 m before it), on a stretch that is straight, level and
+  unbanked for a couple of hundred metres before it, with the same width and barriers on both sides. The disc is wider than the road at the
+  ground, and what stands across its plane is cut by it.
+- **No shader after the start** holds over a lap and a half with every camera in turn, on Aurelia with a glass on it: `renderer.info.programs` is 71 on the
+  grid of a twelve-car race at golden hour and 71 at the end, 73 and 73 in a night race whose rain clears, 70 and 70 in a split screen.
+- **Cost** (High, 1920x1080, twelve cars at golden hour, Aurelia with a glass on it, the same approach with the reflection drawn and not; GPU at the
+  median): in the chase view 7.0 ms a frame becomes 7.6 from 230 m before the glass, 7.8 from 80 m and 8.2 in the last 30 m; from the cockpit, with
+  its mirrors, 8.2 becomes 10.3 at the most; in a split screen, where the two views draw theirs in turn, 9.6 to 9.9 becomes 10.8 to 11.1. 180 to 280 draw
+  calls and 0.7 to 1.2 M triangles more, and 1.7 to 2 ms of CPU for a pass. Past the glass and round the rest of the lap, nothing.
+- **Development**: `?alice=300` stands a glass (45 m, its middle 30 m up) that far before the line of any circuit that has none;
+  `?aliceflip=0` leaves everybody the right way round. `tests/alice.test.ts`.
+
+## The country beyond the glass: Alice Ring
+
+Alice Ring lies on the planet of a lone star thrown out of the galaxy long ago, six hundred thousand light years from home and six hundred
+thousand years from now. The three rings before it were worlds, each ten times further ahead and far greater than the last; the last ring
+of all is a hoop ninety metres across with a looking-glass in it, standing over the start straight (`TrackInfo.alice`: the section above
+says what it does to whoever drives through it). Light takes as long to cross that distance as the place is far ahead in time, so the
+galaxy in its sky is ours as it is on the evening the game is played. The land is the chessboard country of *Through the Looking-Glass*,
+the twelve corners are the book's twelve chapters in their order, and the race is a heritage event as on the rings before it. A circuit
+that is not this one gets the objects, numbers and shader programs it had.
+
+- **The lap** (`src/track/defs/alice.ts`): clockwise, 5.11 km, twelve corners, twenty metres of relief. The start straight is 1.18 km: a
+  car comes out of the wood at Waking, drives 350 m at itself in the glass, goes through, and has 300 m to the line and 530 m more to Lily.
+  The road is dead level from 230 m before the glass to 380 m beyond it, and unbanked and as wide on both sides under it, which is what a
+  glass asks for. Authored with the turtle layout and then turned by 185 degrees (`TURN`), which is the one choice of the layout that is
+  not about driving: the start straight runs away from azimuth 275 (`ALICE_ASTERN`), between the golden hour's sun (262) and dusk's (285),
+  so the sun goes down in the glass, a little to one side of the road's own image, and after dark the galaxy stands there.
+- **The board** (`TerrainParams.board`, a `BoardDef`; `ALICE_BOARD`): two unit vectors at right angles, an origin and the side of a square;
+  a place is on a white square where its file and its rank add up to an even number. It was laid on the road, not the road on it: the Red
+  Queen straight runs along the line v = 0 (the board is turned to her heading), the leg after the Knight is parallel to her 790.6 m away,
+  so a square is a quarter of that (197.64 m) and that leg is the line v = 4 squares, and `u0` puts a line between two files under the leg
+  before the Knight. So the Knight's corner is a corner of the board, and his move (two squares along, one across) is the run from Unicorn
+  into the corner and the leg from it to Queen. A brook runs along every line between two ranks and a hedge along every line between two
+  files, as in the book (`SceneryDef.country`); Gnat is where the road crosses the brook it has followed all the way down the Red Queen.
+- **The squares** (`XR_BOARD` in `src/track/scene/terrainMat.ts`): the meadow is sown in squares, white clover and crimson clover turn
+  about, with a headland of plain grass a few metres wide along every line. The two crops are for two kinds of people: a body that has been
+  through the glass once cannot live on ordinary food, and some who came through stayed. Near the eye a field is leaves and flower heads
+  (the meadow texture's own grain says where a head stands); the contrast of that goes down with the distance, so that where a head is
+  smaller than a pixel the field is the mean of its heads and leaves, and nothing shimmers or steps (a threshold on a fine noise drew
+  a lattice at forty metres). The drills run across the white squares and along the red ones, six metres apart, as far as they can be told
+  apart. The mown verge beside the road stays a verge, and rock, earth and gravel stay what they are. `LOOKS.alice` has no forest on its
+  far hills: the board runs to the horizon.
+- **The downs** (`TerrainParams.mountains`): from the cockpit a flat board is a few thin stripes, however large. So the land rises
+  beyond the circuit, 330 m in three kilometres, and the board goes up its flanks: a square on a hillside faces the eye, and from every
+  part of the lap the horizon is a chequered cloth. Humpty's crest is the highest place of the lap (28.7 m) and the lake inside Wool the
+  lowest (the water at 6.4 m).
+- **The sky** (`TrackInfo.home`, a `HomeGalaxy`; `EnvironmentSettings.home`, set by the game from the track; `HOME` and `homeHour` in
+  `src/render/environment.ts`): by day an ordinary sky under an ordinary sun, the game's six hours as they are. After dark there is no star
+  in it (`EnvSolution.stars` is 0 at every hour) and no moon (`moonVis` 0): a star thrown out of the galaxy has none for company. There is
+  the galaxy (`EnvSolution.home`: how much of it shows, twice as early as stars would, so it is the first thing in the dusk and the only
+  one; nothing of it under a rain deck).
+- **Home** (`homeGalaxy` in `src/render/skyShader.ts`, compiled into the sky dome's fifth program, `SkyDome.homeMaterial`, `XR_HOME`):
+  the Milky Way face on. A disc of 100 000 light years at 600 000 is 9.5 degrees wide; it is drawn at 17, as this game draws its suns
+  and its moons larger than they are. On the tangent plane of where it stands: a bulge and a bar of old yellow stars (the bar a quarter
+  as long as the disc is wide, twenty degrees off the axis), two great arms and two lesser ones on a logarithmic spiral with a pitch of
+  sixteen degrees, pulled about by the shared noise (more the further out: no arm is as tidy as its equation), blue where stars are
+  being made and knotted with them, a little pink in the knots, dust along the inner edge of every arm, and a halo that is hardly
+  there. The air dims it toward the horizon as it would a star; the clouds are in front of it. `winding` says which way the arms go; for
+  whoever has been through the glass it is the other way, with everything else.
+- **The night's light is the galaxy's** (`homeHour`): the light-casting body of the night stands where the galaxy does (sixteen degrees
+  up, straight astern of the start straight), not where the game's moon would, and it is nearly white and a little warm (`HOME.colour`:
+  the light of all the stars of a galaxy together, where moonlight reads blue). So after dark every shadow on the circuit points away
+  from home. This is the one large lie of the place, and it is told on purpose: the whole galaxy at that distance is as bright as one
+  bright star, a full moon is a hundred and eighty thousand times that, and the picture is exposed for it as a camera would be, the
+  ground lit to match. The floodlights do the real work. The sun visibility map is made for that light as for a low sun, and the far
+  downs are not high enough to hide it from the road.
+- **The glass and the sky** are placed for each other: at the golden hour the sun stands in the glass thirteen degrees to one side, at
+  dusk its glow is in the middle of it, and at night the middle of the galaxy is in it from about 250 m out and the whole of it from 160 m (the
+  top of the disc is 75 m above the road, the galaxy's upper edge 24 degrees up).
 
 ## The Mammoth: all-wheel drive and the all-terrain tyre
 

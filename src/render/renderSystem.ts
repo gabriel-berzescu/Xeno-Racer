@@ -23,6 +23,7 @@ import { N8AOPostPass } from 'n8ao';
 import {
   Camera,
   Color,
+  DoubleSide,
   FogExp2,
   HalfFloatType,
   HemisphereLight,
@@ -34,6 +35,8 @@ import {
   Quaternion,
   Scene,
   SRGBColorSpace,
+  type ShaderMaterial,
+  Uniform,
   UnsignedByteType,
   Vector2,
   Vector3,
@@ -57,6 +60,8 @@ import { casterKinds } from './casters';
 import { blendInto, cloneSolution, mixHours, solveEnvironment, solveOrbitalHour, type EnvSolution } from './environment';
 import { ORBITAL, ORBITAL_PHASE, orbitalKeyPhases } from './orbital';
 import { FinalEffect, SpeedEffect } from './effects-post';
+import { AliceMirror } from './aliceGlass';
+import type { GlassPlane } from '../core/alice';
 import { ParticlePass, particleUniforms, ShaftsPass } from './post';
 import { MirrorSystem, type MirrorFrame } from './mirrors';
 import { DropletPass, makeWiperFeed, makeWiperState, wiperStateInto, type WiperFeed } from './wet/droplets';
@@ -212,9 +217,34 @@ export interface XenoRenderSystem extends RenderSystem {
   renderViews(dt: number, views: readonly ViewSpec[], prepare: (index: number) => void): void;
   /** renderViews() right now, whatever the frame cap, for the hidden warm-up frame (see renderNow). */
   renderViewsNow(dt: number, views: readonly ViewSpec[], prepare: (index: number) => void): void;
+  /**
+   * The looking-glass of the circuit that is loaded (null: it has none, and nothing here is any different). Call it with the track
+   * scene, before precompile(): the glass and its hoop are put into the scene, and the last pass of the chain can turn the picture over.
+   */
+  setGlass(g: GlassPlane | null): void;
+  /** Which way round view `view` is shown on the next frame, how much of the silver is on it, and how to have the player's car whole in the glass. */
+  setHand(view: 0 | 1, hand: ViewHand): void;
   /** The wiper of a view as the last frame drew it (see `wiper`, which is the whole screen's one view's). */
   wiperOf(view: 0 | 1): WiperFeed;
 }
+
+/** A view of a circuit with a looking-glass. */
+export interface ViewHand {
+  /** The picture is turned over, left for right. */
+  mirrored: boolean;
+  /** 0..1: the blink of silver of the crossing. */
+  silver: number;
+  /** From the driver's seat: show the player's car as others see it (true) and as its driver does again (false), for the reflection. */
+  body: ((whole: boolean) => void) | null;
+}
+
+/**
+ * The turning over of the picture: the last full-screen pass of the chain, and only where there is a looking-glass, draws its triangle
+ * mirrored on the canvas. What the pass reads and works out stays where it was (its uv comes from the triangle, not from the canvas),
+ * so every effect before it, the anti-aliasing included, knows nothing of it.
+ */
+const FLIP_FROM = 'gl_Position=vec4(position.xy,1.0,1.0);';
+const FLIP_VERTEX = 'gl_Position=vec4(position.x*xrFlip,position.y,1.0,1.0);';
 
 interface Tier {
   /** Screen-space reflections on wet roads: march steps and pixels per step (null = off). */
@@ -390,6 +420,10 @@ class RenderSystemImpl implements XenoRenderSystem {
   /** The depth materials the warm-up frame built the shadow pass's programs with (see renderNow). */
   private warmDepth: MeshDepthMaterial[] = [];
   private readonly mirrors: MirrorSystem;
+  /** The looking-glass of the circuit, if it has one (setGlass), the way round of each view, and what the last pass multiplies x by. */
+  private alice: AliceMirror | null = null;
+  private readonly hands: ViewHand[] = [0, 1].map(() => ({ mirrored: false, silver: 0, body: null }));
+  private readonly flip = new Uniform(1);
   /** The weather this frame (setWeatherState): the rain and the water are `env`'s at once, the sky waits for render(). */
   private readonly wx: WeatherState = { sky: 0, rain: 0, wetness: 0 };
   /**
@@ -727,7 +761,10 @@ class RenderSystemImpl implements XenoRenderSystem {
     this.splitGeo = layout ? splitGeometry(this.cssW, this.cssH, layout) : null;
     if (was) this.endViews();
     this.sun.select(0);
-    if (!layout) this.sun.releaseSecond();
+    if (!layout) {
+      this.sun.releaseSecond();
+      this.alice?.releaseSecond();
+    }
     for (const v of this.views) v.havePrevQuat = false;
     // the graphics are trimmed for the split (or given back), the buffers take the size of a view, a pipeline whose passes differ is rebuilt
     this.applyGraphicsInternal(false);
@@ -873,7 +910,9 @@ class RenderSystemImpl implements XenoRenderSystem {
 
     this.renderer.info.reset();
     this.beginGpu();
+    this.handView(0);
     this.composer.render(dt);
+    this.reflect(0, camera);
     // The mirrors after the picture: this frame's shadow maps are done (no mirror pass draws them again) and the glass in
     // the next picture shows what is drawn here, a frame behind, which a mirror does not show.
     this.mirrors.setWeather(this.views[0].glass);
@@ -930,7 +969,9 @@ class RenderSystemImpl implements XenoRenderSystem {
         this.updateFill(v, spec.focus, dt);
         this.aimView(geo.views[i]);
         this.scene.matrixWorldAutoUpdate = i === 0;
+        this.handView(i);
         this.composer.render(dt);
+        this.reflect(i, spec.camera);
       }
     } finally {
       // (whatever happens in a view, the scene's matrices update again and the canvas is whole again)
@@ -1023,6 +1064,55 @@ class RenderSystemImpl implements XenoRenderSystem {
     return coveredByShade(this.visFn, focus.x, focus.y + cfg.maxCasterHeight + 20, focus.z, cfg.radii[cfg.count - 1] * 0.8);
   }
 
+  setGlass(g: GlassPlane | null): void {
+    if (!g && !this.alice) return;
+    this.alice?.dispose();
+    this.alice = null;
+    for (const h of this.hands) {
+      h.mirrored = false;
+      h.silver = 0;
+      h.body = null;
+    }
+    this.flip.value = 1;
+    this.mirrors.setMirrored(false);
+    this.mirrors.setHanded(g !== null);
+    if (g) {
+      this.alice = new AliceMirror(this.renderer, this.mirrors, g);
+      this.scene.add(this.alice.group);
+    }
+    // (its last pass can turn the picture over, or no longer needs to: the signature says which)
+    this.rebuildPipeline(false);
+  }
+
+  setHand(view: 0 | 1, hand: ViewHand): void {
+    const h = this.hands[view];
+    h.mirrored = hand.mirrored;
+    h.silver = hand.silver;
+    h.body = hand.body;
+  }
+
+  /** Before a view is drawn on a circuit with a looking-glass: its way round, its silver and its reflection. */
+  private handView(i: number): void {
+    const a = this.alice;
+    if (!a) return;
+    const h = this.hands[i];
+    this.flip.value = h.mirrored ? -1 : 1;
+    if (this.finalEffect) this.finalEffect.silver = h.silver;
+    if (this.dropletPass) this.dropletPass.hand = h.mirrored ? -1 : 1;
+    if (i === 0) this.mirrors.setMirrored(h.mirrored);
+    const sol = this.solution;
+    if (sol) a.setSky(sol.skyAmbient, sol.fogColor, sol.exposure);
+    a.show(i);
+  }
+
+  /** After it: what the glass will show it next. (The car's own mirrors, drawn after that, see the glass plain.) */
+  private reflect(i: number, camera: PerspectiveCamera): void {
+    const a = this.alice;
+    if (!a) return;
+    a.draw(i, camera, this.stats.width, this.stats.height, this.effective.quality, this.splitGeo !== null, this.hands[i].body, this.warming);
+    a.plain();
+  }
+
   private endFrame(t0: number): void {
     const s = this.stats;
     const info = this.renderer.info.render;
@@ -1062,6 +1152,7 @@ class RenderSystemImpl implements XenoRenderSystem {
     this.renderPass.dispose();
     this.particlePass.dispose();
     this.compileTarget?.dispose();
+    this.alice?.dispose();
     this.mirrors.dispose();
     this.composer.dispose();
     this.sky.dispose();
@@ -1177,7 +1268,7 @@ class RenderSystemImpl implements XenoRenderSystem {
 
   private pipelineSignature(): string {
     const g = this.effective;
-    return [g.quality, g.antialias, g.ambientOcclusion ? 1 : 0, g.bloom ? 1 : 0, g.motionBlur ? 1 : 0].join('|');
+    return [g.quality, g.antialias, g.ambientOcclusion ? 1 : 0, g.bloom ? 1 : 0, g.motionBlur ? 1 : 0, ...(this.alice ? ['alice'] : [])].join('|');
   }
 
   private disposePipeline(): void {
@@ -1244,7 +1335,7 @@ class RenderSystemImpl implements XenoRenderSystem {
     passes.push(this.particlePass);
 
     // rain on the windscreen / lens: only while the camera is in or on the car and it rains
-    this.dropletPass = new DropletPass();
+    this.dropletPass = new DropletPass(this.alice !== null);
     passes.push(this.dropletPass);
 
     // Sun shafts: a half-resolution pass of its own (skipped while no low sun is in front of the
@@ -1278,7 +1369,7 @@ class RenderSystemImpl implements XenoRenderSystem {
       effects.push(this.bloomEffect);
     }
     if (this.shaftsBlend) effects.push(this.shaftsBlend);
-    this.finalEffect = new FinalEffect();
+    this.finalEffect = new FinalEffect(this.alice !== null);
     this.mirrors.bindGrade(this.finalEffect);
     effects.push(this.finalEffect);
     const passA = new EffectPass(this.camera, ...effects);
@@ -1305,6 +1396,7 @@ class RenderSystemImpl implements XenoRenderSystem {
       }
       passes.push(passB);
     }
+    if (this.alice) this.letFlip(passes[passes.length - 1]);
 
     this.instrument(this.renderPass, 'scene+shadows');
     if (this.ssrPass) this.instrument(this.ssrPass, 'ssr');
@@ -1324,6 +1416,20 @@ class RenderSystemImpl implements XenoRenderSystem {
     if (this.splitGeo) this.sizeComposer();
     this.rewarm = !force && this.wetPossible;
     if (this.solution) this.applyExposure();
+  }
+
+  /** Give the last pass, the one that draws on the canvas, the turning over of the picture (FLIP_VERTEX). */
+  private letFlip(last: Pass): void {
+    const m = last.fullscreenMaterial as ShaderMaterial;
+    // (the mirrored triangle is wound the other way)
+    m.side = DoubleSide;
+    m.onBeforeCompile = (shader) => {
+      if (!shader.vertexShader.includes(FLIP_FROM)) console.warn('The picture cannot be turned over: the full-screen vertex shader is not the one expected.');
+      shader.uniforms.xrFlip = this.flip;
+      shader.vertexShader = 'uniform float xrFlip;\n' + shader.vertexShader.replace(FLIP_FROM, FLIP_VERTEX);
+    };
+    m.customProgramCacheKey = () => 'xr.flip';
+    m.needsUpdate = true;
   }
 
   /** Push the solved exposure and grade into the pipeline. */

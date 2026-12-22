@@ -43,7 +43,7 @@
 import type { LayoutReport, TStep } from '../layout';
 import { polyLayout, turtleVerts } from '../layout';
 import { DEG } from '../math';
-import type { Band, BarrierKind, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
+import type { Band, BarrierKind, BoardDef, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
 import { aliceTwine } from './aliceTwine';
 import { band, m } from './dsl';
 
@@ -89,7 +89,7 @@ export const aliceLayout: LayoutReport = polyLayout(verts, { sfAfterLastCorner: 
  * line under the third. A brook runs along every line between two ranks (v a whole number of squares) and a hedge along every line
  * between two files, as in the book; where the road lies on a line it has taken the hedge's place, or runs beside the brook.
  */
-export const ALICE_BOARD = {
+export const ALICE_BOARD: BoardDef = {
   square: 197.64,
   ux: Math.sin(-55 * DEG),
   uz: Math.cos(-55 * DEG),
@@ -136,7 +136,7 @@ const widths = (): Key[] => [
 ];
 
 // elevation: the start straight level at 24 m (dead level under the glass), up a little to Lily, down the Red Queen to the first
-// brook, on down to the lake (8 m, the lowest place of the lap), the climb to Humpty's crest (28.5 m), the fall through Lion and
+// brook, on down to the lake (8 m, the lowest place of the lap), the climb to Humpty's crest (28.7 m), the fall through Lion and
 // Unicorn to the Knight, and the climb back through the wood
 const pvi: Pvi[] = [
   { at: m('main0', 80), y: 24.0, vc: 80 },
@@ -173,14 +173,17 @@ const zones: Zone[] = [
 
 const terrain: TerrainParams = {
   seed: 600012,
+  board: ALICE_BOARD,
   base: 15,
   // downland: long swells of chalk under the turf
-  hillAmp: 7,
-  hillScale: 540,
+  hillAmp: 11,
+  hillScale: 560,
   detailAmp: 0.5,
   detailScale: 44,
   // the lake that Wool goes round, open to the south between the road's two legs (world x = -east)
   lake: { x: -1280, z: 1272, rx: 104, rz: 130, rot: 0, level: 6.4, depth: 4, shore: 12 },
+  // the far downs: the board goes up their flanks, and a square on a hillside can be seen from anywhere
+  mountains: { start: 1050, full: 2900, amp: 330, scale: 2300 },
   reach: 100,
   falloff: 70,
 };
@@ -198,6 +201,9 @@ export const alice: TrackDef = {
     lengthHint: 5115,
     color: '#dde6f3',
     floodlit: true,
+    alice: { before: ALICE_GLASS_BEFORE, radius: 45, centre: 30 },
+    // (its disc is 9.5 degrees wide from there; it is drawn larger, as this game draws its suns and its moons)
+    home: { azDeg: ALICE_ASTERN, elDeg: 16, spanDeg: 17, winding: 1 },
   },
   seed: 600120,
   dir: -1,

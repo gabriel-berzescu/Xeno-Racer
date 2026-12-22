@@ -506,12 +506,12 @@ describe('Hyperion Ring in the menus', () => {
     expect(new Set(TRACKS.map((t) => trackCode(t.info.name))).size).toBe(TRACKS.length);
   });
 
-  it('is the last round but two of the Xeno Cup (the great rings come after it): once, from its golden hour, on a clear day, with nothing in the forecast (the sky is the round)', () => {
+  it('is the last round but three of the Xeno Cup (the great rings and Alice Ring come after it): once, from its golden hour, on a clear day, with nothing in the forecast (the sky is the round)', () => {
     const rounds = CALENDAR.map((c, i) => ({ ...c, i })).filter((c) => c.trackId === 'hyperion');
-    expect(rounds.map((r) => [r.i, r.environment.timeOfDay, r.environment.weather, r.forecast ?? 'stable'])).toEqual([[CALENDAR.length - 3, 'golden', 'clear', 'stable']]);
+    expect(rounds.map((r) => [r.i, r.environment.timeOfDay, r.environment.weather, r.forecast ?? 'stable'])).toEqual([[CALENDAR.length - 4, 'golden', 'clear', 'stable']]);
     const tracks = TRACKS.map((t) => t.info);
     const def = championshipDef(tracks);
-    const last = def.rounds[def.rounds.length - 3];
+    const last = def.rounds[def.rounds.length - 4];
     expect(last.trackId).toBe('hyperion');
     expect(last.laps.standard).toBe(lapsFor(info.defaultLaps, 'standard'));
     const car = CARS[0];
@@ -524,8 +524,8 @@ describe('Hyperion Ring in the menus', () => {
       seed: 4242,
     });
     expect(isPlayable(state, TRACKS.map((t) => t.info.id), CARS.map((c) => c.id))).toBe(true);
-    const cfg = roundConfig(state, def.rounds.length - 3);
-    expect(cfg).toMatchObject({ mode: 'race', trackId: 'hyperion', environment: { timeOfDay: 'golden', weather: 'clear' }, championship: { round: 7, rounds: 9 } });
+    const cfg = roundConfig(state, def.rounds.length - 4);
+    expect(cfg).toMatchObject({ mode: 'race', trackId: 'hyperion', environment: { timeOfDay: 'golden', weather: 'clear' }, championship: { round: 7, rounds: 10 } });
     expect(cfg.forecast).toBeUndefined();
     // the hour of the round is the hour its day starts at: a standard race of the cup is long enough for the sunset, the night and the
     // sunrise (the night ends 163 s after a start at golden hour, and no car of the game laps this circuit in under 70 s)
