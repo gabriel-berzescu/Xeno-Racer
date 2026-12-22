@@ -28,7 +28,7 @@ export const PLUCK_SPECS = {
   hardness: { default: 0.5, min: 0, max: 1, doc: 'How hard the pluck is, at full velocity: a soft fingertip (0.2-0.4), a harpist\'s or a guitarist\'s finger (0.4-0.75), a nail or a plectrum (0.75-1); for a hammer, felt (low) to bare wood (high). With the velocity it sets how far up the harmonics the pluck reaches, and how sharp its start is.' },
   position: { default: 0.2, min: 0.05, max: 0.5, doc: 'Where the string is plucked or struck, as a fraction of its length from the bridge: near the bridge (0.05-0.12) thin and bright, 0.5 round and hollow.' },
   thump: { default: 0, min: 0, max: 1, doc: 'The sound of the plectrum or the hand on the instrument\'s skin or table at every pluck (through the body).' },
-  buzz: { default: 0, min: 0, max: 1, doc: 'The flat bridge of a sitar (jawari): a sustained bright buzz with a formant that sweeps down as the note dies. 0.3-0.5 for a shamisen\'s sawari, 0.8-1 for a sitar.' },
+  buzz: { default: 0, min: 0, max: 1, doc: 'The flat bridge of a sitar (jawari): a sustained bright buzz with a formant that sweeps down as the note dies. 0.5-0.7 for a shamisen\'s sawari, 0.8-1 for a sitar.' },
   sympathetic: { default: 0, min: 0, max: 1, doc: 'How strongly the played strings set the unplayed sympathetic strings ringing (tuned by the option `tuning`; wide in the stereo field).' },
   sympDecay: { default: 3, min: 0.3, max: 12, unit: 's', doc: 'Ring time of the sympathetic strings.' },
   bodyLevel: { default: 0.6, min: 0, max: 1, doc: 'How much of the body (its resonances and its short tail) is heard: 0 the bare strings.' },
@@ -562,9 +562,7 @@ export class Pluck extends ParamBase<typeof PLUCK_SPECS> implements Instrument {
     const pv = p.pickVar;
     const cents = this.courseCents(k);
     const f = mtof(note + cents / 100);
-    // the buzz takes its energy from the low harmonics and dies with the amplitude, so the note as heard falls faster than the string: the
-    // string rings 30 % longer at buzz 1, which keeps the heard ring time near `decay` (it measured 20-23 % short without)
-    const decay = Math.max(0.05, p.decay * Math.sqrt(C4 / f) * (1 + 0.3 * p.buzz));
+    const decay = Math.max(0.05, p.decay * Math.sqrt(C4 / f));
     // hardness with the velocity in it: the hammer's contact time, and (below) how far up the pluck's shape is rounded off
     const hv = Math.min(1, Math.max(0, (p.hardness + (accent ? 0.15 : 0)) * (this.hammer ? vv * Math.sqrt(vv) : 0.25 + 0.75 * vv) * (1 + 0.5 * pv * this.rng.bi())));
     const pp: PluckParams = {
@@ -754,19 +752,19 @@ export class Pluck extends ParamBase<typeof PLUCK_SPECS> implements Instrument {
 export const PLUCK_PRESETS: Record<string, PresetDef> = {
   sitar: {
     doc: 'The lead of a raga, C3 to C5: one buzzing string (the jawari bridge), a gourd and eight sympathetic strings tuned to the song\'s scale. Mono: single lines, `~` glides along the string (meend).',
-    opts: { level: -9.5, mode: 'mono', body: 'gourd', buzz: 0.9, sympathetic: 0.8, sympDecay: 3, decay: 3.5, brightness: 0.75, hardness: 0.85, position: 0.12, thump: 0.15, bodyLevel: 0.6, glide: 0.18 },
+    opts: { level: -1, mode: 'mono', body: 'gourd', buzz: 0.9, sympathetic: 0.5, sympDecay: 3, decay: 3.5, brightness: 0.75, hardness: 0.85, position: 0.12, thump: 0.15, bodyLevel: 0.6, glide: 0.18 },
   },
   koto: {
     doc: 'Koto, C3 to C6: a bright plectrum near the bridge, a long hollow box; bend a held note with `bend` (the pressed string). Single lines, arpeggios, slow chords.',
-    opts: { level: 0, body: 'box', decay: 2.2, brightness: 0.6, hardness: 0.8, position: 0.08, thump: 0.2, bodyLevel: 0.6, strum: 25, glide: 0.15 },
+    opts: { level: 0.5, body: 'box', decay: 2.2, brightness: 0.6, hardness: 0.8, position: 0.08, thump: 0.2, bodyLevel: 0.6, strum: 25, glide: 0.15 },
   },
   shamisen: {
     doc: 'Shamisen, C3 to C5: dry and percussive, a skin body, a little buzz (sawari) and a strong thump of the plectrum on the skin at every note.',
-    opts: { level: -3, body: 'skin', buzz: 0.35, thump: 0.8, decay: 0.9, brightness: 0.55, hardness: 0.9, position: 0.1, bodyLevel: 0.75 },
+    opts: { level: 1, body: 'skin', buzz: 0.6, thump: 0.8, decay: 0.9, brightness: 0.55, hardness: 0.9, position: 0.1, bodyLevel: 0.75 },
   },
   oud: {
     doc: 'Oud, C2 to C4: double courses, a bowl, warm and short. Mono: a low, dark tune; `~` slides along the string.',
-    opts: { level: -2, velocity: 0.85, mode: 'mono', course: 'double', courseDetune: 5, body: 'bowl', decay: 1.2, brightness: 0.4, hardness: 0.65, position: 0.18, thump: 0.25, bodyLevel: 0.65, glide: 0.15 },
+    opts: { level: -1.5, velocity: 0.85, mode: 'mono', course: 'double', courseDetune: 5, body: 'bowl', decay: 1.2, brightness: 0.4, hardness: 0.65, position: 0.18, thump: 0.25, bodyLevel: 0.65, glide: 0.15 },
   },
   bouzouki: {
     doc: 'Bouzouki, C3 to C6: double steel courses, bright, a bowl. Fast tunes, and tremolo written as repeated sixteenths or thirty-seconds.',
@@ -782,7 +780,7 @@ export const PLUCK_PRESETS: Record<string, PresetDef> = {
   },
   harp: {
     doc: 'Concert harp, C2 to C7: a fingertip at a third of the string, long ring (the notes ring on after they end), each note at its own place in the stereo field. Arpeggios and glissandi.',
-    opts: { level: 0, velocity: 1, ring: true, voices: 16, body: 'harp', decay: 4, brightness: 0.55, hardness: 0.75, position: 0.33, spread: 0.8, bodyLevel: 0.5, strum: 30 },
+    opts: { level: 1, velocity: 1, ring: true, voices: 16, body: 'harp', decay: 4, brightness: 0.55, hardness: 0.75, position: 0.33, spread: 0.8, bodyLevel: 0.5, strum: 30 },
   },
   nylon: {
     doc: 'Classical (nylon-string) guitar, E2 to E5: a fingertip, a guitar body, warm. Fingerpicked arpeggios, melodies, soft chords.',
@@ -802,6 +800,6 @@ export const PLUCK_PRESETS: Record<string, PresetDef> = {
   },
   cimbalom: {
     doc: 'Cimbalom, the big hammered dulcimer of the Balkans, G2 to C6: darker and longer than the santoor, a strong low end; the damper stops a note at its end.',
-    opts: { level: -11, strike: 'hammer', course: 'triple', courseDetune: 4, body: 'box', decay: 3.5, brightness: 0.55, hardness: 0.55, position: 0.15, bodyLevel: 0.6, releaseDamp: 0.15 },
+    opts: { level: -10, strike: 'hammer', course: 'triple', courseDetune: 4, body: 'box', decay: 3.5, brightness: 0.55, hardness: 0.55, position: 0.15, bodyLevel: 0.6, releaseDamp: 0.15 },
   },
 };

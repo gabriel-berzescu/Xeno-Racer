@@ -16,14 +16,15 @@
 import { KsString, PluckParams } from './string';
 
 /** Largest delay modulation of the bridge, as a fraction of the period, at `buzz` 1. */
-const BUZZ_DEPTH = 0.4;
+const BUZZ_DEPTH = 0.8;
 /**
- * Bridge displacement at which the modulation is half way to its maximum (a full pluck swings the string to about 1): the read jumps
- * back almost at once when the string reaches the bridge, while it swings wide, and more gently as the note dies (the formant's sweep).
- * Measured (sandbox/album/lab/pluck-lab.ts): at buzz 1 the centroid from 0.35 s on is 2.2 to 2.5 times that without, the pitch stays
- * within 2.5 cents, and the energy off the harmonic series rises from -40 to -32..-38 dB of the note (the jump is not band-limited).
+ * Bridge displacement at which the modulation is half way to its maximum (a full pluck swings the string to about 1). The contact follows
+ * x^2 / (x^2 + knee^2): it starts flat where the string reaches the bridge (a curve x / (x + knee) has a kink there), and saturates while
+ * the string swings wide, so that the modulation, and with it the formant, falls as the note dies. The read warps the force on the bridge
+ * (see fbuf). Measured at buzz 1 on the sitar (C3 to C5): the centroid from 0.35 s on 2.5 to 3.2 times that without, the energy between the
+ * harmonics (more than a tenth of the fundamental from every one) -46 to -51 dB of the note, the pitch within 1.3 cents.
  */
-const BUZZ_KNEE = 0.3;
+const BUZZ_KNEE = 0.08;
 
 export class PluckString extends KsString {
   /** The segment in which the instrument last rendered this string (a string started inside a segment renders the rest of it at once). */
@@ -32,6 +33,17 @@ export class PluckString extends KsString {
   gain = 1;
   /** Largest delay modulation of the bridge read in samples (0 = no bridge: the string is read straight). */
   private bD = 0;
+  /**
+   * The force on the bridge, sample by sample, for the bridge's read: it warps the force, not the displacement (warping the displacement
+   * and then taking its difference turned every jump of the read into a spike, up to five times the note's peak on a hard pluck; a warp of
+   * the force only reads values the force has had).
+   */
+  private readonly fbuf: Float64Array;
+
+  constructor(sr: number, lowestHz = 30, seed = 1) {
+    super(sr, lowestHz, seed);
+    this.fbuf = new Float64Array(this.buf.length);
+  }
 
   /** The previous bridge sample (the force is its difference) and the gain that makes the force's fundamental as loud as the displacement's. */
   private fPrev = 0;
@@ -86,6 +98,10 @@ export class PluckString extends KsString {
     const wp = this.wp;
     // the delay line holds the last N samples (and two more, for the filters and the bridge's read) of a string swinging in this shape
     for (let i = -2; i < len; i++) buf[(wp - len + i) & mask] = ex[(i + len) % len];
+    // and the force on the bridge that went with it (for the bridge's read)
+    const fbuf = this.fbuf;
+    fbuf.fill(0);
+    for (let i = -1; i < len; i++) fbuf[(wp - len + i) & mask] = ex[(i + len) % len] - ex[(i - 1 + 2 * len) % len];
     this.lpPrev = ex[(len - this.N - 1 + 2 * len) % len];
     this.apX = ex[len - 1];
     this.apY = ex[len - 1];
@@ -177,6 +193,7 @@ export class PluckString extends KsString {
     let apY = this.apY;
     let lpPrev = this.lpPrev;
     let fPrev = this.fPrev;
+    const fbuf = this.fbuf;
     let peak = 0;
     for (let i = start; i < n; i++) {
       const yN = buf[(wp - N) & mask];
@@ -186,8 +203,10 @@ export class PluckString extends KsString {
       apX = v;
       apY = a;
       buf[wp & mask] = a + 1e-24;
+      const f = a - fPrev;
+      fbuf[wp & mask] = f;
       wp = (wp + 1) & mask;
-      out[i] += (a - fPrev) * gain;
+      out[i] += f * gain;
       fPrev = a;
       const ao = a < 0 ? -a : a;
       if (ao > peak) peak = ao;
@@ -226,6 +245,7 @@ export class PluckString extends KsString {
     let c = this.apC;
     const pOff = this.pickupOff;
     const D = this.bD;
+    const fbuf = this.fbuf;
     const gain = this.gain * this.fGain;
     let fPrev = this.fPrev;
     let onLeft = this.onLeft;
@@ -279,27 +299,29 @@ export class PluckString extends KsString {
       if (excPos < excLen) x += ex[excPos++];
       buf[wp & mask] = x + 1e-24;
       let o = x;
+      if (pOff > 0) o -= buf[(wp - pOff) & mask];
+      // what drives the body is the force of the string on the bridge: the slope of the string there, its displacement's difference
+      let f = o - fPrev;
+      fPrev = o;
+      fbuf[wp & mask] = f;
       if (D > 0) {
-        // the bridge: the swing towards it (one side) moves the read back by up to D samples (and at least one, so that the four points
-        // of the Hermite interpolation are all in the past)
-        const e = 1 + (x > 0 ? (D * x) / (x + BUZZ_KNEE) : 0);
+        // the bridge: the swing towards it (one side) moves the read of the force back by up to D samples (and at least one, so that the
+        // four points of the Hermite interpolation are all in the past)
+        const e = 1 + (x > 0 ? (D * x * x) / (x * x + BUZZ_KNEE * BUZZ_KNEE) : 0);
         const ip = Math.floor(e);
         const fr = e - ip;
         const j = wp - ip;
-        const y0 = buf[(j + 1) & mask];
-        const y1 = buf[j & mask];
-        const y2 = buf[(j - 1) & mask];
-        const y3 = buf[(j - 2) & mask];
+        const y0 = fbuf[(j + 1) & mask];
+        const y1 = fbuf[j & mask];
+        const y2 = fbuf[(j - 1) & mask];
+        const y3 = fbuf[(j - 2) & mask];
         const c1 = 0.5 * (y2 - y0);
         const c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
         const c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
-        o = ((c3 * fr + c2) * fr + c1) * fr + y1;
+        f = ((c3 * fr + c2) * fr + c1) * fr + y1;
       }
-      if (pOff > 0) o -= buf[(wp - pOff) & mask];
       wp = (wp + 1) & mask;
-      // what drives the body is the force of the string on the bridge: the slope of the string there, its displacement's difference
-      let fo = (o - fPrev) * gain;
-      fPrev = o;
+      let fo = f * gain;
       if (onLeft > 0) {
         onEnv += onStep;
         onLeft--;

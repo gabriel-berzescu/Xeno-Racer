@@ -29,9 +29,10 @@ export const SOUND_CHECK_MAP = [
   { name: 'bass-guitar', bar: 33, bars: 2, what: 'punk bass guitar: eighths, palm mutes, a slide' },
   { name: 'sends', bar: 35, bars: 2, what: 'single plucks with the reverb and delay sends opening up' },
   { name: 'sidechain', bar: 37, bars: 2, what: 'pad pumping under a four-on-the-floor kick' },
+  { name: 'plucked-strings', bar: 39, bars: 7, what: 'the plucked and hammered strings, half a bar each: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon, steel-acoustic, pizzicato, santoor, cimbalom' },
 ] as const;
 
-export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 39, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 46, tail: 3.5 }, (s) => {
   s.key('A', 'minor');
   s.setMaster({ trim: 3.0 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   s.setReverb({ time: 2.4, return: -9 });
@@ -206,4 +207,25 @@ export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Te
   // ── sidechain pad ────────────────────────────────────────────────────────
   const sc = s.synth('supersaw-pad', { name: 'sc-pad', gain: 0, duck: 0.9, reverb: 0.1 });
   sc.play(s.chords('Am | F', { octave: 3 }), T.sidechain.bar, 2);
+
+  // ── plucked and hammered strings ─────────────────────────────────────────
+  const PLUCKED: [string, string][] = [
+    ['sitar', 'A3:2 C4:2 E4~:2 D4 C4'],
+    ['koto', 'A4 E4 C5 B4 A4 E4 [A3,E4]:2'],
+    ['shamisen', 'A3 . A3 C4 . E4 D4 .'],
+    ['oud', 'A2 B2 C3 D3~:2 C3 B2 A2'],
+    ['bouzouki', 'A4 A4 A4 A4 C5 B4 A4 E4'],
+    ['mandolin', 'E5 E5 E5 E5 D5 D5 C5 C5'],
+    ['banjo', 'A3 C4 E4 A4 A3 C4 E4 A4'],
+    ['harp', 'A2 E3 A3 C4 E4 A4 C5 E5'],
+    ['nylon', 'A2 E3 A3 C4 B3 A3 E3 C3'],
+    ['steel-acoustic', '[A2,E3,A3,C4,E4]:2 [A2,E3,A3,C4,E4]{up}:2 [F2,C3,F3,A3,C4]:2 [G2,D3,G3,B3,D4]{up}:2'],
+    ['pizzicato', 'A2 . E3 . A3 . E3 .'],
+    ['santoor', 'A4 B4 C5 D5 E5 D5 C5 B4'],
+    ['cimbalom', 'A2 E3 A3 C4 E4 C4 A3 E3'],
+  ];
+  PLUCKED.forEach(([preset, notes], i) => {
+    const ch = s.pluck(preset, { name: `pluck-${preset}`, gain: 0, reverb: 0.15 });
+    ch.play(s.notes(notes), T['plucked-strings'].bar + i * 0.5, 0.5);
+  });
 });

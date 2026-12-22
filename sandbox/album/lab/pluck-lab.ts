@@ -267,6 +267,28 @@ export function sympTail(preset: string, midi: number, key: Key): { off: number;
   return { off: lvl(off), on: lvl(on), share: inside / (total + 1e-30), note: 10 * Math.log10(e / (0.1 * SR) + 1e-30) };
 }
 
+/**
+ * Energy between the harmonics of `midi` (more than a tenth of the fundamental from every harmonic, 40 Hz to 20 kHz) against the energy on
+ * them (within 1 % or three bins), in dB, from `t0`: inharmonic content such as aliasing. (The lines of a buzzing note are smeared by its
+ * sweeping formant: the energy near them is not counted.)
+ */
+export function offHarmonicDb(x: Float64Array, midi: number, t0: number): number {
+  const nfft = 32768;
+  const p = powerSpectrum(x, Math.round(t0 * SR), nfft);
+  const df = SR / nfft;
+  const f0 = mtof(midi);
+  let on = 0;
+  let off = 0;
+  for (let i = Math.round(40 / df); i < Math.round(20000 / df); i++) {
+    const f = i * df;
+    const h = Math.round(f / f0);
+    const dev = Math.abs(f - h * f0);
+    if (h >= 1 && dev < Math.max(3 * df, 0.01 * f0)) on += p[i];
+    else if (dev > 0.1 * f0) off += p[i];
+  }
+  return 10 * Math.log10(off / on);
+}
+
 /** A slide in mono mode: `from` then `to` with `~` at 0.6 s. Returns the largest rise of the 5 ms envelope around the slide (dB) and the pitch error of the new note. */
 export function slideCheck(preset: string, from: number, to: number, flags: number): { riseDb: number; cents: number } {
   const evs: PluckEvent[] = [
@@ -397,7 +419,8 @@ if (typeof process !== 'undefined' && process.argv[1] && /pluck-lab/.test(proces
       const d0 = decayOf({ preset: name, buzz: 0, sympathetic: 0 }, m);
       const d1 = decayOf({ preset: name, buzz: 1, sympathetic: 0 }, m);
       const sweep = [0.1, 0.3, 0.6, 1.0, 1.5, 2.0].map((t) => centroidOf(x1, t, t + 0.2).toFixed(0)).join(' ');
-      console.log(`${name.padEnd(9)} midi ${m}: centroid ${c0.toFixed(0)} -> ${c1.toFixed(0)} Hz (x${(c1 / c0).toFixed(2)}), ring ${d0.toFixed(2)} -> ${d1.toFixed(2)} s (${((100 * (d1 - d0)) / d0).toFixed(0)} %), centroid over time at buzz 1: ${sweep}`);
+      const ih = `between the harmonics ${offHarmonicDb(x0, m, 0.5).toFixed(0)} -> ${offHarmonicDb(x1, m, 0.5).toFixed(0)} dB`;
+      console.log(`${ih}; ${name.padEnd(9)} midi ${m}: centroid ${c0.toFixed(0)} -> ${c1.toFixed(0)} Hz (x${(c1 / c0).toFixed(2)}), ring ${d0.toFixed(2)} -> ${d1.toFixed(2)} s (${((100 * (d1 - d0)) / d0).toFixed(0)} %), centroid over time at buzz 1: ${sweep}`);
     }
   }
   if (on('body')) {

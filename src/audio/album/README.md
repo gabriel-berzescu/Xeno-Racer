@@ -430,7 +430,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
-guitars and bass guitars -18 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
+guitars and bass guitars -18; the plucked strings -22 (the strummed `steel-acoustic` -20) (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
 on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
 3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
 the mix (section 8).
@@ -469,6 +469,45 @@ the mix (section 8).
   (Reference A); there are no hammer-ons, pull-offs or harmonics. The probe's arrangement listing counts the articulation marks of the patterns
   (`gtrL(177: 156 pm, 3 slide, 12 ghost, 3 accent)`); on the basses and the mono synths a slide mark with nothing to glide from is counted apart as
   `slide(not tied)` and explained in a warning line, and a muted channel is marked `[muted]`.
+
+### Writing parts for the plucked and hammered strings
+
+`s.pluck(preset)` is every string that is plucked or struck and is not the electric guitar. Each note is a course of one to three strings
+that starts when the note starts and is damped when it ends (unless the preset rings on: `harp`, `santoor`, or the note has `{ring}`).
+
+| preset | register | write | it cannot |
+|---|---|---|---|
+| `sitar` | C3 to C5 | one line (mono): long notes, `~` glides along the string (meend), `vibDepth` for a gamak; set `s.key` to the raga's scale, the sympathetic strings follow it | play chords; a glide needs the note before it directly (no rest) |
+| `koto` | C3 to C6 | single lines, arpeggios, slow chords (`strum` 25 ms); automate `bend` for the pressed string | ring long in the top octave (a C6 is down 60 dB in about 1.1 s) |
+| `shamisen` | C3 to C5 | short, percussive notes, syncopated lines; every note thumps | sustain: it is gone in under a second |
+| `oud` | C2 to C4 | one low line (mono), ornaments as quick notes, `~` slides | chords (it is mono); bright high notes |
+| `bouzouki` | C3 to C6 | fast tunes in sixteenths, tremolo as repeated notes (`A4 A4 A4 A4`) | a true continuous tremolo: each repeat is a new pluck |
+| `mandolin` | G3 to E6 | tremolo as repeated thirty-seconds, chop chords with `{pm}` | low notes (below G3 it is not a mandolin) |
+| `banjo` | C3 to C6 | rolls: sixteenths cycling over the notes of a chord | held notes: a C4 is gone in 0.7 s |
+| `harp` | C2 to C7 | arpeggios and glissandi (the notes ring on and overlap: that is the harp), each note at its own place, low left to high right | stop a note: write fewer notes, or `ring: false` |
+| `nylon` | E2 to E5 | fingerpicked arpeggios, melodies, soft chords | a strummed rock chord (use `steel-acoustic`) |
+| `steel-acoustic` | E2 to E5 | strummed open chords (`guitarChord('G')`), `{up}` on every other strum | single-note leads (they are thin) |
+| `pizzicato` | C2 to C6 | staccato lines and chords, ostinatos | long notes: 0.35 s at C4 whatever the length written |
+| `santoor` | C3 to C6 | fast runs and tremolos of repeated notes; the notes ring on (no dampers) | clean chord changes: the old notes keep ringing |
+| `cimbalom` | G2 to C6 | fast runs, rolled chords, a low end under a melody; a note stops when it ends | the santoor's shimmer: it is darker |
+
+- **Notes and chords.** A bracket group is a chord, strummed `strum` ms apart from low to high; `{up}` strums it high to low. In poly mode
+  every note has its own course (12 at once, the harp 16); a note that is still sounding when the same note comes again is the same string
+  plucked again: the old one stops in 25 ms. In mono mode (`sitar`, `oud`) a new note stops the one before, and a note with `~` that follows
+  the one before it directly (no rest) glides there along the string in `glide` seconds, with no new pluck (the end of the first note is
+  dropped). In poly mode `~` scoops up into the note from a semitone below.
+- **Articulations.** `!` a hard pluck (louder and brighter), `?` a ghost (quiet and damped at once), `{pm}` damped with the palm (gone in
+  about 0.12 s, dull: chop chords, a muted banjo or mandolin), `{ring}` rings on after the note ends.
+- **Expression.** Velocity changes the loudness and the brightness: at velocity 1 the centroid of a note's first 0.2 s is 1.45 to 3.1 times
+  what it is at 0.3. `bend` (semitones, automate it: `koto.auto('bend', [[8, 0], [8.25, 1], [8.75, 1], [9, 0]])`) bends every sounding string;
+  `vibDepth` (cents), `vibRate` and `vibDelay` add a finger vibrato to held notes.
+- **The sympathetic strings** (`sitar`, or any preset with `sympathetic` above 0) are tuned to 8 notes of the song's scale between C3 and C5
+  (the key can be set before or after the channel), or to the option `tuning`. A note sets the strings that share its harmonics ringing:
+  after a staccato note the `sitar`'s ring on 16 to 19 dB under it (at `sympathetic` 1, 11 to 12 dB), for `sympDecay` seconds, alternately left
+  and right.
+- **In the mix.** Plucks are transient: their peaks stand 9 to 20 dB above their loudness, so leave the limiter some room. A little reverb
+  (`reverb: 0.15` to `0.3`) suits all of them; `hp: 80` for anything that is not the bass line; the sitar and the oud want space around
+  them more than level.
 
 The parameter tables and the presets of every instrument are in **Reference A** at the end of this guide; the presets are named for what they are for, so read the preset table of an instrument before you tweak parameters.
 
@@ -513,6 +552,7 @@ mix for the same roles (then adjust with the probe's channel column and set the 
 | sub | -8 | impacts | -4 to -8 |
 | dark bass / rolling bass | -10 / -6 | rhythm guitars | -4 each |
 | growl (with `sub: 0`, over a sub at -8) | -3 | bass guitar / lead guitar | -5 / -7 |
+| plucked strings, a lead (sitar, oud, koto) | -5 to -7 | plucked strings under the mix (harp, nylon, santoor, strums) | -8 to -11 |
 
 Bright, busy parts (hats, shakers, tambourines, cymbals) are the usual cause of an overbright mix: the `high` and `air` columns of the probe
 show it (section 12).
@@ -1043,6 +1083,7 @@ second of audio.
 | chorus / drive insert | 1.6 / 1.5 |
 | pump insert (`curve` 1 / a bent `curve`, ducking half of the time) | 0.3 / 1.0 |
 | growl with a `width` (the stereo side, on top of the 8) | +0.6 |
+| plucked strings: a harp arpeggio of eight ringing notes / the sitar with its sympathetic strings | 4.2 / 3.9 (a ringing string 0.3, a body 1.3, the eight sympathetic strings 1.3) |
 
 A mix of 12 busy channels costs 70-90 ms per second (11-14x real time); the sound check, which plays one instrument at a time, renders at
 about 33x. Idle channels cost nothing (instruments that are silent are skipped), so arrangements that bring instruments in and out are
@@ -1109,6 +1150,13 @@ final chorus (a key change up a whole tone is a classic), stops and a ringing la
 each guitar -4, bass guitar -5, lead -7 (a hard-panned single take reads 3 dB lower in the channel column than the same part centred, so compare
 the two guitars with each other). Loud and dense: `s.setMaster({ glue: 1, sat: 0.3 })`, trim with `AUTOTRIM=1`.
 
+**The plucked and hammered strings in the four genres.** *Cyberpunk:* a `koto` or `shamisen` line over the darksynth bass gives the neon-city
+colour (short notes, `bend` on the long ones, a delay send); a `harp` arpeggio through the delay is the calm before a drop. *Goa trance:* the
+`sitar` is the genre's own lead: a slow phrase in `s.key('E', 'phrygian dominant')` (the sympathetic strings then ring in that scale) with `~`
+glides, over the rolling bass, and `santoor` runs of sixteenths in the breaks. *Melodic dubstep:* `harp` or `nylon` arpeggios in the intro and the
+break, a `pizzicato` ostinato under a build, the `koto` doubling a supersaw hook an octave up. *Punk:* the `steel-acoustic` strums an acoustic
+intro or bridge (`guitarChord` shapes, `{up}` on every other chord); `mandolin` tremolo or `banjo` rolls for a folk-punk section.
+
 ## 15. Honest notes on the instruments
 
 Nobody could listen while this was built: everything was verified with measurements (spectra, tuning, envelopes, levels, tests), not by
@@ -1168,6 +1216,45 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   open one), held notes take a finger vibrato (`vibrato`, `vibratoRate`, `vibratoDelay`; `lead-guitar` swings 5-39 cents at 5.6 Hz), `bend` bends
   every sounding string (automate it), `pickVar` varies the pick from note to note, a new chord damps one left ringing, and the 4x12 cabinet
   sits within about 2 dB of the reference curve from 125 Hz to 8 kHz. Still missing: hammer-ons, pull-offs and harmonics.
+- **Plucked and hammered strings.** Each string is the guitar's waveguide (KsString), with four changes, each found by measuring
+  (`sandbox/album/lab/pluck-lab.ts` prints every number here). The string is read as the force on the bridge (the difference of its
+  displacement, scaled so that the fundamental keeps its level): the displacement's spectrum falls 12 dB per octave, so its centroid sat on the
+  fundamental whatever the pluck did, and velocity changed the centroid by 1-9 % only. Its shape is loaded into the delay line as its past
+  instead of being fed in over the first period: fed in, the shape's two ends met a fraction of a sample apart at the start of the second pass
+  and left a spike that went round with the string (a click in every period of the first tens of ms, 6-15 dB above the note's highs). A
+  damping glides into the loop gain over 2 ms instead of switching it (the switch is a step, and QA heard it as a click at every note end).
+  And a string ends when its level follower falls below -100 dB, not after one quiet block (a struck low string is a pulse with silence
+  between its passes, and the block rule cut it after 0.14 s). Measured: every preset is within 1.5 cents over its register (the shamisen,
+  with its buzz, within 3.5; pizzicato, whose three players start apart, within 1.3; the buzz at 1 within 2.5; a double course 10 cents wide within 1.1, measured by
+  autocorrelation, whose period is the strings' average); the ring time at C4 is within 13 % of each preset's `decay` (the sitar 13 % short,
+  the cimbalom 11 %, the others within 9 %; measured on the played strings, with the course's detune at 0, since detuned strings beat), and
+  an octave up rings 0.66-0.69 times as long (the design: 0.71); a slide in mono mode rises 1.2-1.8 dB where a new pluck rises 6-26 dB, and arrives within 2 cents;
+  `bend` moves the pitch to within 0.1 cent of what is asked. CPU (`bench.ts`): a harp arpeggio of eight ringing notes 4.2 ms per second of
+  audio, the sitar with its sympathetic strings 3.9 (a ringing string 0.3, the body 1.3, the eight sympathetic strings 1.3).
+- **The sitar's buzz.** The jawari is a read of the force on the bridge through a delay that moves with the string's own displacement
+  (a phase modulation of the wave by itself), outside the loop: inside it, as in the classic sitar models, it pulled the pitch flat by up to
+  16 cents at C3 (second order in its depth), and no fixed correction held 5 cents over the register; outside, a periodic wave warped by a
+  function of itself keeps its period, so the tuning is exact by construction (measured within 2.5 cents). It warps the force, not the
+  displacement: warping the displacement and taking the force from it turned every jump of the read into a spike (five times the note's
+  peak at a hard pluck); a warp of the force only reads values the force has had. At `buzz` 1 the centroid from 0.3 s on is 2.6-3.1 times
+  that without (the koto and the sitar at C4, the sitar at C3); it sweeps down as the note dies (sitar C4: 2.3 kHz at 0.1 s, 1.5 kHz at 0.6,
+  1.2 kHz at 1 s, 0.5 kHz at 1.5). The note as heard rings 8-21 % longer than without. The energy between the harmonics (more than a tenth of
+  the fundamental from each) rises from -63..-78 to -44..-60 dB of the note; the lines themselves are smeared by the sweep. The shamisen's
+  0.6 is a light sawari on the attack: its first 0.3 s are twice as bright as without, and it is gone with the note's swing after
+  that. **An ear should check the sitar first**: whether the buzz is a jawari or a fuzz, and whether the sweep is the right speed.
+- **Bodies.** A body is three or four peaking resonances (frequencies in Reference A, under `body`) and a short diffuse tail (four delay
+  lines). Heard (a run over C2-C6 struck by the hardest hammer, with the body against without, smoothed over a sixth of an octave), every
+  resonance peaks within 7.4 % of its frequency. Whether the gourd, the skin and the bowl sound like those things, and not like an equaliser,
+  is for an ear.
+- **The attack, the engine's weak point on the guitar.** Measured as on the guitar (the first 12 ms against 20-60 ms): the presets as they
+  are, -4.3 dB (pizzicato, whose players start apart) to +4.7 dB in all, and up to +7.5 dB above 2 kHz (the guitar: under 1 dB). Hardness
+  mends it: the nylon at hardness 0 has +0.9 dB above 2 kHz, at 1 +9.2 dB (the release of the string is a ramp of 3 ms for a soft
+  fingertip, 0.2 ms for a plectrum). The thump adds +0.8 dB in all and +4.4 dB above 2 kHz on the nylon at 1. So a hard pick and a thump give
+  a clear onset; the soft presets (`nylon`, `harp`, `oud`) are soft by design. A tremolo of repeated notes is heard as repeated plucks.
+- **Velocity, sympathetic strings.** The centroid of a note's first 0.2 s at velocity 1 is 1.45 (`harp`) to 3.1 (`steel-acoustic`) times
+  that at 0.3. After a staccato note the sitar's sympathetic strings (0.5) ring 16-19 dB under the note (at 1, 11-12 dB), with 97-100 % of
+  their energy within 25 cents of a harmonic of a tuned string. The pizzicato section is three strings a few cents and ms apart, not three recorded players: an ear should hear
+  whether it is a section or a chorus effect. The harp's notes ring on by design, and QA reports its low notes as a left-heavy balance.
 - **Bass guitar.** The same string model through a bass amp that keeps the lows under 220 Hz clean and drives the band above with a mid push
   (`punk-bass` has 9 dB more energy above 400 Hz than before: the growl that cuts through guitars); picked punk tones are better than
   fingerstyle, which stays clean.
@@ -2171,10 +2258,10 @@ Parameters (all automatable; also usable as options):
 | `level` | 0 | -30 .. 12 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
 | `decay` | 2.5 | 0.1 .. 20 | s | Ring time at middle C (C4): seconds for a held note to fall 60 dB. Higher notes die sooner (an octave up rings 0.71 times as long), lower ones longer. |
 | `brightness` | 0.5 | 0 .. 1 |  | How well the string keeps its high harmonics as it rings (the loop's damping of the highs): 0 dull gut, 1 bright steel. |
-| `hardness` | 0.5 | 0 .. 1 |  | How bright the excitation is: a fingertip (0.1-0.3) to a plectrum (0.7-1); for a hammer, felt (low) to bare wood (high). |
+| `hardness` | 0.5 | 0 .. 1 |  | How hard the pluck is, at full velocity: a soft fingertip (0.2-0.4), a harpist's or a guitarist's finger (0.4-0.75), a nail or a plectrum (0.75-1); for a hammer, felt (low) to bare wood (high). With the velocity it sets how far up the harmonics the pluck reaches, and how sharp its start is. |
 | `position` | 0.2 | 0.05 .. 0.5 |  | Where the string is plucked or struck, as a fraction of its length from the bridge: near the bridge (0.05-0.12) thin and bright, 0.5 round and hollow. |
 | `thump` | 0 | 0 .. 1 |  | The sound of the plectrum or the hand on the instrument's skin or table at every pluck (through the body). |
-| `buzz` | 0 | 0 .. 1 |  | The flat bridge of a sitar (jawari): a sustained bright buzz with a formant that sweeps down as the note dies. 0.3-0.5 for a shamisen's sawari, 0.8-1 for a sitar. |
+| `buzz` | 0 | 0 .. 1 |  | The flat bridge of a sitar (jawari): a sustained bright buzz with a formant that sweeps down as the note dies. 0.5-0.7 for a shamisen's sawari, 0.8-1 for a sitar. |
 | `sympathetic` | 0 | 0 .. 1 |  | How strongly the played strings set the unplayed sympathetic strings ringing (tuned by the option `tuning`; wide in the stereo field). |
 | `sympDecay` | 3 | 0.3 .. 12 | s | Ring time of the sympathetic strings. |
 | `bodyLevel` | 0.6 | 0 .. 1 |  | How much of the body (its resonances and its short tail) is heard: 0 the bare strings. |
@@ -2196,9 +2283,9 @@ Presets:
 
 | preset | what it is for | its settings (the rest are the defaults) |
 |---|---|---|
-| `sitar` | The lead of a raga, C3 to C5: one buzzing string (the jawari bridge), a gourd and eight sympathetic strings tuned to the song's scale. Mono: single lines, `~` glides along the string (meend). | mode mono, body gourd, buzz 0.9, sympathetic 0.8, sympDecay 3, decay 3.5, brightness 0.75, hardness 0.85, position 0.12, thump 0.15, bodyLevel 0.6, glide 0.18 |
+| `sitar` | The lead of a raga, C3 to C5: one buzzing string (the jawari bridge), a gourd and eight sympathetic strings tuned to the song's scale. Mono: single lines, `~` glides along the string (meend). | mode mono, body gourd, buzz 0.9, sympathetic 0.5, sympDecay 3, decay 3.5, brightness 0.75, hardness 0.85, position 0.12, thump 0.15, bodyLevel 0.6, glide 0.18 |
 | `koto` | Koto, C3 to C6: a bright plectrum near the bridge, a long hollow box; bend a held note with `bend` (the pressed string). Single lines, arpeggios, slow chords. | body box, decay 2.2, brightness 0.6, hardness 0.8, position 0.08, thump 0.2, bodyLevel 0.6, strum 25, glide 0.15 |
-| `shamisen` | Shamisen, C3 to C5: dry and percussive, a skin body, a little buzz (sawari) and a strong thump of the plectrum on the skin at every note. | body skin, buzz 0.35, thump 0.8, decay 0.9, brightness 0.55, hardness 0.9, position 0.1, bodyLevel 0.75 |
+| `shamisen` | Shamisen, C3 to C5: dry and percussive, a skin body, a little buzz (sawari) and a strong thump of the plectrum on the skin at every note. | body skin, buzz 0.6, thump 0.8, decay 0.9, brightness 0.55, hardness 0.9, position 0.1, bodyLevel 0.75 |
 | `oud` | Oud, C2 to C4: double courses, a bowl, warm and short. Mono: a low, dark tune; `~` slides along the string. | velocity 0.85, mode mono, course double, courseDetune 5, body bowl, decay 1.2, brightness 0.4, hardness 0.65, position 0.18, thump 0.25, bodyLevel 0.65, glide 0.15 |
 | `bouzouki` | Bouzouki, C3 to C6: double steel courses, bright, a bowl. Fast tunes, and tremolo written as repeated sixteenths or thirty-seconds. | course double, courseDetune 5, body bowl, decay 1.6, brightness 0.8, hardness 0.85, position 0.12, thump 0.15, bodyLevel 0.5, strum 8 |
 | `mandolin` | Mandolin, G3 to E6: double courses, a small bright body, short. Tremolo (repeated notes) and chop chords ({pm}). | velocity 1, course double, courseDetune 4, body bowl, decay 0.9, brightness 0.85, hardness 0.9, position 0.15, thump 0.2, bodyLevel 0.45, strum 6 |
