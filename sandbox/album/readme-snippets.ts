@@ -271,7 +271,7 @@ export function readmeSnippets(p: ReadmePrelude, mark: (block: number) => void):
 
   mark(39); // example: s.piano
   {
-    s.piano('grand', { reverb: 0.25 }).play(s.notes('[A2,E3] A3 C4 E4 [F2,C3] A3 C4 F4 | [C3,G3] G3 C4 E4 [G2,D3] G3 B3 D4'), S.drop);
+    s.piano('grand', { reverb: 0.25 }).play(s.notes('[A2,E3]:2 A3:2 C4:2 E4:2 [F2,C3]:2 A3:2 C4:2 F4:2 | [C3,G3]:2 G3:2 C4:2 E4:2 [G2,D3]:2 G3:2 B3:2 D4:2'), S.drop);
   }
 
   mark(40); // example: fx.drive

@@ -23,7 +23,7 @@ import { Body } from './pluck';
 
 export const PIANO_SPECS = {
   level: { default: 0, min: -30, max: 12, unit: 'dB', doc: 'Trim in dB on top of the preset\'s calibrated loudness (0 = as calibrated; the fader is the channel\'s `gain` in the mix).' },
-  decay: { default: 9, min: 0.5, max: 30, unit: 's', doc: 'Ring time of the aftersound at middle C (C4), the slow second decay of a held note. A note falls faster at first (the prompt sound), so it is 60 dB down in about 0.7 of this. Lower keys ring longer (an octave down 1.5 times), higher ones shorter.' },
+  decay: { default: 9, min: 0.5, max: 30, unit: 's', doc: 'Ring time of the aftersound at middle C (C4), the slow second decay of a held note. A note falls faster at first (the prompt sound), so it is 60 dB down in about half of this. Lower keys ring longer (an octave down 1.5 times), higher ones shorter.' },
   damp: { default: 0.1, min: 0.02, max: 2, unit: 's', doc: 'How quickly a damper stops the strings when a key is let go with the pedal up (s to -60 dB). The top octave (C7 and up) has no dampers.' },
   pedal: { default: 0, min: 0, max: 1, doc: 'The sustain pedal: 0 up, 1 down (from 0.5 it counts as down). Down, notes ring on after they end and the undamped strings answer (`resonance`). Automate it: a step down at each chord, up just before the next.' },
   resonance: { default: 0.5, min: 0, max: 1, doc: 'With the pedal down, how strongly the other strings answer what is played (a faint wash at the notes\' octaves and fifths).' },
@@ -215,11 +215,12 @@ function ringTime(decay: number, f: number): number {
 }
 
 /**
- * The output gain of a key: a struck low string has a weak fundamental and a long hammer contact, a high one a short ring; this evens the
- * register out (measured: the level of the first half second of a note, A1 to C7, within 3 dB on the grand).
+ * The output gain of a key: a struck low string has a weak fundamental and a long hammer contact, a high one a short ring and a hammer in
+ * contact for most of a period; this evens the register out (measured: the level of the first half second of a note, A1 to C7, within
+ * 4.5 dB on the grand).
  */
 function registerGain(midi: number): number {
-  const db = midi < 60 ? (3.2 * (60 - midi)) / 12 : 0;
+  const db = midi < 60 ? (3.7 * (60 - midi)) / 12 : midi > 84 ? (3 * (midi - 84)) / 12 : 0;
   return Math.pow(10, db / 20);
 }
 
@@ -402,12 +403,13 @@ export class Piano extends ParamBase<typeof PIANO_SPECS> implements Instrument {
     const f = v.course.freq;
     // the contact: 0.9 ms (hard felt) to 4.4 ms (soft) at C4 at a middle velocity, shorter up the keyboard and the harder the key is struck,
     // and in the treble no longer than about a period (a harmonic sum: it still shortens with the velocity there); the felt stiffens as it
-    // is pressed, so a hard strike is also a more peaked pulse
+    // is pressed, so a hard strike is also a more peaked pulse (never shorter than 0.4 ms, nor more peaked than 4: a real hammer at
+    // fortissimo in the treble is in contact for half a millisecond or more, and shorter pulses measured as clicks in the Sound Check)
     const c0 = (0.0009 + 0.0035 * Math.pow(1 - h, 1.5)) * Math.pow(C4 / f, 0.7) * (1.9 - 1.4 * vv);
-    const contact = Math.max(0.0002, Math.min(0.01, 1 / (1 / c0 + 0.8 * f)));
-    v.course.strike({ contact, peak: 1 + (1 + 5 * h) * vv * vv * vv, position: p.position, amp: Math.pow(vv, 1.5) });
+    const contact = Math.max(0.0004, Math.min(0.01, 1 / (1 / c0 + 0.8 * f)));
+    v.course.strike({ contact, peak: Math.min(4, 1 + (1 + 5 * h) * vv * vv * vv), position: p.position, amp: Math.pow(vv, 1.5) });
     if (p.knock > 0) {
-      this.knockAmp += 0.35 * p.knock * vv;
+      this.knockAmp += 0.35 * p.knock * Math.pow(vv, 1.5);
       this.knockK = 1 - Math.exp((-2 * Math.PI * (300 + 2500 * h * vv)) / this.sr);
     }
     // {stac}: the key comes up after at most 0.12 s (a shorter note ends by itself)
@@ -542,18 +544,18 @@ export const PIANO_PRESETS: Record<string, PresetDef> = {
   },
   upright: {
     doc: 'An upright, C2 to C7: shorter strings, softer hammers, a boxy body, a touch out of tune: a room, not a hall. Ballads, chords in the middle of the keyboard.',
-    opts: { level: 2.5, board: 'upright', decay: 6.5, hardness: 0.4, brightness: 0.5, stiffness: 0.8, detune: 3, knock: 0.3, body: 0.8, width: 0.4, resonance: 0.4 },
+    opts: { level: 2, board: 'upright', decay: 6.5, hardness: 0.4, brightness: 0.5, stiffness: 0.8, detune: 3, knock: 0.3, body: 0.8, width: 0.4, resonance: 0.4 },
   },
   felt: {
     doc: 'A felt piano, C2 to C7: a strip of felt between hammers and strings, very soft and close, almost no attack, a quiet knock in every note. Intros, slow melodies, the place after the race.',
-    opts: { level: 7.5, board: 'upright', decay: 7, hardness: 0, velocity: 0.75, brightness: 0.35, stiffness: 0.6, detune: 1.5, knock: 0.6, body: 0.6, width: 0.3, resonance: 0.6, damp: 0.25 },
+    opts: { level: 7, board: 'upright', decay: 7, hardness: 0, velocity: 0.75, brightness: 0.35, stiffness: 0.6, detune: 1.5, knock: 0.6, body: 0.6, width: 0.3, resonance: 0.6, damp: 0.25 },
   },
   'honky-tonk': {
     doc: 'A saloon piano, C2 to C7: three strings a key well apart (8 to 14 cents), hard hammers, a short ring. Fast, bright and funny: stride left hands, repeated chords.',
-    opts: { level: 1.5, strings: 3, board: 'upright', decay: 5, hardness: 0.85, brightness: 0.7, stiffness: 0.8, detune: 11, knock: 0.3, body: 0.8, width: 0.4, resonance: 0.3 },
+    opts: { level: 3.5, strings: 3, board: 'upright', decay: 5, hardness: 0.75, velocity: 1, brightness: 0.7, stiffness: 0.8, detune: 11, knock: 0.3, body: 0.5, width: 0.4, resonance: 0.3 },
   },
   'electric-grand': {
     doc: 'An electric grand, C2 to C7: the strings heard through pickups, no soundboard: bright, even and long; it cuts through synths. An 80s ballad (a chorus insert is the composer\'s choice).',
-    opts: { level: 0, board: 'pickups', decay: 12, hardness: 0.7, brightness: 0.65, stiffness: 0.7, detune: 2, knock: 0.1, body: 1, width: 0.5, resonance: 0.2 },
+    opts: { level: -0.5, board: 'pickups', decay: 12, hardness: 0.7, brightness: 0.65, stiffness: 0.7, detune: 2, knock: 0.1, body: 1, width: 0.5, resonance: 0.2 },
   },
 };

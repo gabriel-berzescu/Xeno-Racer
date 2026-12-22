@@ -431,7 +431,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
-guitars and bass guitars -18; the plucked strings -22 (the strummed `steel-acoustic` -20) (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
+guitars and bass guitars -18; the plucked strings -22 (the strummed `steel-acoustic` -20); the piano -20 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
 on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
 3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
 the mix (section 8).
@@ -510,6 +510,37 @@ that starts when the note starts and is damped when it ends (unless the preset r
   (`reverb: 0.15` to `0.3`) suits all of them; `hp: 80` for anything that is not the bass line; the sitar and the oud want space around
   them more than level.
 
+### Writing piano parts
+
+`s.piano(preset)` is a piano with strings and a hammer. A note is a key: struck when the note starts and damped when it ends, unless the
+pedal is down, the note has `{ring}`, or the key is C7 or higher (the top octave has no dampers). Sixteen keys sound at once; past that
+the quietest fades out in 30 ms.
+
+| preset | register | write | it cannot |
+|---|---|---|---|
+| `grand` | A0 to C8 (in tune within 0.3 cents from A1 to C7) | hooks and melodies above C4, chords, octaves and fifths in the left hand; the pedal changed at each chord | sound small: for a room, `upright` |
+| `upright` | C2 to C7 | a ballad's chords in the middle of the keyboard over a bass line | ring as long (C4 is 60 dB down in 3.4 s with the pedal, the grand's in 5) |
+| `felt` | C2 to C7 | slow, soft melodies over open fifths, with the pedal: intros, the place after the race | a hard attack: even `!` stays soft |
+| `honky-tonk` | C2 to C7 | stride left hands (a bass note and a chord by turns, in eighths), repeated chords, tunes of repeated notes | sound in tune (its strings are 8 to 14 cents apart); ring long (C4 2.6 s) |
+| `electric-grand` | C2 to C7 | 80s ballad chords and a tune that cuts through synths; add `fx: [fx.chorus({ mix: 0.35 })]` | sound like an acoustic piano: it has pickups, not a soundboard |
+
+- **Notes and chords.** A bracket group is a chord, its keys struck together (a piano does not strum; a humanize spreads them a little).
+  Keep the left hand thin below C3: octaves and fifths (`[A1,A2]`, `[A2,E3]`); thirds down there are mud. Put the tune above C4. Write each
+  hand as its own pattern and play both on one channel, `pno.play(left, S.verse); pno.play(right, S.verse);`: the keys and the pedal are
+  shared, as on a piano.
+- **The pedal** is the parameter `pedal`: automate it with steps, down at each chord and up just before the next (change it with the harmony;
+  a pedal held through a change smears the two chords): `pno.auto('pedal', [[8, 1, 'step'], [8.97, 0, 'step'], [9, 1, 'step'], [9.97, 0, 'step']])`.
+  Down, notes ring on after they end and the other strings answer faintly (`resonance`); up, every key that is up is damped at once. `{ring}`
+  on a note is the pedal for that key alone.
+- **Expression.** Velocity is all a piano has: a harder strike is louder and brighter (at velocity 1 the centroid of a strike's first 100 ms
+  is 1.65 to 2.5 times what it is at 0.3, from C2 to C4; 1.2 to 1.4 times at C6, where the hammer is in contact with the string for about a
+  period whatever the velocity). `!` a hard strike, `?` a ghost, `{stac}` short (the key comes up after 0.12 s). A piano cannot swell: motion
+  comes from repeated notes and broken chords. A key struck again while it sounds is struck again on top of its strings' motion (no restart),
+  so repeated notes (`A5 A5 A5 A5`) are clean. `~` means nothing.
+- **In the mix.** The strike is the loudest moment: peaks stand 16 to 21 dB above the loudness (the honky-tonk's hard hammers the most), so
+  leave the limiter some room. `reverb: 0.2` to `0.3` suits every preset but the electric grand (0.1 and a chorus). Low keys sound to the
+  left and high ones to the right, as the player hears them (`width`): a part in the bass leans left; `width: 0` puts it all in the centre.
+
 The parameter tables and the presets of every instrument are in **Reference A** at the end of this guide; the presets are named for what they are for, so read the preset table of an instrument before you tweak parameters.
 
 ## 8. The mixer
@@ -554,6 +585,7 @@ mix for the same roles (then adjust with the probe's channel column and set the 
 | dark bass / rolling bass | -10 / -6 | rhythm guitars | -4 each |
 | growl (with `sub: 0`, over a sub at -8) | -3 | bass guitar / lead guitar | -5 / -7 |
 | plucked strings, a lead (sitar, oud, koto) | -5 to -7 | plucked strings under the mix (harp, nylon, santoor, strums) | -8 to -11 |
+| piano, the lead or the only harmony (a ballad) | -4 to -6 | piano chords under a lead or with pads | -8 to -11 |
 
 Bright, busy parts (hats, shakers, tambourines, cymbals) are the usual cause of an overbright mix: the `high` and `air` columns of the probe
 show it (section 12).
@@ -1085,6 +1117,7 @@ second of audio.
 | pump insert (`curve` 1 / a bent `curve`, ducking half of the time) | 0.3 / 1.0 |
 | growl with a `width` (the stereo side, on top of the 8) | +0.6 |
 | plucked strings: a harp arpeggio of eight ringing notes / the sitar with its sympathetic strings | 4.2 / 3.9 (a ringing string 0.3, a body 1.3, the eight sympathetic strings 1.3) |
+| piano: a four-note chord held / ten notes with the pedal down | 5.9 / 11.2 (a sounding key about 1, the soundboard 1.9, the pedal's undamped strings 1.9) |
 
 A mix of 12 busy channels costs 70-90 ms per second (11-14x real time); the sound check, which plays one instrument at a time, renders at
 about 33x. Idle channels cost nothing (instruments that are silent are skipped), so arrangements that bring instruments in and out are
@@ -1157,6 +1190,13 @@ colour (short notes, `bend` on the long ones, a delay send); a `harp` arpeggio t
 glides, over the rolling bass, and `santoor` runs of sixteenths in the breaks. *Melodic dubstep:* `harp` or `nylon` arpeggios in the intro and the
 break, a `pizzicato` ostinato under a build, the `koto` doubling a supersaw hook an octave up. *Punk:* the `steel-acoustic` strums an acoustic
 intro or bridge (`guitarChord` shapes, `{up}` on every other chord); `mandolin` tremolo or `banjo` rolls for a folk-punk section.
+
+**The piano in the four genres.** *Cyberpunk:* the `electric-grand` with a chorus insert states a hook over the darksynth bass (the 80s
+colour of the genre); a `felt` phrase with the pedal is the rain after the race. *Goa trance:* not the genre's own instrument, but a `grand`
+breakdown of broken chords in sixteenths, the pedal held through each bar, before the rolling bass comes back. *Melodic dubstep:* the
+`grand` is at home: the chords and the hook of the intro and the break, the pedal at each chord, then the same hook on a supersaw at the
+drop; `felt` for the most intimate intro. *Punk:* the `honky-tonk` for a pub-rock or ska-punk section (a stride left hand, repeated chords
+in eighths) under the guitars; an `upright` for a ballad bridge.
 
 ## 15. Honest notes on the instruments
 
@@ -1256,6 +1296,33 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   that at 0.3. After a staccato note the sitar's sympathetic strings (0.5) ring 16-19 dB under the note (at 1, 11-12 dB), with 97-100 % of
   their energy within 25 cents of a harmonic of a tuned string. The pizzicato section is three strings a few cents and ms apart, not three recorded players: an ear should hear
   whether it is a section or a chorus effect. The harp's notes ring on by design, and QA reports its low notes as a left-heavy balance.
+- **Piano.** Each key is two strings below C3 and three from C3 up: the engine's waveguide loop, as the guitar's, with three changes, each
+  measured (`sandbox/album/lab/piano-lab.ts` prints every number here). *Stiffness:* four first-order all-passes in each string's loop, their
+  coefficient solved per key so that the 8th partial lands where a concert grand's inharmonicity puts it: on the grand 6.6 cents sharp at A1,
+  18.1 at A3 and 124.6 at A5 (the stiff-string formula: 6.7, 18.1, 124.8), while the fundamental stays in tune (within 0.3 cents from A1 to
+  C7 on the grand, 0.6 on the upright, 2.0 on the honky-tonk, whose strings sit either side of the note; C8 is 4.2 cents flat, where the
+  period leaves the stiffness no room). *Coupling:* every pass, each string gives a share of the sum of its key's strings to the bridge, so
+  the strings moving together (what the hammer excites) die fast and the strings moving against each other keep their energy: at C4 the grand
+  falls 23 dB/s in its first half second and 7.6 dB/s from 1.5 s on, and its envelope swings 6.5 dB with the beating of its strings (one
+  string alone: 9.7 and 7.7 dB/s, a 1 dB swing). The aftersound comes in about 30 dB under the strike. With the prompt sound at a fifth of
+  the aftersound's ring time it came in 35 to 50 dB under it (the slow modes reach the bridge only through the mistuning, in its second order,
+  as Weinreich showed), so the prompt sound is 0.4 of the aftersound's ring time up to C4 and nearer to it higher up, where a real piano's
+  two decays fade too. *The hammer* is a pulse fed into the loop from rest (a raised cosine to a power: narrower and more peaked when struck
+  harder, as felt stiffens), not a shape loaded as the string's past: a key struck again gets the new pulse on top of its strings' motion.
+  Measured: with the pedal down the grand's C2 is 60 dB down in 11.7 s, C4 in 5.0 s, C6 in 2.5 s; a damper takes a note 63 to 80 dB down in
+  0.25 s (C7 and up have no dampers); at the default strike position the 8th partial is 44 to 61 dB under its neighbours from C2 to C5;
+  after a damper, a re-strike (pedal up or down) or a stolen voice nothing is sharper (the largest second difference) than a strike on a
+  silent key or the note already sounding (0.8 to 1.3 times). Every preset is within 1 LU of -20 LUFS; on the grand the first half second
+  of a note at velocity 0.8 is within 4.2 dB from C1 to C7 (an F#7 is 3.5 dB under the quietest of those).
+- **The piano's attack, against the guitar's weak pluck.** Measured as on the guitar (the first 12 ms against 20-60 ms): 1.5 dB in all and
+  1.7 dB above 2 kHz on the grand at C4 (2.1 and 1.9 at velocity 1), the honky-tonk 3.3 and 3.8 (4.0 and 5.5), the felt 1.2 and 0.7 (soft by
+  design); the guitar: under 1 dB. Clearer than the guitar's, but a real piano's first milliseconds (the hammer's thud in the soundboard, the
+  partials that die in the first 100 ms) are only roughly there: the knock is a burst of filtered noise, and the soundboard is five broad
+  resonances and a short tail, not a soundboard's hundreds of modes. **An ear should check first:** the grand's strike in the middle of the
+  keyboard (a piano, or a struck string); whether the aftersound and the beating sound like a piano or like a chorus; the honky-tonk's detune
+  (8 to 14 cents: a saloon, or broken). The pedal's wash (twelve undamped strings, G3 to F#4, adding 1 to 5 dB to a chord's tail at
+  `resonance` 1) is faint by design: whether it is heard at all is for an ear. QA reports its low test phrase as left-heavy: low keys sound
+  to the left by design.
 - **Bass guitar.** The same string model through a bass amp that keeps the lows under 220 Hz clean and drives the band above with a mid push
   (`punk-bass` has 9 dB more energy above 400 Hz than before: the growl that cuts through guitars); picked punk tones are better than
   fingerstyle, which stays clean.
@@ -2307,7 +2374,7 @@ A piano with strings and a hammer: a concert grand, an upright, a felt piano, a 
 Example (`S.drop` is a section declared with `s.sections({ ... })`):
 
 ```ts
-s.piano('grand', { reverb: 0.25 }).play(s.notes('[A2,E3] A3 C4 E4 [F2,C3] A3 C4 F4 | [C3,G3] G3 C4 E4 [G2,D3] G3 B3 D4'), S.drop);
+s.piano('grand', { reverb: 0.25 }).play(s.notes('[A2,E3]:2 A3:2 C4:2 E4:2 [F2,C3]:2 A3:2 C4:2 F4:2 | [C3,G3]:2 G3:2 C4:2 E4:2 [G2,D3]:2 G3:2 B3:2 D4:2'), S.drop);
 ```
 
 - Velocity is the expression: harder is louder and brighter. `!` a hard strike (a harder felt too), `?` a ghost, `{stac}` short (the key comes up after at most 0.12 s), `{ring}` rings on after the note ends as if the pedal were down for that key alone. `~` means nothing (a piano cannot slide).
@@ -2323,7 +2390,7 @@ Parameters (all automatable; also usable as options):
 | parameter | default | range | unit | what it does |
 |---|---|---|---|---|
 | `level` | 0 | -30 .. 12 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
-| `decay` | 9 | 0.5 .. 30 | s | Ring time of the aftersound at middle C (C4), the slow second decay of a held note. A note falls faster at first (the prompt sound), so it is 60 dB down in about 0.7 of this. Lower keys ring longer (an octave down 1.5 times), higher ones shorter. |
+| `decay` | 9 | 0.5 .. 30 | s | Ring time of the aftersound at middle C (C4), the slow second decay of a held note. A note falls faster at first (the prompt sound), so it is 60 dB down in about half of this. Lower keys ring longer (an octave down 1.5 times), higher ones shorter. |
 | `damp` | 0.1 | 0.02 .. 2 | s | How quickly a damper stops the strings when a key is let go with the pedal up (s to -60 dB). The top octave (C7 and up) has no dampers. |
 | `pedal` | 0 | 0 .. 1 |  | The sustain pedal: 0 up, 1 down (from 0.5 it counts as down). Down, notes ring on after they end and the undamped strings answer (`resonance`). Automate it: a step down at each chord, up just before the next. |
 | `resonance` | 0.5 | 0 .. 1 |  | With the pedal down, how strongly the other strings answer what is played (a faint wash at the notes' octaves and fifths). |
@@ -2344,7 +2411,7 @@ Presets:
 | `grand` | A concert grand, A0 to C8: full, long and clear. Hooks and melodies above C4, chords, a left hand of octaves and fifths; the pedal changed at each chord. | board grand, decay 9, hardness 0.5, brightness 0.6, stiffness 0.5, detune 1.2, knock 0.2, body 0.7, width 0.6, resonance 0.5 |
 | `upright` | An upright, C2 to C7: shorter strings, softer hammers, a boxy body, a touch out of tune: a room, not a hall. Ballads, chords in the middle of the keyboard. | board upright, decay 6.5, hardness 0.4, brightness 0.5, stiffness 0.8, detune 3, knock 0.3, body 0.8, width 0.4, resonance 0.4 |
 | `felt` | A felt piano, C2 to C7: a strip of felt between hammers and strings, very soft and close, almost no attack, a quiet knock in every note. Intros, slow melodies, the place after the race. | board upright, decay 7, hardness 0, velocity 0.75, brightness 0.35, stiffness 0.6, detune 1.5, knock 0.6, body 0.6, width 0.3, resonance 0.6, damp 0.25 |
-| `honky-tonk` | A saloon piano, C2 to C7: three strings a key well apart (8 to 14 cents), hard hammers, a short ring. Fast, bright and funny: stride left hands, repeated chords. | board upright, decay 5, hardness 0.85, brightness 0.7, stiffness 0.8, detune 11, knock 0.3, body 0.8, width 0.4, resonance 0.3 |
+| `honky-tonk` | A saloon piano, C2 to C7: three strings a key well apart (8 to 14 cents), hard hammers, a short ring. Fast, bright and funny: stride left hands, repeated chords. | strings 3, board upright, decay 5, hardness 0.75, velocity 1, brightness 0.7, stiffness 0.8, detune 11, knock 0.3, body 0.5, width 0.4, resonance 0.3 |
 | `electric-grand` | An electric grand, C2 to C7: the strings heard through pickups, no soundboard: bright, even and long; it cuts through synths. An 80s ballad (a chorus insert is the composer's choice). | board pickups, decay 12, hardness 0.7, brightness 0.65, stiffness 0.7, detune 2, knock 0.1, body 1, width 0.5, resonance 0.2 |
 <!-- /gen -->
 

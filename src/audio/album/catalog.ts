@@ -353,7 +353,7 @@ export const CATALOG: InstrumentDoc[] = [
     factory: 'piano',
     channel: 'piano',
     plays: 'notes and chords, 16 keys at once; the sustain pedal as automation of `pedal`',
-    example: 's.piano(\'grand\', { reverb: 0.25 }).play(s.notes(\'[A2,E3] A3 C4 E4 [F2,C3] A3 C4 F4 | [C3,G3] G3 C4 E4 [G2,D3] G3 B3 D4\'), S.drop);',
+    example: 's.piano(\'grand\', { reverb: 0.25 }).play(s.notes(\'[A2,E3]:2 A3:2 C4:2 E4:2 [F2,C3]:2 A3:2 C4:2 F4:2 | [C3,G3]:2 G3:2 C4:2 E4:2 [G2,D3]:2 G3:2 B3:2 D4:2\'), S.drop);',
     title: 'Piano',
     summary:
       'A piano with strings and a hammer: a concert grand, an upright, a felt piano, a saloon piano and an electric grand. Every key is two (below C3) or three stiff strings, a cent or two apart and coupled at the bridge (a quick first decay, a long quiet aftersound and slow beating), struck by a felt hammer that gets brighter the harder it is struck; dampers, a sustain pedal with the other strings answering, a soundboard (or pickups) and a stereo picture as the player hears it.',
