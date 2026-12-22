@@ -3,8 +3,8 @@
  * other, all with one hand (twineTree.ts says which, and why). twinePlace.ts says where they stand, twineShade.ts how the sun comes
  * between them, twineMat.ts what they are drawn with.
  *
- * What is drawn: the bark and the leaves (trees, arches, ferns, bluebells, flowers, snails) merged into two meshes for each half of
- * the wood, so that the half behind the camera is not drawn; the stand-ins that cast its shadow; the beams of the sun; the motes.
+ * What is drawn: the bark, the crowns, and what is low (saplings, ferns, bluebells, flowers, snails), each merged into one mesh; the
+ * stand-ins that cast its shadow; the beams of the sun; the motes.
  *
  * A circuit without the block gets nothing of this: no object, no material, no program.
  */
@@ -21,8 +21,8 @@ import { TwineShade, type TwinShape } from './twineShade';
 import { emitArch, emitCarpet, emitSnail, emitTuft, emitTwin, TILE, TwineBuf } from './twineTree';
 
 /** How near the road a tree is built in full, and how near in part (m from the centre line), by quality tier. */
-const FULL = [0, 30, 42, 56];
-const PART = [48, 70, 88, 120];
+const FULL = [0, 30, 40, 56];
+const PART = [48, 66, 78, 120];
 /** The share of the wood away from the road that stands at all, and of what grows under it, by quality tier. */
 const SHARE = [0.55, 0.78, 1, 1];
 const UNDER = [0.35, 0.65, 1, 1.2];
@@ -80,24 +80,19 @@ export function buildTwine(ctx: Ctx, cams: TrackScene['tvCameras'] = []): THREE.
   const shade = new TwineShade();
   const drawn = (x: number, z: number): number => rt.drawnHeight(x, z);
 
-  // the wood in two halves, across the board's files: whichever the camera has behind it is not drawn
-  const a = def.area;
-  const mid = (a.u0 + a.u1) / 2;
-  const half = (x: number, z: number): number => (x * a.ux + z * a.uz < mid ? 0 : 1);
-  const parts = [0, 1].map(() => ({ bark: new TwineBuf(), leaf: new TwineBuf() }));
+  // three meshes: the bark, the crowns, and what is low enough to stand in the shadow maps (the floor, the saplings, the lowest flowers)
+  const bark = new TwineBuf();
+  const leaf = new TwineBuf();
+  const low = new TwineBuf();
   const lodOf = (t: Twin): number => (t.road < FULL[tier] ? 0 : t.road < PART[tier] ? 1 : 2);
   const shapes = new Map<Twin, TwinShape>();
   for (const t of twins) {
-    const p = parts[half(t.x, t.z)];
-    shapes.set(t, emitTwin(t, lodOf(t), p.bark, p.leaf, shade));
+    shapes.set(t, emitTwin(t, lodOf(t), bark, leaf, low, shade));
   }
-  for (const h of arches) {
-    const p = parts[half(h.a.x, h.a.z)];
-    emitArch(h, shapes.get(h.a)!, shapes.get(h.b)!, p.bark, p.leaf, shade, tier >= 2 ? 0 : 1);
-  }
-  for (const c of floor.carpet) emitCarpet(parts[half(c.x, c.z)].leaf, c, 0.8 + 0.3 * rnd(), drawn);
-  for (const f of floor.ferns) emitTuft(parts[half(f.x, f.z)].leaf, f, TILE.fern, 0.45 + 0.3 * rnd(), 0.75);
-  for (const f of floor.bells) emitTuft(parts[half(f.x, f.z)].leaf, f, TILE.bells, 0.95 + 0.35 * rnd(), 0.72);
+  for (const h of arches) emitArch(h, shapes.get(h.a)!, shapes.get(h.b)!, bark, leaf, shade, tier >= 2 ? 0 : 1);
+  for (const c of floor.carpet) emitCarpet(low, c, 0.8 + 0.3 * rnd(), drawn);
+  for (const f of floor.ferns) emitTuft(low, f, TILE.fern, 0.45 + 0.3 * rnd(), 0.75);
+  for (const f of floor.bells) emitTuft(low, f, TILE.bells, 0.95 + 0.35 * rnd(), 0.72);
   let snails = 0;
   for (const t of twins) {
     if (t.kind === 'young' || t.road > FULL[2] || snails >= (def.snails ?? 14) || rnd() < 0.45) continue;
@@ -118,25 +113,25 @@ export function buildTwine(ctx: Ctx, cams: TrackScene['tvCameras'] = []): THREE.
     const ul = Math.hypot(...up);
     for (let i = 0; i < 3; i++) up[i] /= ul;
     const r = p.r * 1.03 + t.r * 0.35 * Math.exp(-h / (0.62 * t.r));
-    emitSnail(parts[half(t.x, t.z)].leaf, [t.x + p.x + up[0] * r, t.y + h + up[1] * r, t.z + p.z + up[2] * r], up, f, 0.95 + 0.5 * rnd(), rnd);
+    emitSnail(low, [t.x + p.x + up[0] * r, t.y + h + up[1] * r, t.z + p.z + up[2] * r], up, f, 0.95 + 0.5 * rnd(), rnd);
     snails++;
   }
 
   const meshes: { mesh: THREE.Mesh; probe: Int32Array }[] = [];
   const tris: Record<string, number> = {};
-  parts.forEach((p, i) => {
-    for (const [b, mat, name, wind] of [
-      [p.bark, mats.bark, `twine_bark_${i}`, false],
-      [p.leaf, mats.leaf, `twine_leaf_${i}`, true],
-    ] as const) {
-      if (!b.n) continue;
-      const mesh = meshOf(b, mat, name, wind);
-      group.add(mesh);
-      ctx.disposables.push(mesh.geometry);
-      meshes.push({ mesh, probe: Int32Array.from(b.probe) });
-      tris[name] = b.tris;
-    }
-  });
+  for (const [b, mat, name, wind] of [
+    [bark, mats.bark, 'twine_bark', false],
+    [leaf, mats.leaf, 'twine_leaf', true],
+    [low, mats.leaf, 'twine_low', true],
+  ] as const) {
+    const mesh = meshOf(b, mat, name, wind);
+    // (nothing the shadow maps hold is over a crown: it does not ask them)
+    mesh.receiveShadow = b !== leaf;
+    group.add(mesh);
+    ctx.disposables.push(mesh.geometry);
+    meshes.push({ mesh, probe: Int32Array.from(b.probe) });
+    tris[name] = b.tris;
+  }
 
   // the stand-ins that cast its shadows
   const c = shade.casters();
@@ -170,6 +165,8 @@ export function buildTwine(ctx: Ctx, cams: TrackScene['tvCameras'] = []): THREE.
   bg.setAttribute('aRay', new THREE.BufferAttribute(bRay, 3));
   bg.setAttribute('aBeam', new THREE.BufferAttribute(bBeam, 4));
   bg.setIndex(bIdx);
+  const a = def.area;
+  const mid = (a.u0 + a.u1) / 2;
   const cx = mid * a.ux + ((a.v0 + a.v1) / 2) * a.vx;
   const cz = mid * a.uz + ((a.v0 + a.v1) / 2) * a.vz;
   bg.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, drawn(cx, cz) + 30, cz), Math.hypot(a.u1 - a.u0, a.v1 - a.v0) / 2 + 60);

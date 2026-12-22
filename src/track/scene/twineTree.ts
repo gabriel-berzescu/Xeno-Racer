@@ -63,8 +63,8 @@ export interface TwineLod {
 }
 
 export const TWINE_LODS: TwineLod[] = [
-  { sides: 8, rings: 13, boughs: 10, bSegs: 3, bSides: 4, pads: 3, cards: 6, core: 4, inner: 7, blooms: 1.7, bloomTop: 48 },
-  { sides: 6, rings: 10, boughs: 8, bSegs: 2, bSides: 3, pads: 3, cards: 4, core: 4, inner: 5, blooms: 2.8, bloomTop: 42 },
+  { sides: 8, rings: 12, boughs: 10, bSegs: 3, bSides: 4, pads: 3, cards: 5, core: 5, inner: 7, blooms: 1.7, bloomTop: 48 },
+  { sides: 6, rings: 9, boughs: 8, bSegs: 2, bSides: 3, pads: 3, cards: 4, core: 4, inner: 5, blooms: 2.8, bloomTop: 42 },
   { sides: 4, rings: 7, boughs: 6, bSegs: 2, bSides: 3, pads: 2, cards: 3, core: 4, inner: 4, blooms: 0, bloomTop: 0 },
 ];
 const PAD_GROW = [1, 1.16, 1.55];
@@ -196,24 +196,22 @@ function card(b: TwineBuf, tile: number, x: number, y: number, z: number, e1: RG
   b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
 }
 
-/** A pad of foliage: a dark core, and cards on and round it, half of them lying nearly level, half on edge. */
+/** A pad of foliage: a dark bowl under it, and cards on and round it, half of them lying nearly level, half on edge. */
 function pad(b: TwineBuf, rnd: () => number, cx: number, cy: number, cz: number, rh: number, rv: number, lod: { core: number; cards: number }, tint: RGB, probe: number, deep: number): void {
   const sides = lod.core;
   // (the core is cut out of the same leaves as the cards: what is seen of it from under the tree has a ragged edge)
   const [p0, p1] = tileU(rnd() < 0.5 ? TILE.padA : TILE.padB);
   const u = lerp(p0, p1, 0.5);
   const yaw = rnd() * 6.28;
-  const kt = 0.4 * deep;
   const kb = 0.24 * deep;
   const kr = 0.32 * deep;
-  const top = b.v(cx, cy + rv * 0.46, cz, 0, 1, 0, u, 0.5, tint[0] * kt, tint[1] * kt, tint[2] * kt, probe, 0.1);
   const bot = b.v(cx, cy - rv * 0.55, cz, 0, -1, 0, u, 0.5, tint[0] * kb, tint[1] * kb, tint[2] * kb, probe, 0.1);
   const ring = b.n;
   for (let i = 0; i < sides; i++) {
     const a = yaw + (i / sides) * Math.PI * 2;
     b.v(cx + Math.cos(a) * rh * 0.98, cy - rv * 0.16, cz + Math.sin(a) * rh * 0.98, Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8, lerp(p0, p1, 0.5 + 0.49 * Math.cos((i / sides) * Math.PI * 2)), 0.5 + 0.47 * Math.sin((i / sides) * Math.PI * 2), tint[0] * kr, tint[1] * kr, tint[2] * kr, probe, 0.1);
   }
-  for (let i = 0; i < sides; i++) b.idx.push(top, ring + ((i + 1) % sides), ring + i, bot, ring + i, ring + ((i + 1) % sides));
+  for (let i = 0; i < sides; i++) b.idx.push(bot, ring + i, ring + ((i + 1) % sides));
   const GOLD = 2.399963;
   for (let i = 0; i < lod.cards; i++) {
     const a = yaw + i * GOLD + (rnd() - 0.5) * 0.6;
@@ -277,8 +275,12 @@ function bloom(leaf: TwineBuf, x: number, y: number, z: number, n: RGB, s: numbe
   card(leaf, TILE.bloom, x, y, z, e1, e2, [n[0], n[1] * 0.7 + 0.3, n[2]], [1, 1, 1], probe, 0.05, 1);
 }
 
-/** Build one tree into the two buffers, and tell the shade model where its trunks and its foliage are. */
-export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, shade: TwineShade): TwinShape {
+/**
+ * Build one tree into the buffers: its bark, what of its foliage is over the reach of the shadow maps (`leaf`) and what is under it
+ * (`low`: the cards there ask the shadow maps for their light, which is the dear part of drawing them), and tell the shade model
+ * where its trunks and its foliage are.
+ */
+export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, low: TwineBuf, shade: TwineShade): TwinShape {
   const lod = TWINE_LODS[li];
   const young = t.kind === 'young';
   const s = new TwinShape(t);
@@ -289,8 +291,8 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
 
   // ── the two trunks ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
   const hs: number[] = young ? [-0.5, 0.05, 0.5] : li === 2 ? [-2.5, 0, 2] : [-2.5, 0, 0.8, 1.9, 3.4];
-  const step = t.pitch / (young ? 7 : lod.rings);
-  for (let h = hs[hs.length - 1] + step; h < s.top; h += h < s.first ? step : step * 2.3) hs.push(h);
+  const step = t.pitch / (young ? 6.5 : lod.rings);
+  for (let h = hs[hs.length - 1] + step; h < s.top; h += h < s.first ? step : step * 2.7) hs.push(h);
   hs.push(s.top);
   const p = { x: 0, z: 0, r: 0 };
   const sides = young ? 4 : lod.sides;
@@ -393,11 +395,12 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
       const z = t.z + p.z + n[2] * lift;
       const pr = h >= PROBE_FROM ? shade.addProbe(x, y, z, tree, 1, -1) : NO_PROBE;
       const sz = (0.4 + 0.24 * rnd()) * (1 + h * 0.008);
-      bloom(leaf, x, y, z, [f[0] / fl, f[1] / fl, f[2] / fl], sz, rnd() * 6.28, pr);
+      const to = h >= PROBE_FROM ? leaf : low;
+      bloom(to, x, y, z, [f[0] / fl, f[1] / fl, f[2] / fl], sz, rnd() * 6.28, pr);
       // its leaves, behind it
       if (li === 0) {
         const g = 0.8 + 0.4 * rnd();
-        card(leaf, rnd() < 0.5 ? TILE.padA : TILE.padB, x - n[0] * 0.18 + T[0] * 0.5, y - n[1] * 0.18 + T[1] * 0.5, z - n[2] * 0.18 + T[2] * 0.5, [V[0] * 0.95, V[1] * 0.95, V[2] * 0.95], [T[0] * 1.1, T[1] * 1.1, T[2] * 1.1], n, [GREEN[0] * g, GREEN[1] * g, GREEN[2] * g], pr, 0.05);
+        card(to, rnd() < 0.5 ? TILE.padA : TILE.padB, x - n[0] * 0.18 + T[0] * 0.5, y - n[1] * 0.18 + T[1] * 0.5, z - n[2] * 0.18 + T[2] * 0.5, [V[0] * 0.95, V[1] * 0.95, V[2] * 0.95], [T[0] * 1.1, T[1] * 1.1, T[2] * 1.1], n, [GREEN[0] * g, GREEN[1] * g, GREEN[2] * g], pr, 0.05);
       }
     }
   }
@@ -413,7 +416,7 @@ export function emitTwin(t: Twin, li: number, bark: TwineBuf, leaf: TwineBuf, sh
   const addPad = (x: number, y: number, z: number, rh: number, rv: number, tint: RGB, deep: number, l: { core: number; cards: number } = lod): void => {
     const pi = shade.addPad(x, y, z, rh, rv, tree);
     const pp = young || y - t.y < PROBE_FROM ? NO_PROBE : shade.addProbe(x, y + rv * 0.3, z, tree, -1, pi);
-    pad(leaf, rnd, x, y, z, rh, rv, l, tint, pp, deep);
+    pad(pp === NO_PROBE ? low : leaf, rnd, x, y, z, rh, rv, l, tint, pp, deep);
   };
   if (young) {
     // a sapling: a small dome of foliage at the top of its spiral, and a few tufts on the way
@@ -739,7 +742,7 @@ export function emitSnail(b: TwineBuf, p: RGB, up: RGB, f: RGB, s: number, rnd: 
   const cream: RGB = [0.8, 0.62, 0.34];
   const band: RGB = rnd() < 0.5 ? [0.5, 0.12, 0.08] : [0.36, 0.19, 0.1];
   chain(c, r, 8, -2, (i, j) => {
-    const k = j === 1 || j === 2 || j === 6 ? 1 : 0;
+    const k = j === 1 || j === 2 || j === 5 || j === 6 ? 1 : 0;
     const d = 0.85 + 0.15 * Math.sin(i * 1.3);
     return [lerp(cream[0], band[0], k) * d, lerp(cream[1], band[1], k) * d, lerp(cream[2], band[2], k) * d];
   });

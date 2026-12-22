@@ -351,7 +351,7 @@ const FRAG = '#include <common>\nvarying float vTwSun;\nvarying float vTwGlow;\n
 /** The direct light, times the share of the sun the vertex sees. */
 const SUN_APPLY = '#include <lights_fragment_begin>\n  reflectedLight.directDiffuse *= vTwSun;\n  reflectedLight.directSpecular *= vTwSun;';
 /** The light of the flowers: a cool white, at nothing by day. */
-const GLOW_COLOUR = new THREE.Vector3(0.62, 0.84, 1.0);
+const GLOW_COLOUR = new THREE.Vector3(0.47, 0.65, 0.78);
 
 export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
   const aniso = ctx.q.aniso;
@@ -375,7 +375,7 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', FRAG)
       .replace('#include <lights_fragment_begin>', SUN_APPLY)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += (diffuseColor.rgb * 0.8 + 0.05) * uTwGlow * (vTwGlow * 0.16);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += (diffuseColor.rgb * 0.8 + 0.05) * uTwGlow * (vTwGlow * 0.5);');
   };
   bark.customProgramCacheKey = () => 'twine-bark-1';
 
@@ -412,7 +412,7 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
   float through = (0.42 + 0.5 * back + 1.5 * pow(back, 4.0)) * smoothstep(0.02, 0.16, uTwSunDir.y + 0.02) * sunSeen * vTwSun * clamp(1.0 - abs(vTwGlow), 0.0, 1.0);
   totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.05, 0.55) * uTwSunCol * through;
   // (aGlow -1 and -2: a snail, which no light comes through; at -2 its shell, which has a little of its own after dark)
-  totalEmissiveRadiance += diffuseColor.rgb * (vTwGlow > 0.0 ? uTwGlow * vTwGlow : vec3(0.34, 0.24, 0.12) * uTwGlow.b * clamp(-1.0 - vTwGlow, 0.0, 1.0));
+  totalEmissiveRadiance += diffuseColor.rgb * (vTwGlow > 0.0 ? uTwGlow * vTwGlow : vec3(0.5, 0.35, 0.18) * uTwGlow.b * clamp(-1.0 - vTwGlow, 0.0, 1.0));
 }`,
       );
   };
@@ -507,7 +507,7 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
         /* glsl */ `{
     float w = 1.0 - vBeam.x * vBeam.x;
     float along = smoothstep(0.0, 0.1, vBeam.y) * (1.0 - smoothstep(0.35, 1.0, vBeam.y));
-    diffuseColor.rgb = uTwSunCol * vec3(1.0, 0.95, 0.82);
+    diffuseColor.rgb = uTwSunCol * vec3(0.95, 1.06, 1.18);
     diffuseColor.a = w * w * along * vBeamK;
   }`,
       )

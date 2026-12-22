@@ -33,7 +33,7 @@ export function sprayPixels(noise: (x: number, y: number, px: number, py: number
   return out;
 }
 /** Light lost per metre of the way through a pad of foliage (as an optical depth). */
-const PAD_DENSITY = 0.07;
+const PAD_DENSITY = 0.05;
 const CELL = 24;
 
 /** Where the two trunks of a tree are, metre by metre, and how thick. */
@@ -390,21 +390,20 @@ export class TwineShade {
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + i;
         const rh = P[i + 3] * (0.95 + 0.4 * (((i + k * 7) * 0.7548777) % 1));
-        out[o++] = P[i] + Math.cos(a) * rh * CAST;
+        out[o++] = P[i] + Math.cos(a) * rh;
         out[o++] = P[i + 1] + P[i + 4] * (k % 2 ? 0.25 : -0.25);
-        out[o++] = P[i + 2] + Math.sin(a) * rh * CAST;
+        out[o++] = P[i + 2] + Math.sin(a) * rh;
       }
     }
   }
 }
 
 /**
- * Three pads of foliage in five cast a shadow, each a little smaller than it is (`CAST`): broad leaves let a good deal of the light
+ * Two pads of foliage in five cast a shadow: broad leaves let a good deal of the light
  * through, and the road and the floor of the wood are dappled.
  */
-const CAST = 1.0;
 function casts(i: number): boolean {
-  return (i / 6) % 5 < 3;
+  return (i / 6) % 5 < 2;
 }
 
 /** Points along a trunk's stand-in: a fifth of a turn apart near the road, a quarter of one deep in the wood. */

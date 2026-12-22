@@ -22,7 +22,7 @@ const { twins, arches } = placeTwins(rt, def, open);
 const floor = placeFloor(rt, def, twins, open);
 const old = twins.filter((t) => t.kind !== 'young');
 const mark = (name: string): number => rt.plan.marks.get(name)!;
-const lodOf = (road: number): number => (road < 42 ? 0 : road < 88 ? 1 : 2);
+const lodOf = (road: number): number => (road < 40 ? 0 : road < 78 ? 1 : 2);
 
 /** The hand of a chain of points: the sum of the triple products of its steps, positive where it is a right-handed screw. */
 function hand(p: number[][]): number {
@@ -200,9 +200,9 @@ describe('the Twine: its hand', () => {
   });
 
   it('is never undone by a flower drawn from behind: a flower faces away from what it grows on, the right way round', () => {
-    const t = old.find((q) => q.road < 42)!;
+    const t = old.find((q) => q.road < 40)!;
     const leaf = new TwineBuf();
-    emitTwin(t, 0, new TwineBuf(), leaf, new TwineShade());
+    emitTwin(t, 0, new TwineBuf(), leaf, leaf, new TwineShade());
     let n = 0;
     for (let i = 0; i + 3 < leaf.n; i++) {
       // (the first corner of a flower's card: the lower left of its tile)
@@ -225,7 +225,7 @@ describe('the Twine: its hand', () => {
 describe('the Twine: its geometry and its shade', () => {
   const parts = { bark: new TwineBuf(), leaf: new TwineBuf(), floor: new TwineBuf() };
   const shade = new TwineShade();
-  const shapes = new Map(twins.map((t) => [t, emitTwin(t, lodOf(t.road), parts.bark, parts.leaf, shade)]));
+  const shapes = new Map(twins.map((t) => [t, emitTwin(t, lodOf(t.road), parts.bark, parts.leaf, parts.leaf, shade)]));
   for (const a of arches) emitArch(a, shapes.get(a.a)!, shapes.get(a.b)!, parts.bark, parts.leaf, shade, 0);
   const ground = (x: number, z: number): number => rt.drawnHeight(x, z);
   for (const c of floor.carpet) emitCarpet(parts.floor, c, 1, ground);
@@ -243,7 +243,7 @@ describe('the Twine: its geometry and its shade', () => {
     }
     const t = old[0];
     const bark = new TwineBuf();
-    emitTwin(t, 0, bark, new TwineBuf(), new TwineShade());
+    emitTwin(t, 0, bark, new TwineBuf(), new TwineBuf(), new TwineShade());
     for (let i = 0; i < bark.n; i++) if (bark.pos[i * 3 + 1] - t.y > PROBE_FROM + 0.1) expect(bark.probe[i]).not.toBe(NO_PROBE);
     expect(TWINE_LODS.length).toBe(3);
   });
