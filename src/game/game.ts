@@ -17,7 +17,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { version } from '../../package.json';
 import { AIDriver } from '../ai';
-import { fitLaps, glassPlane, handed, isMirrored, throughGlass, type GlassPlane } from '../core/alice';
+import { fitLaps, glassPlane, handed, isMirrored, pastGlass, throughGlass, type GlassPlane } from '../core/alice';
 import { NITRO_PER_LAP, NITRO_SECONDS, NitroTank } from '../core/nitro';
 import { CAR_LINEUP, CARS, getCar } from '../cars';
 import { armWeather, createAudioSystem, onAlbumTrack, onLightning, primeAlbum, primeCarVoices, setDriving, setWiper, skipTrack } from '../audio';
@@ -133,6 +133,9 @@ interface Driver {
 type Phase = 'boot' | 'menu' | 'loading' | 'race' | 'results';
 
 const _frame: TrackFrame = { position: new Vector3(), tangent: new Vector3(), normal: new Vector3(), left: new Vector3(), widthLeft: 0, widthRight: 0, wallLeft: 0, wallRight: 0, curvature: 0, bank: 0 };
+/** The camera is fixed to the car. */
+const ridesOn = (m: CameraMode): boolean => m === 'cockpit' || m === 'hood' || m === 'bumper';
+
 /** How fast the silver of the looking-glass clears on the far side (s). */
 const SILVER_TAU = 0.07;
 
@@ -205,6 +208,11 @@ export class Game {
   private glassTurns = true;
   /** Which way round each view is (one object per view, rewritten in place). */
   private readonly hands: [ViewHand, ViewHand] = [{ mirrored: false, silver: 0, body: null }, { mirrored: false, silver: 0, body: null }];
+  /** How far past the glass the camera of each view was on the frame before (m), and how far ahead of its car that is. */
+  private readonly camPast: [number, number] = [0, 0];
+  private readonly camLead: [number, number] = [0, 0];
+  /** Which way round each car is drawn (turnCars). */
+  private readonly turned: boolean[] = [];
   private readonly mirroredFn = (i: number): boolean => this.carMirrored(i);
   /** The step of the frame being drawn, for the second view's track scene update. */
   private viewDt = 0;
@@ -1527,10 +1535,36 @@ export class Game {
     return p !== undefined && isMirrored(p.through);
   }
 
-  /** Each car is drawn the way round it is (whoever looks at it: a view that is turned over shows its own driver's car as it always was). */
+  /** The seat whose camera sits on car `i` (cockpit, hood, bumper), or null. */
+  private riderOf(i: number): Seat | null {
+    if (this.phase !== 'race' || (this.resultsShown && !this.replay)) return null;
+    if (this.replay) return i === this.replay.target && ridesOn(this.camera.mode) ? 0 : null;
+    for (const d of this.drivers) if (d.car === this.cars[i]) return ridesOn(d.rig.mode) ? d.seat : null;
+    return null;
+  }
+
+  /**
+   * Each car is drawn the way round it is, whoever looks at it: a view that is turned over shows its own driver's car as it always was. A
+   * car turns over where it goes through, hidden behind the glass from everybody but whoever rides on it: for them it turns when
+   * their camera goes through (which it rides ahead of the middle of the car, or behind it, by what it did a frame ago), with the picture.
+   */
   private turnCars(): void {
-    if (!this.glass) return;
-    for (let i = 0; i < this.cars.length; i++) this.cars[i].visual.setMirrored(this.carMirrored(i));
+    const g = this.glass;
+    if (!g) return;
+    for (let i = 0; i < this.cars.length; i++) {
+      const seat = this.riderOf(i);
+      let over = this.carMirrored(i);
+      if (seat !== null && this.glassTurns) {
+        const p = this.replay ? this.replay.player.states[i].position : this.cars[i].vehicle.state.position;
+        const past = pastGlass(g, p.x, p.z);
+        if (Math.abs(past) < 10 && past >= 0 !== past + this.camLead[seat] >= 0) over = !over;
+        if (over !== this.turned[i]) (seat === 1 ? this.rig2 : this.camera)?.turnOver();
+      }
+      this.turned[i] = over;
+      this.cars[i].visual.setMirrored(over);
+    }
+    // (the ghost is on the player's lap, and so the player's way round)
+    if (this.ghost && this.player) this.ghost.visual.setMirrored(this.turned[this.cars.indexOf(this.player)]);
   }
 
   /** The right stick of a seat, as the camera takes it: to the side it is on in the picture. */
@@ -1546,14 +1580,20 @@ export class Game {
     const g = this.glass;
     if (!g) return;
     const c = rig.camera.position;
-    const mirrored = this.glassTurns && this.carMirrored(car) !== throughGlass(g, c.x, c.y, c.z, at.x, at.y, at.z);
+    const rides = ridesOn(rig.mode);
+    const mirrored = rides ? this.turned[car] : this.glassTurns && this.carMirrored(car) !== throughGlass(g, c.x, c.y, c.z, at.x, at.y, at.z);
+    const past = pastGlass(g, c.x, c.z);
+    const was = this.camPast[seat];
+    this.camPast[seat] = past;
+    const lead = past - pastGlass(g, at.x, at.z);
+    this.camLead[seat] = rides && Math.abs(lead) < 5 ? lead : 0;
     const h = this.hands[seat];
     let silver = h.silver * Math.exp(-dt / SILVER_TAU);
     if (silver < 0.01) silver = 0;
     if (mirrored !== h.mirrored) {
-      rig.turnOver();
-      const near = Math.abs((c.x - g.x) * g.nx + (c.z - g.z) * g.nz) < 12;
-      silver = near && rig.mode !== 'tv' ? 1 : 0;
+      if (!rides) rig.turnOver();
+      // (a view that turned over because its camera went through, not because it was cut to another car or another moment)
+      silver = Math.min(Math.abs(past), Math.abs(was)) < 5 && Math.abs(past - was) < 12 && rig.mode !== 'tv' ? 1 : 0;
     }
     this.faceView(seat, mirrored, silver, rig.mode === 'cockpit' ? body : null);
   }
@@ -2069,7 +2109,7 @@ export class Game {
 
   private startReplay(): void {
     if (!this.replayRec || this.replayRec.frames < 30 || !this.world) return;
-    this.replay = { player: new ReplayPlayer(this.replayRec, this.world.states), t: 0, target: this.cars.indexOf(this.player!) };
+    this.replay = { player: new ReplayPlayer(this.replayRec, this.world.states, this.glass), t: 0, target: this.cars.indexOf(this.player!) };
     for (const d of this.drivers) d.line.show(false);
     // every car is pristine again at the start, and gets dented as the replay plays
     this.cars.forEach((c, i) => c.visual.damage?.replay(this.replayRec!.damage[i], 0));

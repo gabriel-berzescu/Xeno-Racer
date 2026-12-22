@@ -158,7 +158,7 @@ export interface CameraRig {
   update(dt: number, target: CameraTarget, look: { x: number; y: number; back: boolean }): void;
   /** The circuit's looking-glass (null: none): a TV camera does not look for its car through it. */
   setGlass(g: GlassPlane | null): void;
-  /** The view has just been turned over (the glass): what the driver holds the camera at stays where it is on their screen. */
+  /** The view turns over (the glass): what the driver holds the camera at, and what their head was doing, stays where it is on their screen. */
   turnOver(): void;
   setFov(deg: number): void;
   setShake(amount: number): void; // 0..1 user setting

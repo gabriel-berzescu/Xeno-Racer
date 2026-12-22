@@ -3,7 +3,7 @@
  * finish order and results. Headless — it only reads vehicle states and the track.
  */
 import { Vector3 } from 'three';
-import { glassCrossing, isMirrored } from '../core/alice';
+import { glassCrossing, glassPlane, isMirrored, type GlassPlane } from '../core/alice';
 import type { RaceConfig, RaceResultEntry, RaceResults, Seat, SplitDuel, TrackPoint, TrackRuntime, VehicleState } from '../core/contracts';
 
 export interface Entrant {
@@ -47,6 +47,9 @@ export interface EntrantProgress {
   lapsDown: number;
   /** Times this car has gone through the circuit's looking-glass, less the times it came back out of it (0 where there is none). */
   through: number;
+  /** Where it was on the frame before (the ground plane), for that. */
+  x: number;
+  z: number;
 }
 
 export type SessionEvent =
@@ -88,8 +91,8 @@ export class RaceSession {
   readonly unlimited: boolean;
   private finishedCount = 0;
   private now = 0;
-  /** Where the circuit's looking-glass stands along the lap (m), or null. */
-  private readonly glassS: number | null;
+  /** The circuit's looking-glass, or null. */
+  private readonly glass: GlassPlane | null;
 
   constructor(
     readonly track: TrackRuntime,
@@ -105,7 +108,7 @@ export class RaceSession {
   ) {
     this.storedBests = Array.isArray(storedBestIn) ? [...(storedBestIn as readonly (number | null)[])] : [storedBestIn as number | null];
     this.unlimited = config.mode !== 'race';
-    this.glassS = track.info.alice ? track.wrapS(track.length - track.info.alice.before) : null;
+    this.glass = track.info.alice ? glassPlane(track, track.info.alice) : null;
     this.progress = entrants.map((e) => ({
       entrant: e,
       hint: -1,
@@ -127,6 +130,8 @@ export class RaceSession {
       projected: false,
       lapsDown: 0,
       through: 0,
+      x: 0,
+      z: 0,
     }));
     this.goAt = 5 + 0.5 + rand * 1.8;
     for (const p of this.progress) {
@@ -206,6 +211,9 @@ export class RaceSession {
     p.s = _tp.s;
     p.d = _tp.d;
     const L = this.track.length;
+    if (this.glass && !init) p.through += glassCrossing(this.glass, p.x, p.z, st.position.x, st.position.z);
+    p.x = st.position.x;
+    p.z = st.position.z;
     if (init) {
       // cars on the grid sit just behind the line: count them as "before lap 1"
       p.distance = p.s > L / 2 ? p.s - L : p.s;
@@ -219,7 +227,6 @@ export class RaceSession {
       ds -= L;
       this.onCross(p, -1);
     }
-    if (this.glassS !== null) p.through += glassCrossing(prevS, ds, this.glassS, L);
     // wrong way: driving against the track, moving and facing that way (reversing out of a gravel trap is not)
     const vt = st.velocity.x * _tp.tx + st.velocity.z * _tp.tz;
     _fwd.set(0, 0, 1).applyQuaternion(st.quaternion);
@@ -404,7 +411,7 @@ export class RaceSession {
       gap: p === leader ? 'WINNER' : p.lapsDown > 0 ? `+${p.lapsDown} LAP${p.lapsDown > 1 ? 'S' : ''}` : p.finished ? this.gapString(p, leader) : 'DNF',
       laps: lapsOf(p),
       // (by the laps the driver is classified on, not by where the car is now: one that is projected to the line, or coasting past it, is home)
-      ...(this.glassS !== null && !this.unlimited && isMirrored(lapsOf(p)) ? { mirrored: true } : {}),
+      ...(this.glass !== null && !this.unlimited && isMirrored(lapsOf(p)) ? { mirrored: true } : {}),
       ...(p.entrant.isPlayer && p.entrant.seat !== undefined ? { seat: p.entrant.seat } : {}),
     }));
     const pl = this.player;

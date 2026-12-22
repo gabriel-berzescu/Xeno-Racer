@@ -469,6 +469,7 @@ class CameraRigImpl implements CameraRig {
   private readonly track: TrackRuntime | null;
   private readonly tvCams: TvCameras;
   private glass: GlassPlane | null = null;
+  private turned = false;
   private fovBase = TUNING.fovDefaultDeg;
   private shake = 1;
 
@@ -644,6 +645,12 @@ class CameraRigImpl implements CameraRig {
     this.lkYaw.g = -this.lkYaw.g;
     this.lkPrevX = -this.lkPrevX;
     this.backSign = -this.backSign;
+    for (const s of [this.hdX, this.swCorner]) {
+      s.x = -s.x;
+      s.v = -s.v;
+    }
+    // (the driver's seat is on the other side of the track's car: the mount does not swing over to it)
+    this.turned = true;
   }
 
   setFov(deg: number): void {
@@ -1271,8 +1278,13 @@ class CameraRigImpl implements CameraRig {
       this.rearActive = rear;
       mcut = true;
     }
+    const rearCut = mcut;
+    if (this.turned) {
+      this.turned = false;
+      mcut = true;
+    }
     // (back from the rear camera, a driver on the centre line has the head settled where the forces put it now, not where it was before)
-    const hcut = cut || (mcut && this.seatCentre);
+    const hcut = cut || (rearCut && this.seatCentre);
     const anchor = mode === 'hood' ? anchors.hood : mode === 'bumper' ? anchors.bumper : anchors.cockpit;
     this.anchorPose(rear ? anchors.chase : anchor, st, _aPos, _aQuat);
     if (rear) {

@@ -3,6 +3,7 @@
  * back into stand-in VehicleStates that drive the normal car visuals, effects and sounds.
  */
 import { Quaternion, Vector3 } from 'three';
+import { pastGlass, type GlassPlane } from '../core/alice';
 import type { ImpactKind, SurfaceType, VehicleState, WheelState } from '../core/contracts';
 import type { DamageEvent, StampedEvent } from '../core/damage';
 
@@ -194,6 +195,8 @@ export class ReplayPlayer {
   constructor(
     readonly rec: ReplayRecorder,
     templates: readonly VehicleState[],
+    /** The circuit's looking-glass, if it has one: between two frames either side of it a car turns over where it goes through. */
+    private readonly glass: GlassPlane | null = null,
   ) {
     this.states = templates.map((t) => cloneState(t));
     this.mirrored = templates.map(() => false);
@@ -260,7 +263,10 @@ export class ReplayPlayer {
       if (s.aeroOpen !== undefined) s.aeroOpen = L(36);
       s.revLimiter = (d[a + 23] & 1) === 1;
       s.airborne = (d[a + 23] & 2) === 2;
-      this.mirrored[c] = (d[a + 23] & 4) === 4;
+      const g = this.glass;
+      // (the frames are a thirtieth of a second apart, some metres of road)
+      const at = g && ((d[a + 23] ^ d[b + 23]) & 4) !== 0 && pastGlass(g, s.position.x, s.position.z) >= 0 === pastGlass(g, d[b], d[b + 2]) >= 0 ? b : a;
+      this.mirrored[c] = (d[at + 23] & 4) === 4;
       for (let wi = 0; wi < 4; wi++) {
         const wa = a + HEAD + wi * WHEEL;
         const wb = b + HEAD + wi * WHEEL;

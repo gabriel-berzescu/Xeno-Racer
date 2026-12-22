@@ -885,7 +885,6 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
     setMirrored(on: boolean): void {
       hand = on ? -1 : 1;
       root.scale.x = hand;
-      glow.scale.x = Math.abs(glow.scale.x) * hand;
     },
     setBeams(on: boolean): void {
       beamControl = true;

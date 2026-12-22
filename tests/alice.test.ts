@@ -70,26 +70,27 @@ describe('the glass on the track', () => {
     expect(pastGlass(glass, after.x, after.z)).toBeCloseTo(20, 0);
   });
 
-  it('a step over it counts once, either way, and over the start line too', () => {
-    const at = (s0: number, ds: number, g = 100): number => glassCrossing(s0, ds, g, 1000);
-    expect(at(99, 2)).toBe(1);
-    expect(at(99, 1)).toBe(1); // on it is through it
-    expect(at(100, 2)).toBe(0); // and is not counted again
-    expect(at(98, 1)).toBe(0);
-    expect(at(101, -2)).toBe(-1);
-    expect(at(100, -1)).toBe(-1);
-    expect(at(101, -1)).toBe(0); // back to it is still through it
-    expect(at(99, -5)).toBe(0);
-    expect(at(999, 3, 1)).toBe(1); // (the step wraps round the lap)
-    expect(at(1.5, -3, 999.5)).toBe(-1);
-    expect(at(50, 0)).toBe(0);
+  it('a step through it counts once, either way', () => {
+    const at = (from: number, to: number, side = 0): number => {
+      const p = (ds: number): [number, number] => [glass.x + ds * glass.nx + side * glass.nz, glass.z + ds * glass.nz - side * glass.nx];
+      return glassCrossing(glass, ...p(from), ...p(to));
+    };
+    expect(at(-1, 1)).toBe(1);
+    expect(at(-2, -1)).toBe(0);
+    expect(at(1, 3)).toBe(0);
+    expect(at(1, -1)).toBe(-1);
+    expect(at(3, 1)).toBe(0);
+    // at the height the test is made (the ground plane) it is as wide as its disc, and no wider: the plane goes on over the rest of the circuit
+    expect([at(-1, 1, 40), at(-1, 1, 50), at(-1, 1, -50)]).toEqual([1, 0, 0]);
+    // a car that was put somewhere else did not drive there
+    expect([at(-200, 5), at(300, -10)]).toEqual([0, 0]);
     // however a car goes back and forth, what is counted is which side it is on
-    let s = 60;
+    let x = -40;
     let n = 0;
-    for (const ds of [30, 15, -3, -4, 1, 2, 9, -20, 11, 40, -39.5]) {
-      n += at(s, ds);
-      s += ds;
-      expect(n).toBe(s >= 100 ? 1 : 0);
+    for (const dx of [30, 15, -3, -4, 1, 2, 9, -20, 11, 40, -39.5, 0.2, -5, 5]) {
+      n += at(x, x + dx);
+      x += dx;
+      expect(n).toBe(x >= 0 ? 1 : 0);
     }
   });
 
@@ -166,6 +167,14 @@ describe('who is the other way round', () => {
     expect(play.mirrored).toEqual([false, false]);
     play.apply(1.5);
     expect(play.mirrored).toEqual([false, true]);
+    // between the last frame before the glass and the first one past it, a car turns over where it goes through
+    world.states[1].position.copy(new Vector3(glass.x - glass.nx, glass.y, glass.z - glass.nz));
+    const rec2 = new ReplayRecorder(2, 0);
+    rec2.capture(0, world.states, () => false);
+    world.states[1].position.set(glass.x + 3 * glass.nx, glass.y, glass.z + 3 * glass.nz);
+    rec2.capture(1, world.states, (i) => i === 1);
+    const over = new ReplayPlayer(rec2, world.states, glass);
+    expect([0.1, 0.24, 0.26, 0.9].map((t) => (over.apply(t), over.mirrored[1]))).toEqual([false, false, true, true]);
     play.apply(0.2); // and back
     expect(play.mirrored).toEqual([false, false]);
     // (beside the two flags that were there)

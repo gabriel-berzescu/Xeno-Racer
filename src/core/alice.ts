@@ -55,18 +55,23 @@ export function throughGlass(g: GlassPlane, ax: number, ay: number, az: number, 
   return dx * dx + dy * dy + dz * dz < g.radius * g.radius;
 }
 
+/** A step longer than this (m) is not one a car drove: it was put somewhere else. */
+const STEP_MAX = 60;
+
 /**
- * A car went from lap distance `s0` by `ds` metres (its own step along the track, unwrapped): +1 when that took it through a glass at
- * `glassS` in the direction of travel, -1 when it came back out of it, 0 otherwise.
+ * A car moved from one place to another between two frames: +1 when that took it through the glass in the direction of travel, -1 when it
+ * came back out of it, 0 otherwise. It goes by the glass itself and not by the distance along the lap, so that a car is counted through
+ * on the very frame it passes behind it, and nobody sees it change.
  */
-export function glassCrossing(s0: number, ds: number, glassS: number, length: number): -1 | 0 | 1 {
-  if (ds === 0) return 0;
-  // where the glass is from the start of the step, measured forwards, in [0, length)
-  const ahead = (((glassS - s0) % length) + length) % length;
-  // (a car at the glass has gone through it: the step (s0, s0 + ds] goes forwards over it, the step back is its mirror image)
-  if (ds > 0) return ahead > 0 && ahead <= ds ? 1 : 0;
-  const behind = ahead === 0 ? 0 : length - ahead;
-  return behind < -ds ? -1 : 0;
+export function glassCrossing(g: GlassPlane, ax: number, az: number, bx: number, bz: number): -1 | 0 | 1 {
+  const a = pastGlass(g, ax, az);
+  const b = pastGlass(g, bx, bz);
+  if (a >= 0 === b >= 0 || Math.abs(a - b) > STEP_MAX) return 0;
+  // (the plane goes on for ever, over other parts of the circuit; the glass does not)
+  const t = a / (a - b);
+  const side = (ax + (bx - ax) * t - g.x) * g.nz - (az + (bz - az) * t - g.z) * g.nx;
+  if (Math.abs(side) >= g.radius) return 0;
+  return b >= 0 ? 1 : -1;
 }
 
 /** The hand of somebody who has been through the glass this many times (net): true = the other way round. */
