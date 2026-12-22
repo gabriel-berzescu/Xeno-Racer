@@ -201,6 +201,8 @@ export const alice: TrackDef = {
     color: '#dde6f3',
     floodlit: true,
     alice: { before: ALICE_GLASS_BEFORE, radius: 45, centre: 30 },
+    // (its disc is 9.5 degrees wide from there; it is drawn larger, as this game draws its suns and its moons)
+    home: { azDeg: ALICE_ASTERN, elDeg: 16, spanDeg: 17, winding: 1 },
   },
   seed: 600120,
   dir: -1,
