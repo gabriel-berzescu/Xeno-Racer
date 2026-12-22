@@ -33,6 +33,9 @@ Solstice Ring, sixty thousand years on, is the rule in another light: rock, sand
 the light itself, which falls straight down at every hour and changes only its colour (see The ring round its
 star and canyon country); the one bright thing a person made is the cloth people sit under.
 
+Alice Ring, six hundred thousand years on, is the rule once more: downs, a lake, a sky. What is new there is one plain hoop across the
+start straight with a looking-glass in it (see The looking-glass), and a night with no star in it and one galaxy (`TrackInfo.home`).
+
 ## Layout and ownership
 
 | Path | Owner | What |
@@ -331,7 +334,7 @@ sets none of them gets the very same objects, numbers and shader programs as bef
 - **Cost** (High, 1920x1080, a night race of twelve, sampled every 2.5 s round a lap): 381 draw calls and 1.38 M triangles on average, 594 and
   2.0 M at the most. Porto Vela in the same race, run
   side by side: 447 and 1.66 M on average, 774 and 2.27 M at the most, and a frame a tenth longer.
-- **The Xeno Cup** comes to Xenon Ring once, in round six of nine, the last one on the ground: the night in the rain that clears. (The cup came
+- **The Xeno Cup** comes to Xenon Ring once, in round six of ten, the last one on the ground: the night in the rain that clears. (The cup came
   to five circuits twice while there were fewer; a season saved then keeps its calendar: `tests/championship.test.ts`, `tests/isvik.test.ts`.)
 
 ## Orbital circuits
@@ -406,7 +409,7 @@ before: the sky's ordinary program is the same source with `XR_ORBITAL` undefine
 - **The future at the trackside** (`SceneryDef.hover`; `src/track/scene/hover.ts` and `hoverKit`, `hoverTerrace`, `hoverDrones`, `hoverSky`, `hoverBanner`): seven hovering grandstands (a white hull, tiers of spectators that are strips of the hull's own mesh, a canopy, a ring of pale light under each and a pool of it on the ground that is always drawn, black by day, so that it comes up with the dark without a step), camera drones every 150 m and four marshal drones in one instanced draw call, six lanes of traffic in the sky that follow the ring's floor, and the event's name in the air over the back of the grid. The quiet lines of light (the pit wall, the grandstand fence, the wall of the Edge) and the ring over the start line are the neon kit's, with options Xenon Ring sets none of: `NeonDef.stripSpans` (strips on stretches only), a ring's inner colour, the frames' colour, `chunk`.
 - **No shader after the start** holds through a whole day: `renderer.info.programs` is 83 on the grid of a twelve-car race started at golden hour and 83 four minutes later, after a sunset, a night and a sunrise.
 - **Cost** (High, 1920x1080, that race, in stretches of 30 s): 347 to 536 draw calls and 1.58 to 2.40 M triangles on average per stretch, a frame in 7.0 ms at the median. Brennwald in a night race of twelve, counted the same way: 405 to 651 calls and 2.7 to 4.1 M triangles.
-- **The last round but two of the Xeno Cup** (`CALENDAR` in `src/game/championship.ts`): the cup comes to every circuit once, each on the day that is most its own, and its last three rounds are off the ground: this one, from the golden hour, on a clear day with nothing in the forecast (the sky is the round), then Halcyon Ring and Solstice Ring. A round's hour is the hour its day starts at: a standard race of three laps sees the sunset in its first corners, Saturn in the night, and the sunrise before the flag (`tests/hyperion.test.ts`).
+- **The last round but three of the Xeno Cup** (`CALENDAR` in `src/game/championship.ts`): the cup comes to every circuit once, each on the day that is most its own, and its last four rounds are off the ground: this one, from the golden hour, on a clear day with nothing in the forecast (the sky is the round), then Halcyon Ring, Solstice Ring and Alice Ring. A round's hour is the hour its day starts at: a standard race of three laps sees the sunset in its first corners, Saturn in the night, and the sunrise before the flag (`tests/hyperion.test.ts`).
 
 ## The great ring and the atoll: Halcyon Ring
 
@@ -483,7 +486,7 @@ nothing of what a habitat ring changes applies to it. A circuit that is neither 
 - **Cost** (High, 1920x1080, that race, in stretches of about 20 s round the lap): 268 to 549 draw calls and 1.77 to 2.52 M triangles on average
   per stretch (the most on the grid, the least in the wood, where the giants keep the island's own trees off), a frame in 7.7 ms at the
   median. On Low from the cockpit: 297 calls, 1.39 M triangles. A rainy night that clears: 81 programs at the start and 81 after the sky has opened.
-- **The last round but one of the Xeno Cup**: at dawn, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/halcyon.test.ts`). At dawn the
+- **The last round but two of the Xeno Cup**: at dawn, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/halcyon.test.ts`). At dawn the
   lit half of the arch is the southern one, which stands over Meridian ahead of the grid, and the Causeway is driven toward the rising sun.
 
 ## The ring round its star and canyon country: Solstice Ring
@@ -575,9 +578,9 @@ numbers and shader programs it had.
 - **No shader after the start** holds: `renderer.info.programs` is 78 on the grid of a twelve-car race at golden hour and 78 a lap later.
 - **Cost** (High, 1920x1080, that race, in stretches of about 20 s round the lap): 290 to 437 draw calls and 1.63 to 1.91 M triangles on average
   per stretch, a frame in 7.7 ms at the median.
-- **The last round of the Xeno Cup**: at dusk, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/solstice.test.ts`): the foil's
-  edge is across the sun, an ember of what noon has, under a sky gone to plum, and the floodlights are on. A season that began in a golden
-  hour ends in the last light.
+- **The last round but one of the Xeno Cup**: at dusk, on a clear day (`CALENDAR` in `src/game/championship.ts`, `tests/solstice.test.ts`): the foil's
+  edge is across the sun, an ember of what noon has, under a sky gone to plum, and the floodlights are on. It is the
+  last light of the season: the round after it is a night.
 - **The warm-up frame and far trees** (`src/render/casters.ts`): the grid stands on bare rock, and the nearest tree is in the canyon. A block of
   trees casts and is shown only while the camera is near, so the hidden warm-up frame never met its depth program, and it was built in the
   race when the first car reached the Narrows. Such a block is marked (`userData.xrNearCaster`), its kind is taken though it is hidden, and
@@ -633,6 +636,9 @@ shader programs it had.
 - **The laps** (`lapStep`, `fitLaps`): the setup's stepper goes in twos from two, the championship and `?laps=` round up to an even number.
   A driver classified a lap down has gone through an odd number of times and goes home the other way round: the results print the
   name mirrored (`RaceResultEntry.mirrored`).
+- **The last round of the Xeno Cup** is at Alice Ring, on a clear night with nothing in the forecast (`CALENDAR` in `src/game/championship.ts`,
+  `tests/alice-ring.test.ts`): 2, 4 or 8 laps, so that at the standard length it is driven twice each way round. A season that began in a
+  golden hour ends with home in the sky.
 - **The replay** has one more bit in each car's flags, and between two frames either side of the glass a car turns over where it goes
   through (`ReplayPlayer.mirrored`).
 - **Where to stand it**: at least 280 m before the line (a time trial rolls out 250 m before it), on a stretch that is straight, level and
