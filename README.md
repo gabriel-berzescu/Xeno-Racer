@@ -162,6 +162,7 @@ It looks the part of 2004: a high pointed nose with the front wing hung under it
 ![Saturn over the rim at Hyperion Ring, in the small hours of a five-minute day](docs/img/hyperion.jpg)
 ![Flat out on the Causeway at Halcyon Ring, the fleet at anchor in the lagoon and the arch of the world ahead](docs/img/halcyon.jpg)
 ![Through the Narrows at Solstice Ring in the golden hour, toward the arch of rock at their mouth](docs/img/solstice.jpg)
+![Out of the wood at Alice Ring at dusk, toward the glass: in it the wood behind, and the car's own headlights coming to meet it](docs/img/alice.jpg)
 
 Six times of day (dawn to night) and five weathers (clear, cloudy, overcast, rain and storm; at
 Isvik the rain is snow and the storm a blizzard), all lit by a physically based sky.

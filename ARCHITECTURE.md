@@ -744,6 +744,12 @@ that is not this one gets the objects, numbers and shader programs it had.
     five materials; 129 000 on Low. Where the looking-glass draws the scene a second time the wood is in that too (320 000 to 350 000 in
     all). A move of the sun costs some 0.1 to 0.3 s, at the start only.
 
+- **No shader after the start** holds with all of it standing (the glass, the country, the wood): `renderer.info.programs` is 82 on the
+  grid of a twelve-car race at dusk, 82 a lap later, after the first time through the glass, and 82 at the end of the second lap.
+- **Cost** (High, 1920x1080, that race, in stretches round the lap): 165 to 537 draw calls and 0.77 to 2.51 M triangles on average per
+  stretch (the most in the wood, the least through the Tweedles, 0.9 M on the run at the glass), a frame in 7.7 ms at the median in every
+  stretch, 119 to 122 frames a second.
+
 ## What the farmers put on the board: Alice Ring
 
 What the farmers of Alice Ring put on their board (`SceneryDef.country`, `src/track/scene/country*.ts`, `src/track/defs/aliceCountry.ts`,
