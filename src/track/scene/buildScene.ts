@@ -27,6 +27,7 @@ import { buildGiants } from './giants';
 import { buildFleet } from './fleet';
 import { buildMesa } from './mesa';
 import { buildOasis } from './oasis';
+import { buildCountry } from './country';
 import { loadTextures } from './textures';
 import { setupWet, tintScene } from './wet';
 
@@ -107,6 +108,9 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   // a canyon circuit's birds, its people's shade and the night in its tunnel (before the trees: they keep off the masts)
   const oasis = buildOasis(ctx);
   if (oasis) root.add(oasis);
+  // the country of a chessboard: hedges, brooks, mills, farms (before the trees: it plants its own, and they keep off it)
+  const country = buildCountry(ctx);
+  if (country) root.add(country);
   await yieldFrame();
 
   ctx.progress(0.3, 'terrain');

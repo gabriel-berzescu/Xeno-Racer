@@ -45,6 +45,7 @@ import type { LayoutReport, TStep } from '../layout';
 import { polyLayout, turtleVerts } from '../layout';
 import { DEG } from '../math';
 import type { Band, BarrierKind, BoardDef, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
+import { aliceCountry } from './aliceCountry';
 import { band, m } from './dsl';
 
 const g = (w: number): Band => band('grass', w);
@@ -248,5 +249,7 @@ export const alice: TrackDef = {
     ],
     // downland: a few oaks and birches in the folds, poplars where the brooks run; the wood on the eighth square is its own
     vegetation: { species: [['oak', 0.5], ['poplar', 0.3], ['birch', 0.2]], density: 0.5, forestThreshold: 0.14, forestScale: 170, clearance: 9, ramp: 30, reach: 380, slopeMax: 0.5, scale: 12 },
+    // what the farmers put on the board (aliceCountry.ts)
+    country: aliceCountry(ALICE_BOARD),
   },
 };

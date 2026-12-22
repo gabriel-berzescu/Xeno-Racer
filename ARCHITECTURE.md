@@ -712,6 +712,39 @@ that is not this one gets the objects, numbers and shader programs it had.
   dusk its glow is in the middle of it, and at night the middle of the galaxy is in it from about 250 m out and the whole of it from 160 m (the
   top of the disc is 75 m above the road, the galaxy's upper edge 24 degrees up).
 
+## What the farmers put on the board: Alice Ring
+
+What the farmers of Alice Ring put on their board (`SceneryDef.country`, `src/track/scene/country*.ts`, `src/track/defs/aliceCountry.ts`,
+`tests/track-country.test.ts`). A place is given as [file, rank] on the board; where a thing stands on the ground, and what is free, is
+worked out when the scene is built (`countryPlan.ts`: no three.js in it, and the tests read the same plan), so a change of the land moves
+what stands on it and no height is written down anywhere.
+
+- **One rule for the hand of everything**: on the first lap things go with the clock and climb to the right. The mills turn clockwise and
+  their stairs are right-handed screws, the bales are rolled outward with the clock, the clipped knights look to the driver's right, the
+  clock is an ordinary clock, the poem is in mirror writing. In the glass every one of them is the other way about.
+- **The mills** (`countryMill.ts`): thirteen, 49 m to the tip of a sail, never nearer a barrier than their height and half again
+  (`MILL_CLEAR`). A rotor seen from behind goes the other way, which would make a liar of it on both laps: so there is no common wind, and
+  each mill is turned to the stretch of road it is looked at from (`watchers`, `planMills`: the weighted sum of the ways to everyone who
+  has it within 35 degrees of straight ahead). One stands dead ahead of the grid. The sails are one instanced mesh, turned on the CPU
+  (thirteen matrices a frame); a band of the other colour along the leading edge says which way it goes, and so does the parapet of the stair,
+  a stripe that slants one way from wherever it is seen. After dark lamps stand up the stair and along the sails.
+- **The hedges** (`countryHedge.ts`) on every file and **the brooks** (`countryBrook.ts`) on every rank run 1.5 km out from the road and are
+  thinned with the distance (3 m to 42 m a step). A line stops at the road's own ground, the lake, a farm, and the ground named in
+  `keep` (the wood). Where the road lies on a brook's line the brook is moved over beside it (`brooks.beside`): along the Red Queen it lies on
+  the right, the side the sun goes down on. A hedge that stops at the road ends in a clipped piece, a chess knight or a corkscrew; a brook that
+  does ends in a head of stone with an arch. Gnat goes over a beck (`brooks.becks`) between two parapets. The water is the lake's program.
+- **The farms** (`countryFarm.ts`) are one drawing, built as drawn on white squares and as its mirror image, in red, on red ones: `Frame` in
+  `countryKit.ts` has a mirror. The first two face each other across the Red Queen and are each other's reflection in her.
+- **What is written** (`countryPrint.ts`): one 2048 px atlas and one mesh for the poem, the four dials, the finger-post and the faces of the
+  bales. The clock's hands are drawn in the fragment shader from the driver's own time of day.
+- **Trees** (poplars and willows by the water, standard oaks in the hedges, an orchard behind each farm) are handed to the tree system
+  (`ctx.extraTrees`): no draw call of their own.
+- **No shader after the start** holds: `renderer.info.programs` is 76 on the grid of a twelve-car race at dusk and 76 a lap later. Three of them
+  are the country's (`xr-country-v1` plain and instanced, `xr-country-print-v1`); the brooks run on the lake's program.
+- **Cost** (High, 1920x1080, that race): ten meshes, about 165 000 triangles in all; switching the block off at five places of the lap takes away
+  5 to 16 draw calls and 100 000 to 200 000 triangles, the sun's cascades included, and 0 to 0.7 ms of a frame.
+
+
 ## The Mammoth: all-wheel drive and the all-terrain tyre
 
 `CARS[4]`, class `SUV`: 2.45 t, 710 hp, 8 speeds, 4x4 on 315/55R20 all-terrain tyres. It is the one car with all-wheel drive and with an all-terrain tyre, and the numbers
