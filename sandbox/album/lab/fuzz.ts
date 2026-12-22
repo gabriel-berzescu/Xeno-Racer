@@ -24,6 +24,8 @@ const FEATURES: Record<string, Record<string, unknown>> = {
   synth: { click: 0.8, glideMode: 'fingered' },
   // the first preset is the sitar (mono, buzz, gourd, sympathetic strings): the rest of the model with the other choices
   pluck: { mode: 'poly', course: 'octave', strike: 'hammer', body: 'skin', ring: true },
+  // the first preset is the grand: the electric grand's pickups, and one string a key
+  piano: { board: 'pickups', strings: 1 },
 };
 let bad = 0;
 let runs = 0;

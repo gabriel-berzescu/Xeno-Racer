@@ -30,9 +30,10 @@ export const SOUND_CHECK_MAP = [
   { name: 'sends', bar: 35, bars: 2, what: 'single plucks with the reverb and delay sends opening up' },
   { name: 'sidechain', bar: 37, bars: 2, what: 'pad pumping under a four-on-the-floor kick' },
   { name: 'plucked-strings', bar: 39, bars: 7, what: 'the plucked and hammered strings, half a bar each: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon, steel-acoustic, pizzicato, santoor, cimbalom' },
+  { name: 'piano', bar: 46, bars: 5, what: 'the piano, a bar each: grand (chords with the pedal), upright, felt, honky-tonk, electric-grand' },
 ] as const;
 
-export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 46, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 51, tail: 3.5 }, (s) => {
   s.key('A', 'minor');
   s.setMaster({ trim: 3.0 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   s.setReverb({ time: 2.4, return: -9 });
@@ -227,5 +228,21 @@ export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Te
   PLUCKED.forEach(([preset, notes], i) => {
     const ch = s.pluck(preset, { name: `pluck-${preset}`, gain: 0, reverb: 0.15 });
     ch.play(s.notes(notes), T['plucked-strings'].bar + i * 0.5, 0.5);
+  });
+
+  // ── piano ────────────────────────────────────────────────────────────────
+  const PIANOS: [string, string][] = [
+    ['grand', '[A2,E3,A3,C4,E4]:4 E5 D5 C5 B4 [F2,C3,F3,A3,C4]:4 C5:4'],
+    ['upright', '[A3,C4,E4]:2 [A3,C4,E4] . [G3,B3,D4]:2 [G3,B3,D4] . [F3,A3,C4]:4 E4 D4 C4 B3'],
+    ['felt', 'A4:3 E4 C5:4 B4:2 A4:2 E4:4'],
+    ['honky-tonk', 'A2 [C4,E4] E2 [C4,E4] A2 [C4,E4] E2 [B3,D4] A2 [C4,E4] E2 [C4,E4] A2 [C4,E4] C5! A4'],
+    ['electric-grand', '[A3,C4,E4,A4]:6 [G3,B3,D4,G4]:2 [F3,A3,C4,F4]:8'],
+  ];
+  PIANOS.forEach(([preset, notes], i) => {
+    const ch = s.piano(preset, { name: `piano-${preset}`, gain: 0, reverb: 0.2 });
+    const bar = T.piano.bar + i;
+    ch.play(s.notes(notes), bar, 1);
+    // the grand's pedal: down with each chord, up just before the next
+    if (preset === 'grand') ch.auto('pedal', [[bar, 1, 'step'], [bar + 0.48, 0, 'step'], [bar + 0.5, 1, 'step'], [bar + 0.98, 0, 'step']]);
   });
 });

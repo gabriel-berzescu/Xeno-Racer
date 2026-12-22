@@ -538,7 +538,7 @@ export class Piano extends ParamBase<typeof PIANO_SPECS> implements Instrument {
 export const PIANO_PRESETS: Record<string, PresetDef> = {
   grand: {
     doc: 'A concert grand, A0 to C8: full, long and clear. Hooks and melodies above C4, chords, a left hand of octaves and fifths; the pedal changed at each chord.',
-    opts: { level: 0, board: 'grand', decay: 9, hardness: 0.5, brightness: 0.6, stiffness: 0.5, detune: 1.2, knock: 0.2, body: 0.7, width: 0.6, resonance: 0.5 },
+    opts: { level: -0.5, board: 'grand', decay: 9, hardness: 0.5, brightness: 0.6, stiffness: 0.5, detune: 1.2, knock: 0.2, body: 0.7, width: 0.6, resonance: 0.5 },
   },
   upright: {
     doc: 'An upright, C2 to C7: shorter strings, softer hammers, a boxy body, a touch out of tune: a room, not a hall. Ballads, chords in the middle of the keyboard.',
@@ -546,14 +546,14 @@ export const PIANO_PRESETS: Record<string, PresetDef> = {
   },
   felt: {
     doc: 'A felt piano, C2 to C7: a strip of felt between hammers and strings, very soft and close, almost no attack, a quiet knock in every note. Intros, slow melodies, the place after the race.',
-    opts: { level: 7, board: 'upright', decay: 7, hardness: 0, velocity: 0.75, brightness: 0.35, stiffness: 0.6, detune: 1.5, knock: 0.6, body: 0.6, width: 0.3, resonance: 0.6, damp: 0.25 },
+    opts: { level: 7.5, board: 'upright', decay: 7, hardness: 0, velocity: 0.75, brightness: 0.35, stiffness: 0.6, detune: 1.5, knock: 0.6, body: 0.6, width: 0.3, resonance: 0.6, damp: 0.25 },
   },
   'honky-tonk': {
     doc: 'A saloon piano, C2 to C7: three strings a key well apart (8 to 14 cents), hard hammers, a short ring. Fast, bright and funny: stride left hands, repeated chords.',
-    opts: { level: 1, board: 'upright', decay: 5, hardness: 0.85, brightness: 0.7, stiffness: 0.8, detune: 11, knock: 0.3, body: 0.8, width: 0.4, resonance: 0.3 },
+    opts: { level: 1.5, strings: 3, board: 'upright', decay: 5, hardness: 0.85, brightness: 0.7, stiffness: 0.8, detune: 11, knock: 0.3, body: 0.8, width: 0.4, resonance: 0.3 },
   },
   'electric-grand': {
     doc: 'An electric grand, C2 to C7: the strings heard through pickups, no soundboard: bright, even and long; it cuts through synths. An 80s ballad (a chorus insert is the composer\'s choice).',
-    opts: { level: -0.5, board: 'pickups', decay: 12, hardness: 0.7, brightness: 0.65, stiffness: 0.7, detune: 2, knock: 0.1, body: 1, width: 0.5, resonance: 0.2 },
+    opts: { level: 0, board: 'pickups', decay: 12, hardness: 0.7, brightness: 0.65, stiffness: 0.7, detune: 2, knock: 0.1, body: 1, width: 0.5, resonance: 0.2 },
   },
 };

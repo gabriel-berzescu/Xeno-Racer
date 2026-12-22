@@ -425,6 +425,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 | `s.guitar(...)` | `guitar` | notes and chords (power chords, open chords) | Plucked-string waveguides (extended Karplus-Strong with pick position, a pickup comb, damping and palm muting), strummed chords, into an amp (noise gate, tight filter, screamer boost, three asymmetric gain stages at 2x oversampling, tone stack, sagging power amp) and a cabinet. |
 | `s.bassGuitar(...)` | `bass` | notes (mono) | A plucked-string model (picked or fingered) through a bass amp with compression, overdrive and an 8x10 cabinet. |
 | `s.pluck(...)` | `pluck` | notes and chords (strummed); the mono presets (sitar, oud) single lines with `~` glides | Plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon and steel-string acoustic guitars, pizzicato strings, santoor and cimbalom. |
+| `s.piano(...)` | `piano` | notes and chords, 16 keys at once; the sustain pedal as automation of `pedal` | A piano with strings and a hammer: a concert grand, an upright, a felt piano, a saloon piano and an electric grand. |
 <!-- /gen -->
 
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
@@ -2296,6 +2297,55 @@ Presets:
 | `pizzicato` | A string section plucked (pizzicato), C2 to C6: three players a few ms apart, short (0.35 s at C4), woody. Staccato lines and chords. | velocity 0.95, course triple, courseDetune 6, courseTime 10, body box, decay 0.35, brightness 0.35, hardness 0.6, position 0.3, bodyLevel 0.6, pickVar 0.2, strum 4 |
 | `santoor` | Santoor, C3 to C6: hammered, three strings a note, bright and shimmering, a medium ring (no dampers: notes ring on). Fast runs and tremolo. | strike hammer, course triple, courseDetune 6, ring true, body box, decay 1.5, brightness 0.8, hardness 0.75, position 0.12, bodyLevel 0.45 |
 | `cimbalom` | Cimbalom, the big hammered dulcimer of the Balkans, G2 to C6: darker and longer than the santoor, a strong low end; the damper stops a note at its end. | strike hammer, course triple, courseDetune 4, body box, decay 3.5, brightness 0.55, hardness 0.55, position 0.15, bodyLevel 0.6, releaseDamp 0.15 |
+<!-- /gen -->
+
+### Piano
+
+<!-- gen:instrument:piano -->
+A piano with strings and a hammer: a concert grand, an upright, a felt piano, a saloon piano and an electric grand. Every key is two (below C3) or three stiff strings, a cent or two apart and coupled at the bridge (a quick first decay, a long quiet aftersound and slow beating), struck by a felt hammer that gets brighter the harder it is struck; dampers, a sustain pedal with the other strings answering, a soundboard (or pickups) and a stereo picture as the player hears it.
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.piano('grand', { reverb: 0.25 }).play(s.notes('[A2,E3] A3 C4 E4 [F2,C3] A3 C4 F4 | [C3,G3] G3 C4 E4 [G2,D3] G3 B3 D4'), S.drop);
+```
+
+- Velocity is the expression: harder is louder and brighter. `!` a hard strike (a harder felt too), `?` a ghost, `{stac}` short (the key comes up after at most 0.12 s), `{ring}` rings on after the note ends as if the pedal were down for that key alone. `~` means nothing (a piano cannot slide).
+- The sustain pedal is the parameter `pedal` (0 up, 1 down): automate it with steps, down just after each chord and up just before the next, `pno.auto('pedal', [[8, 1, 'step'], [9.95, 0, 'step'], [10, 1, 'step']])`. A key struck again while it sounds is struck again (the new strike goes on top of the old one), so repeated notes are written as repeated notes.
+
+| option | meaning |
+|---|---|
+| `strings` | strings per key, 1, 2 or 3, for every key (default: two below C3, three from C3 up, a few tenths of a cent to two cents apart: `detune`) |
+| `board` | what the strings drive: 'grand' (a concert grand's soundboard: broad, open: 95, 210, 470, 1050, 2500 Hz), 'upright' (an upright's: narrower peaks, boxy, the top rolled off: 140, 320, 700, 1600, 4200 Hz), 'pickups' (pickups under the strings: no soundboard, a firm low end and a bright presence, even over the keyboard: 110, 1100, 3200 Hz) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -30 .. 12 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `decay` | 9 | 0.5 .. 30 | s | Ring time of the aftersound at middle C (C4), the slow second decay of a held note. A note falls faster at first (the prompt sound), so it is 60 dB down in about 0.7 of this. Lower keys ring longer (an octave down 1.5 times), higher ones shorter. |
+| `damp` | 0.1 | 0.02 .. 2 | s | How quickly a damper stops the strings when a key is let go with the pedal up (s to -60 dB). The top octave (C7 and up) has no dampers. |
+| `pedal` | 0 | 0 .. 1 |  | The sustain pedal: 0 up, 1 down (from 0.5 it counts as down). Down, notes ring on after they end and the undamped strings answer (`resonance`). Automate it: a step down at each chord, up just before the next. |
+| `resonance` | 0.5 | 0 .. 1 |  | With the pedal down, how strongly the other strings answer what is played (a faint wash at the notes' octaves and fifths). |
+| `hardness` | 0.5 | 0 .. 1 |  | The hammers' felt: 0 soft and dull (a long contact), 1 hard and bright. With the velocity it sets how bright a strike is. |
+| `position` | 0.125 | 0.05 .. 0.5 |  | Where the hammer strikes, as a fraction of the string's length: at an eighth (the default) the partials near the eighth are missing, as on a real piano. |
+| `knock` | 0.2 | 0 .. 1 |  | The hammer's knock at every strike (the felt on the string and the key on its bed). |
+| `stiffness` | 0.5 | 0 .. 1 |  | How stiff the strings are: their upper partials run sharp (0.5 a concert grand, 1 twice that: short strings; 0 harmonic). The fundamental stays in tune. |
+| `detune` | 1.2 | 0 .. 30 | cents | How far apart the strings of a key are tuned (the outer two; every key has its own spread, 0.7 to 1.3 times this): a few tenths of a cent to two cents give the slow beating of a tuned piano, 8 to 14 a saloon piano. |
+| `brightness` | 0.6 | 0 .. 1 |  | How well the strings keep their high partials as they ring: 0 dull, 1 bright. |
+| `body` | 0.7 | 0 .. 1 |  | How much of the soundboard (its resonances and its short tail), or of the pickups' colour on the electric grand, is heard: 0 the bare strings. |
+| `width` | 0.6 | 0 .. 1 |  | Stereo picture as the player hears it: low keys to the left, high to the right (0 = all in the centre). |
+| `velocity` | 0.85 | 0 .. 1 |  | How much velocity changes the strike: louder and brighter. |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `grand` | A concert grand, A0 to C8: full, long and clear. Hooks and melodies above C4, chords, a left hand of octaves and fifths; the pedal changed at each chord. | board grand, decay 9, hardness 0.5, brightness 0.6, stiffness 0.5, detune 1.2, knock 0.2, body 0.7, width 0.6, resonance 0.5 |
+| `upright` | An upright, C2 to C7: shorter strings, softer hammers, a boxy body, a touch out of tune: a room, not a hall. Ballads, chords in the middle of the keyboard. | board upright, decay 6.5, hardness 0.4, brightness 0.5, stiffness 0.8, detune 3, knock 0.3, body 0.8, width 0.4, resonance 0.4 |
+| `felt` | A felt piano, C2 to C7: a strip of felt between hammers and strings, very soft and close, almost no attack, a quiet knock in every note. Intros, slow melodies, the place after the race. | board upright, decay 7, hardness 0, velocity 0.75, brightness 0.35, stiffness 0.6, detune 1.5, knock 0.6, body 0.6, width 0.3, resonance 0.6, damp 0.25 |
+| `honky-tonk` | A saloon piano, C2 to C7: three strings a key well apart (8 to 14 cents), hard hammers, a short ring. Fast, bright and funny: stride left hands, repeated chords. | board upright, decay 5, hardness 0.85, brightness 0.7, stiffness 0.8, detune 11, knock 0.3, body 0.8, width 0.4, resonance 0.3 |
+| `electric-grand` | An electric grand, C2 to C7: the strings heard through pickups, no soundboard: bright, even and long; it cuts through synths. An 80s ballad (a chorus insert is the composer's choice). | board pickups, decay 12, hardness 0.7, brightness 0.65, stiffness 0.7, detune 2, knock 0.1, body 1, width 0.5, resonance 0.2 |
 <!-- /gen -->
 
 ## Reference B. Insert effects: parameters

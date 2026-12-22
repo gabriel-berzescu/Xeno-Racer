@@ -9,6 +9,7 @@ import { CLAP_SPECS, CYMBAL_SPECS, DRUM_PRESETS, HAT_SPECS, KICK_SPECS, PERC_SPE
 import { AKIT_PARTS, AKIT_PRESETS, AKIT_SPECS } from './instruments/acoustic-kit';
 import { BASSG_PRESETS, BASSG_SPECS, GUITAR_PRESETS, GUITAR_SPECS } from './instruments/guitar';
 import { PLUCK_BODIES, PLUCK_PRESETS, PLUCK_SPECS } from './instruments/pluck';
+import { PIANO_BOARDS, PIANO_PRESETS, PIANO_SPECS } from './instruments/piano';
 import { IMPACT_PRESETS, IMPACT_SPECS, RISER_PRESETS, RISER_SPECS, ZAP_PRESETS, ZAP_SPECS } from './instruments/sfx';
 import { SYNTH_PRESETS, SYNTH_SPECS } from './instruments/synth';
 import { AMP_SPECS, CHORUS_SPECS, CRUSH_SPECS, DELAY_SPECS, DRIVE_SPECS, FILTER_SPECS, GATE_SPECS, PHASER_SPECS, PUMP_SPECS, REVERB_FX_SPECS, WIDEN_SPECS } from './fx';
@@ -346,6 +347,25 @@ export const CATALOG: InstrumentDoc[] = [
     notes: [
       'Articulations: `{pm}` damped with the palm (short and dull), `{ring}` rings on after the note, `?` ghost, `!` a hard pluck (louder and brighter), `{up}` an up-strum (high to low), `~`: in mono mode a glide along the string from the note before (no new pluck; it must follow that note directly), in poly mode a scoop up from a semitone below.',
       'A repeated note is the same string plucked again: the old one stops (in 25 ms) and the new one starts, so tremolo is written as repeated notes (`A4 A4 A4 A4`). `bend` (automate it) bends every sounding string; `vibDepth` adds a finger vibrato to held notes.',
+    ],
+  },
+  {
+    factory: 'piano',
+    channel: 'piano',
+    plays: 'notes and chords, 16 keys at once; the sustain pedal as automation of `pedal`',
+    example: 's.piano(\'grand\', { reverb: 0.25 }).play(s.notes(\'[A2,E3] A3 C4 E4 [F2,C3] A3 C4 F4 | [C3,G3] G3 C4 E4 [G2,D3] G3 B3 D4\'), S.drop);',
+    title: 'Piano',
+    summary:
+      'A piano with strings and a hammer: a concert grand, an upright, a felt piano, a saloon piano and an electric grand. Every key is two (below C3) or three stiff strings, a cent or two apart and coupled at the bridge (a quick first decay, a long quiet aftersound and slow beating), struck by a felt hammer that gets brighter the harder it is struck; dampers, a sustain pedal with the other strings answering, a soundboard (or pickups) and a stereo picture as the player hears it.',
+    specs: PIANO_SPECS,
+    options: [
+      ['strings', 'strings per key, 1, 2 or 3, for every key (default: two below C3, three from C3 up, a few tenths of a cent to two cents apart: `detune`)'],
+      ['board', `what the strings drive: ${(Object.keys(PIANO_BOARDS) as (keyof typeof PIANO_BOARDS)[]).map((b) => `'${b}' (${PIANO_BOARDS[b].doc}: ${PIANO_BOARDS[b].res.map((r) => r[0]).join(', ')} Hz)`).join(', ')}`],
+    ],
+    presets: PIANO_PRESETS,
+    notes: [
+      'Velocity is the expression: harder is louder and brighter. `!` a hard strike (a harder felt too), `?` a ghost, `{stac}` short (the key comes up after at most 0.12 s), `{ring}` rings on after the note ends as if the pedal were down for that key alone. `~` means nothing (a piano cannot slide).',
+      'The sustain pedal is the parameter `pedal` (0 up, 1 down): automate it with steps, down just after each chord and up just before the next, `pno.auto(\'pedal\', [[8, 1, \'step\'], [9.95, 0, \'step\'], [10, 1, \'step\']])`. A key struck again while it sounds is struck again (the new strike goes on top of the old one), so repeated notes are written as repeated notes.',
     ],
   },
 ];

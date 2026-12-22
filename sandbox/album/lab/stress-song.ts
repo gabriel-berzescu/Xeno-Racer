@@ -46,6 +46,8 @@ export function stressTrack(bars = 16, bpm = 128) {
     bass.play(s.notes('A1 A1 A1 A1 A1 A1 A1 A1 C2 C2 C2 C2 D2 D2 E2 E2'), 0, bars);
     const koto = s.pluck('koto', { gain: -10, reverb: 0.2 });
     koto.play(s.arp(s.chords(prog, { octave: 4 }), { order: 'up', octaves: 1, res: 4 }), 0, bars);
+    const pno = s.piano('grand', { gain: -10, reverb: 0.25 });
+    pno.play(s.chords(prog, { octave: 3 }).rhythm('x...x...x...x...', { res: 4 }), 0, bars);
     const riser = s.riser('riser', { gain: -12 });
     riser.hit(bars - 4, '', 1, 0, 16);
   });

@@ -15,6 +15,7 @@ import { GuitarAmp } from '../../../src/audio/album/dsp/amp';
 import { DarkBass, GrowlBass, AcidBass, ReeseBass } from '../../../src/audio/album/instruments/bass';
 import { MasterBus } from '../../../src/audio/album/mixer';
 import { Pluck } from '../../../src/audio/album/instruments/pluck';
+import { Piano } from '../../../src/audio/album/instruments/piano';
 
 const sr = 48000;
 const SEG = 64;
@@ -188,6 +189,25 @@ time('pluck sitar with sympathetic strings', 8, (l, r, n, i) => {
   }
   if (i % quarter120 === quarter120 - 2) sitar.noteOff(sitarLine[Math.floor(i / quarter120) % 8]);
   sitar.process(l, r, n);
+});
+// the piano: a four-note chord struck every two seconds and held, and ten notes with the pedal down (a broken chord over four octaves, a
+// note every 0.2 s, again every 4 s; the budgets: 8 and 16 ms per second)
+const grand = new Piano(ctx, 'grand');
+const sec = Math.round(sr / SEG);
+time('piano grand, four-note chord held', 8, (l, r, n, i) => {
+  const k = i % (2 * sec);
+  if (k === 0) for (const m of [48, 55, 64, 72]) grand.noteOn(m, 0.8, 2 * sr, 0);
+  if (k === 2 * sec - 3) for (const m of [48, 55, 64, 72]) grand.noteOff(m);
+  grand.process(l, r, n);
+});
+const grandPedal = new Piano(ctx, { preset: 'grand', pedal: 1 });
+const broken = [36, 43, 48, 52, 55, 60, 64, 67, 72, 76];
+const fifth = Math.round(0.2 * sec);
+time('piano grand, ten notes, pedal down', 8, (l, r, n, i) => {
+  const k = i % (4 * sec);
+  if (k % fifth === 0 && k / fifth < 10) grandPedal.noteOn(broken[k / fifth], 0.8, Math.round(0.15 * sr), 0);
+  if (k % fifth === fifth - 1 && Math.floor(k / fifth) < 10) grandPedal.noteOff(broken[Math.floor(k / fifth)]);
+  grandPedal.process(l, r, n);
 });
 const dr = new Drive(ctx, { drive: 14 });
 time('drive insert (2x oversampled), mono', 8, (l, _r, n) => {
