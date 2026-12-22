@@ -251,7 +251,7 @@ const RIFF_D = [
 const SKANK: Record<string, string> = { Cm: '[G3,C4,Eb4]', D: '[A3,D4,F#4]', G: '[G3,B3,D4]' };
 const skank = (c: string, beats = 4): string => `${rep(`. . ${SKANK[c]}{up}`, beats)}${beats < 4 ? ` ${rep('.', 3 * (4 - beats))}` : ''}`;
 
-export default defineTrack({ id: 'sarba-turbo', title: 'Sârba Turbo', genre: 'Punk', bpm: 200, bars: 123, tail: 3.5, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'sarba-turbo', title: 'Sârba Turbo', genre: 'Punk', bpm: 200, bars: 123, tail: 3.5, album: 2, side: 'A', track: 6 }, (s) => {
   s.key('C', 'minor');
   const S = s.sections({
     intro: 8, dance1: 8, dance1b: 8, answer1: 8, dance2: 8, answer2: 8, refren2: 16, tambal: 8, spool: 4,

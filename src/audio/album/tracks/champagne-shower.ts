@@ -174,7 +174,7 @@ const GROWL: GrowlOpts = {
   fmMix: 0.5, fmRatio: 2, fmIndex: 3, drive: 15, fold: 0.25, clip: 7, envAmt: 1.1, envDecay: 0.12, release: 0.05, width: 0.6, pEnv: 3, pEnvTime: 0.05,
 };
 
-export default defineTrack({ id: 'champagne-shower', title: 'Champagne Shower', genre: 'Melodic dubstep', bpm: 150, bars: 120, tail: 4.5, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'champagne-shower', title: 'Champagne Shower', genre: 'Melodic dubstep', bpm: 150, bars: 120, tail: 4.5, album: 2, side: 'A', track: 10 }, (s) => {
   s.key('Eb', 'major');
   const S = s.sections({ intro: 8, build: 8, drop: 16, break: 16, build2: 8, drop2: 16, crowd: 8, build3: 8, drop3: 24, outro: 8 });
 

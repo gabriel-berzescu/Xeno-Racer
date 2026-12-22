@@ -129,7 +129,7 @@ const KERB: Bar[] = [{ k: 'kQ' }, { k: 'k8' }, { k: 'k16' }, { k: 'kEnd' }];
 const chorus = (hot: boolean): Bar[] => TUNE.map((_, i) => ({ k: 'chorus', i, hot }));
 const RIFF4: Bar[] = [call(G), resp(G), call(G, 'B'), resp(G, 'B')];
 
-export default defineTrack({ id: 'stomp-the-kerbs', title: 'Stomp the Kerbs', genre: 'Punk', bpm: 160, bars: 110, tail: 3.5, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'stomp-the-kerbs', title: 'Stomp the Kerbs', genre: 'Punk', bpm: 160, bars: 110, tail: 3.5, album: 2, side: 'B', track: 6 }, (s) => {
   s.key('G', 'mixolydian');
   const S = s.sections({ intro: 8, riff: 8, verse1: 12, kerb1: 4, chorus1: 8, riff2: 4, verse2: 12, kerb2: 4, chorus2: 16, bank: 16, kerb3: 4, chorus3: 8, outro: 6 });
   const plan: Bar[] = [

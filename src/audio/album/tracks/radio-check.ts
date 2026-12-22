@@ -281,7 +281,7 @@ const KICK_VERSE = 'X.....x.........';
 // the voice's vowel numbers (1 oo, 2 oh, 3 ah, 4 eh, 5 ee, 6 mm) on the growl's own scale (0 A, 1 E, 2 I, 3 O, 4 U)
 const GROWL_VOWEL = [0, 4, 3, 0, 1, 2, 4];
 
-export default defineTrack({ id: 'radio-check', title: 'Radio Check', genre: 'Melodic dubstep', bpm: 150, bars: 112, tail: 4, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'radio-check', title: 'Radio Check', genre: 'Melodic dubstep', bpm: 150, bars: 112, tail: 4, album: 2, side: 'A', track: 1 }, (s) => {
   s.key('A', 'major');
   const S = s.sections({ intro: 8, build: 8, drop: 16, verse: 8, break: 16, build2: 8, drop2: 16, switch: 8, finale: 16, outro: 8 });
 

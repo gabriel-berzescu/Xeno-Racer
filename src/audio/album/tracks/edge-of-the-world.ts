@@ -131,7 +131,7 @@ const GROUND: GrowlOpts = {
   fmMix: 0.5, fmIndex: 3, drive: 16, fold: 0.22, clip: 7, tone: 7000, envAmt: 1.2, envDecay: 0.2, release: 0.08, width: 0.5,
 };
 
-export default defineTrack({ id: 'edge-of-the-world', title: 'Edge of the World', genre: 'Melodic dubstep', bpm: 140, bars: 106, tail: 8, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'edge-of-the-world', title: 'Edge of the World', genre: 'Melodic dubstep', bpm: 140, bars: 106, tail: 8, album: 2, side: 'B', track: 10 }, (s) => {
   s.key('C', 'lydian');
   const S = s.sections({ horizon: 8, canyon: 16, rise: 8, wall: 16, zenith: 16, rise2: 8, summit: 24, edge: 10 });
 

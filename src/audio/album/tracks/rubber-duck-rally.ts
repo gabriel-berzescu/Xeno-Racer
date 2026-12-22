@@ -163,7 +163,7 @@ const QUACKER: GrowlOpts = {
 /** Drop chords: the supersaw staple. */
 const CHORDS: SynthOpts = { preset: 'supersaw-chord' };
 
-export default defineTrack({ id: 'rubber-duck-rally', title: 'Rubber Duck Rally', genre: 'Melodic dubstep', bpm: 150, bars: 116, tail: 4, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'rubber-duck-rally', title: 'Rubber Duck Rally', genre: 'Melodic dubstep', bpm: 150, bars: 116, tail: 4, album: 2, side: 'A', track: 5 }, (s) => {
   s.key('Bb', 'major');
   const S = s.sections({ tipin: 4, race: 16, build: 8, drop: 16, reeds: 16, catchup: 16, waterfall: 8, splash: 16, sprint: 8, finish: 8 });
   const music = s.bus('music', {});

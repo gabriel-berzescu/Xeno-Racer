@@ -141,7 +141,7 @@ const withWords = (bars: string[], words: string): string => {
   return out;
 };
 
-export default defineTrack({ id: 'paddock-kids', title: 'Paddock Kids', genre: 'Punk', bpm: 188, bars: 112, tail: 3.5, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'paddock-kids', title: 'Paddock Kids', genre: 'Punk', bpm: 188, bars: 112, tail: 3.5, album: 2, side: 'A', track: 9 }, (s) => {
   s.key('E', 'major');
   const S = s.sections({ intro: 8, verse1: 16, pre1: 8, chorus1: 16, verse2: 8, pre2: 8, chorus2: 16, bridge: 8, final: 16, outro: 8 });
 

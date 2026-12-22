@@ -275,7 +275,7 @@ const MONKS: VoiceOpts = { preset: 'monks', attack: 0.1, release: 0.45, tension:
 /** The sky: the supersaw pad without its sub-octave saws, quick enough to change every half bar. */
 const SKY: SynthOpts = { preset: 'supersaw-pad', layers: [{ wave: 'saw', unison: 4 }], cutoff: 2200, attack: 0.15, release: 0.5 };
 
-export default defineTrack({ id: 'five-minute-day', title: 'Five-Minute Day', genre: 'Goa trance', bpm: 144, bars: 177, tail: 5, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'five-minute-day', title: 'Five-Minute Day', genre: 'Goa trance', bpm: 144, bars: 177, tail: 5, album: 2, side: 'B', track: 5 }, (s) => {
   s.key('F', 'aeolian');
   const S = s.sections({ dawn: 12, sunrise: 16, morning: 12, forenoon: 16, noon: 12, zenith: 16, golden: 12, lowSun: 16, dusk: 12, lastLight: 16, night: 12, midnight: 16, dawnAgain: 9 });
 

@@ -82,7 +82,7 @@ const SH_HEY = '. . . . . . . . . . . . B3!{eh} - . .'; // one HEY on beat 4
 /** A voice's harmonic for a note of the chant, over the drone on A2: A3 is the 8th harmonic, B3 the 9th, C#4 the 10th, E4 the 12th. */
 const harmonic = (midi: number): number => Math.round(8 * 2 ** ((midi - 57) / 12));
 
-export default defineTrack({ id: 'campfire-at-turn-six', title: 'Campfire at Turn Six', genre: 'Goa trance', bpm: 145, bars: 123, tail: 4, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'campfire-at-turn-six', title: 'Campfire at Turn Six', genre: 'Goa trance', bpm: 145, bars: 123, tail: 4, album: 2, side: 'A', track: 7 }, (s) => {
   s.key('A', 'mixolydian'); // the tabla's small drum on A3
   const S = s.sections({ fire: 8, circle: 16, switch: 8, dance: 16, call: 16, break: 8, build: 8, peak: 24, runout: 8, ember: 11 });
 

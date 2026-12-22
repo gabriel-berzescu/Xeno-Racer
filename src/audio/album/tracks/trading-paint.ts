@@ -136,7 +136,7 @@ const carsFor = (fig: Fig, noteIx: number, hookBar: number, stage: Stage): Car[]
   return [other];
 };
 
-export default defineTrack({ id: 'trading-paint', title: 'Trading Paint', genre: 'Cyberpunk', bpm: 136, bars: 104, tail: 4, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'trading-paint', title: 'Trading Paint', genre: 'Cyberpunk', bpm: 136, bars: 104, tail: 4, album: 2, side: 'B', track: 4 }, (s) => {
   s.key('Eb', 'minor');
   const S = s.sections({ intro: 8, body: 16, side: 16, build: 8, drop: 16, scrape: 8, drop2: 16, lap: 8, outro: 8 });
   if (HARMONY.length !== s.bars) throw new Error(`trading-paint: ${HARMONY.length} chords for ${s.bars} bars`);

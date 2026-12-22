@@ -68,7 +68,7 @@ const roots = (n: string, art = ''): string => `${n}!${art} ${rep(`${n}${art}`, 
 /** A bar of walking quarters from four note names. */
 const walk = (four: string): string => four.split(' ').map((n, i) => `${n}${i === 0 ? '!' : ''} -`).join(' ');
 
-export default defineTrack({ id: 'stop-go-penalty', title: 'Stop-Go Penalty', genre: 'Punk', bpm: 176, bars: 110, tail: 3.5, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'stop-go-penalty', title: 'Stop-Go Penalty', genre: 'Punk', bpm: 176, bars: 110, tail: 3.5, album: 2, side: 'A', track: 3 }, (s) => {
   s.key('G', 'minor');
   const S = s.sections({ count: 1, intro: 8, verse1: 16, chorus1: 16, verse2: 16, chorus2: 16, pit: 4, penalty: 8, final: 16, outro: 8, end: 1 });
 

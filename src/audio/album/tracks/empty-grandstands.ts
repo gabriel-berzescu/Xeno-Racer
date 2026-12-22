@@ -181,7 +181,7 @@ const HAT8 = 'x.x.x.x.x.x.x.x.';
 const HAT16 = 'x.xgx.xgx.xgx.xg';
 const HAT16F = 'xgxgxgxgxgxgxgxg';
 
-export default defineTrack({ id: 'empty-grandstands', title: 'Empty Grandstands', genre: 'Melodic dubstep', bpm: 132, bars: 104, tail: 5, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'empty-grandstands', title: 'Empty Grandstands', genre: 'Melodic dubstep', bpm: 132, bars: 104, tail: 5, album: 2, side: 'B', track: 3 }, (s) => {
   s.key('D', 'minor');
   const S = s.sections({ intro: 8, pitWall: 8, far: 8, memory1: 16, evening: 8, nearer: 4, memory2: 16, twoPianos: 8, nearest: 4, memory3: 16, outro: 8 });
   const rng = s.rng.fork('grandstands');

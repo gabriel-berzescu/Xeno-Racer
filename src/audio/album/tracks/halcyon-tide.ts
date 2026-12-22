@@ -171,7 +171,7 @@ const OOH: VoiceOpts = { preset: 'choir-ooh', singers: 3, attack: 0.45, release:
 const ALTOS: VoiceOpts = { preset: 'choir-aah', attack: 0.14, release: 0.5, tension: 0.7, formantShift: 1 };
 const SOPRANOS: VoiceOpts = { preset: 'choir-high', attack: 0.14, release: 0.6, tension: 0.8 };
 
-export default defineTrack({ id: 'halcyon-tide', title: 'Halcyon Tide', genre: 'Goa trance', bpm: 138, bars: 105, tail: 5, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'halcyon-tide', title: 'Halcyon Tide', genre: 'Goa trance', bpm: 138, bars: 105, tail: 5, album: 2, side: 'B', track: 7 }, (s) => {
   s.key('E', 'major');
   const S = s.sections({ sand: 8, turn: 8, flood: 8, current: 16, slack: 8, surge: 8, high: 24, ebb: 16, bare: 9 });
 

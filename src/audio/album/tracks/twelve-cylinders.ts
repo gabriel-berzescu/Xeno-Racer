@@ -184,7 +184,7 @@ const withWords = (text: string, words: string): string => {
   return out;
 };
 
-export default defineTrack({ id: 'twelve-cylinders', title: 'Twelve Cylinders', genre: 'Cyberpunk', bpm: 84, bars: 48, signature: [12, 8], tail: 5, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'twelve-cylinders', title: 'Twelve Cylinders', genre: 'Cyberpunk', bpm: 84, bars: 48, signature: [12, 8], tail: 5, album: 2, side: 'B', track: 8 }, (s) => {
   s.key('Bb', 'minor');
   const S = s.sections({ ignition: 2, machine: 8, choir: 8, rev: 4, hymn: 8, nave: 4, descant: 8, amen: 6 });
   if (HARMONY.length !== s.bars) throw new Error(`twelve-cylinders: ${HARMONY.length} bars of harmony for ${s.bars} bars`);

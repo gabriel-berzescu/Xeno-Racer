@@ -119,7 +119,7 @@ const WALK_L = WALK_A.map((bar, i) => (i === 6 ? ['B1', 'D2', 'F#2', 'G#2'] : ba
 /** The lamp: a soft tine, two notes that never change. */
 const LAMP: SynthOpts = { preset: 'fm-epiano', fmIndex: 1.8, decay: 1.7, sustain: 0.1, release: 1.3 };
 
-export default defineTrack({ id: 'safety-car', title: 'Safety Car', genre: 'Cyberpunk', bpm: 86, bars: 72, tail: 5, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'safety-car', title: 'Safety Car', genre: 'Cyberpunk', bpm: 86, bars: 72, tail: 5, album: 2, side: 'A', track: 8 }, (s) => {
   s.key('B', 'minor');
   const S = s.sections({ intro: 4, wait1: 16, weave: 8, wait2: 8, lightsOut: 8, green: 8, flatOut: 8, lastLap: 8, outro: 4 });
   const SWING = { swing: 0.62, unit: 0.5 };

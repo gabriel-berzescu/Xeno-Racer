@@ -192,7 +192,7 @@ const chordAt = (bar: number, step: number): string => {
   return halves[step < 8 ? 0 : halves.length - 1];
 };
 
-export default defineTrack({ id: 'lantern-district', title: 'Lantern District', genre: 'Cyberpunk', bpm: 112, bars: 92, tail: 5, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'lantern-district', title: 'Lantern District', genre: 'Cyberpunk', bpm: 112, bars: 92, tail: 5, album: 2, side: 'A', track: 4 }, (s) => {
   s.key('F#', 'phrygian'); // the tonic, for the bowl; the notes are written out (the in scale is F# phrygian without its third)
   const S = s.sections({ intro: 8, riff: 16, alley: 8, build: 4, drop: 16, still: 12, drop2: 16, outro: 12 });
   if (HARMONY.length !== s.bars) throw new Error(`lantern-district: ${HARMONY.length} chords for ${s.bars} bars`);

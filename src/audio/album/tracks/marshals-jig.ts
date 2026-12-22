@@ -168,7 +168,7 @@ const chopBar = (c: string): string => `. ${MANDO[c]}{pm}@0.85 ${MANDO[c]}{pm}@0
 /** A banjo roll: twelve sixteenths, up the chord and back in each half of the bar. */
 const rollBar = (c: string): string => [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1].map((k, i) => `${BANJO[c][k]}@${i % 6 === 0 ? 0.95 : 0.7}`).join(' ');
 
-export default defineTrack({ id: 'marshals-jig', title: "Marshals' Jig", genre: 'Punk', bpm: 198, bars: 169, signature: [6, 8], tail: 3.5, album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'marshals-jig', title: "Marshals' Jig", genre: 'Punk', bpm: 198, bars: 169, signature: [6, 8], tail: 3.5, album: 2, side: 'B', track: 2 }, (s) => {
   s.key('A', 'mixolydian');
   const S = s.sections({ session1: 8, session2: 8, band: 16, refrain1: 16, tuneA: 16, tuneB: 16, yellow: 16, green: 16, refrain2: 16, lastA: 16, lastB: 16, chequered: 8, end: 1 });
 

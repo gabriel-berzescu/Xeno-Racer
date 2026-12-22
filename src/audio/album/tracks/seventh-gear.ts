@@ -155,7 +155,7 @@ const EIGHTHS = 'A.L.A.L.A.L.L.';
 const ROLL = 'ALLLALLLALLLLL';
 const ROLL_HI = 'ALHLALHLALHLHL';
 
-export default defineTrack({ id: 'seventh-gear', title: 'Seventh Gear', genre: 'Cyberpunk', bpm: 126, bars: 117, tail: 5, signature: [7, 8], album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'seventh-gear', title: 'Seventh Gear', genre: 'Cyberpunk', bpm: 126, bars: 117, tail: 5, signature: [7, 8], album: 2, side: 'B', track: 1 }, (s) => {
   s.key('C#', 'minor');
   const S = s.sections({ first: 4, second: 8, third: 12, fourth: 16, fifth: 20, sixth: 24, seventh: 28, flat: 5 });
   const gear = (n: number, bar: number): Gear => ({ n, bar, bars: 4 * n, step: 4 * n, len: 28 * n, stop: n < 7 ? 28 * n - 3 : 28 * n, root: (j) => Math.min(6, Math.floor(j / (4 * n))) });

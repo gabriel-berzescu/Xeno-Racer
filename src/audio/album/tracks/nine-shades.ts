@@ -128,7 +128,7 @@ const NEY: FluteOpts = { preset: 'ney' };
 /** The sky: the supersaw pad without its sub-octave saws, high over everything. */
 const SKY: SynthOpts = { preset: 'supersaw-pad', layers: [{ wave: 'saw', unison: 3 }], cutoff: 2200, attack: 0.2, release: 0.5 };
 
-export default defineTrack({ id: 'nine-shades', title: 'Nine Shades', genre: 'Goa trance', bpm: 140, bars: 108, tail: 5, signature: [9, 8], album: 2, side: 'B' }, (s) => {
+export default defineTrack({ id: 'nine-shades', title: 'Nine Shades', genre: 'Goa trance', bpm: 140, bars: 108, tail: 5, signature: [9, 8], album: 2, side: 'B', track: 9 }, (s) => {
   s.key('G', 'double harmonic');
   const S = s.sections({ first: 12, engine: 12, breath: 12, mirror: 12, shade: 12, zenith: 12, edge: 12, drive: 12, ninth: 12 });
 

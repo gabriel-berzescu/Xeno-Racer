@@ -84,7 +84,7 @@ const TANPURA: PluckOpts = { preset: 'sitar', mode: 'poly', ring: true, sympathe
 /** The drone pad: the supersaw pad without its sub-octave saws (they sat in the tabla's and the bass's register). */
 const PADP: SynthOpts = { preset: 'supersaw-pad', layers: [{ wave: 'saw', unison: 6 }], cutoff: 2000 };
 
-export default defineTrack({ id: 'raga-for-a-rolling-start', title: 'Raga for a Rolling Start', genre: 'Goa trance', bpm: 146, bars: 120, tail: 4, album: 2, side: 'A' }, (s) => {
+export default defineTrack({ id: 'raga-for-a-rolling-start', title: 'Raga for a Rolling Start', genre: 'Goa trance', bpm: 146, bars: 120, tail: 4, album: 2, side: 'A', track: 2 }, (s) => {
   s.key('D', 'mixolydian'); // the tonic for the tabla's small drum (D4); the raga's own scale is written out note by note
   const S = s.sections({ alap: 8, gat: 8, roll: 16, antara: 16, sawal: 8, build: 8, peak: 16, climb: 16, jhala: 16, tihai: 8 });
 
