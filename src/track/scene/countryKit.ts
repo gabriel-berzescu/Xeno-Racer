@@ -384,7 +384,8 @@ float gCoBump;`,
 				float coK = 1.0 - smoothstep(0.25, 0.7, fwidth(coC));
 				float coE = fract(coC + (coT.g - 0.5) * 0.5);
 				diffuseColor.rgb *= 1.0 - coK * 0.24 * smoothstep(0.62, 0.98, coE);
-				gCoH = coE * 0.12 + coT.a * 0.1;
+				// (its grain only: a course's edge is a step, and the bump of a step is a line of glints)
+				gCoH = coT.a * 0.1;
 				gCoBump = 0.35 * coK;
 			}
 		}
