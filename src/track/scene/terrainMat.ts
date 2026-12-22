@@ -59,6 +59,10 @@ vec3 gCityGlow;
 #ifdef XR_SHORE
 float gShore;
 #endif
+#ifdef XR_MESA
+float gMesaSteep;
+float gMesaBedY;
+#endif
 float gWRock;
 float gWDirt;
 float gWMoss;
@@ -85,6 +89,48 @@ vec3 xrGrassMacro(vec4 n0, vec4 n1, vec4 n2, vec4 n3, vec3 tint) {
   // lush <-> sun-bleached patches at field, meadow and lawn scales
   return tint * mix(vec3(0.68, 1.0, 0.72), vec3(1.1, 1.04, 0.88), smoothstep(0.3, 0.85, hueN)) * (0.9 + 0.2 * n0.r) * mix(0.9, 1.1, n3.g);
 }
+`;
+
+/**
+ * The stone of canyon country, for whatever is made of it: the ground's own walls (XR_MESA below) and the rock that stands on the
+ * ground (mesaMat.ts). Both chunks are statements, not functions, and read what the terrain's shader has in scope where they stand:
+ * `vWPos` (the world position; its y picks the bed), `vWNormal`, `slope`, `wuv`, the noise samples `gN1` and `gN2` (`gN3` and
+ * `wB` for the slickrock), `uNoise`, `uRock`, `uAvgRock` and `flattenTex`. The first leaves `nw`, `steep`, `bed`, `grain`, `sw`
+ * and the wall's colour `cWall`, and sets the globals `gMesaSteep` and `gMesaBedY` for the ledges of the normal; the second leaves
+ * the colour of the same stone seen from above, `cSlick`.
+ */
+export const MESA_WALL_GLSL = /* glsl */ `    vec3 nw = normalize(vWNormal);
+    float steep = smoothstep(0.3, 0.62, slope);
+    // the beds: a column of the noise is a stack of them (they are not quite level, and not quite the same from place to place)
+    float bedY = vWPos.y + 2.6 * (gN1.r - 0.5) + 0.9 * (gN2.g - 0.5);
+    float bedA = texture2D(uNoise, vec2(0.371, bedY * 0.0113)).r;
+    float bedB = texture2D(uNoise, vec2(0.713, bedY * 0.043)).g;
+    float bedC = texture2D(uNoise, vec2(0.127, bedY * 0.21)).b;
+    float bed = bedA * 0.62 + bedB * 0.38;
+    vec3 cBed = mix(vec3(0.34, 0.145, 0.095), vec3(0.5, 0.21, 0.115), smoothstep(0.28, 0.44, bed));
+    cBed = mix(cBed, vec3(0.63, 0.33, 0.18), smoothstep(0.44, 0.56, bed));
+    cBed = mix(cBed, vec3(0.72, 0.5, 0.33), smoothstep(0.6, 0.74, bed));
+    // thin beds within the thick ones, and a ledge of shadow under the hard ones
+    cBed *= 0.86 + 0.28 * bedC;
+    gMesaSteep = steep;
+    gMesaBedY = bedY;
+    // the rock's own grain, from above on the flats and from the side on the walls
+    vec2 sw = nw.xz * nw.xz;
+    sw /= max(sw.x + sw.y, 1e-4);
+    vec3 grainTop = flattenTex(uRock, wuv / 6.5, uAvgRock, 4.0);
+    vec3 grainSide = flattenTex(uRock, vWPos.zy / 6.5, uAvgRock, 4.0) * sw.x + flattenTex(uRock, vWPos.xy / 6.5, uAvgRock, 4.0) * sw.y;
+    vec3 grain = mix(grainTop, grainSide, steep) / max(uAvgRock, vec3(0.02));
+    // desert varnish: dark where water runs down the face, in streaks from the lip (read from the side, as the grain is)
+    vec4 stA = texture2D(uNoise, vec2(vWPos.z * 0.043, vWPos.y * 0.0037 + 0.4)) * sw.x + texture2D(uNoise, vec2(vWPos.x * 0.043, vWPos.y * 0.0037 + 0.4)) * sw.y;
+    vec4 stB = texture2D(uNoise, vec2(vWPos.z * 0.151 + 0.3, vWPos.y * 0.011)) * sw.x + texture2D(uNoise, vec2(vWPos.x * 0.151 + 0.3, vWPos.y * 0.011)) * sw.y;
+    float streak = stA.r * 0.62 + stB.a * 0.38;
+    float varnish = smoothstep(0.52, 0.72, streak) * steep * (0.3 + 0.7 * smoothstep(0.3, 0.6, stA.a));
+    // (a face the light rakes down is rough with its own small shadows: darker and deeper in colour than the same stone lying flat)
+    vec3 cWall = cBed * (0.5 + 0.46 * grain) * (0.86 + 0.28 * stB.r);
+    cWall = mix(cWall, cWall * vec3(0.3, 0.25, 0.26), varnish * 0.7);
+`;
+export const MESA_SLICK_GLSL = /* glsl */ `    // slickrock: the same stone seen from above, paler (the sky has bleached it), in swells
+    vec3 cSlick = mix(vec3(0.55, 0.29, 0.17), vec3(0.67, 0.43, 0.28), smoothstep(0.3, 0.7, wB.r * 0.6 + bed * 0.4)) * (0.72 + 0.34 * grain) * (0.9 + 0.2 * gN3.g);
 `;
 
 const FRAG_MAP = /* glsl */ `
@@ -178,6 +224,28 @@ const FRAG_MAP = /* glsl */ `
     gShore = sandW;
   }
 #endif
+#ifdef XR_MESA
+  // Canyon country: no meadow anywhere. Sand on the flats, bare slickrock where the ground swells, and on every wall sandstone in
+  // its beds: level bands of cream, salmon, red and maroon, the same bed at the same height on every wall of the land, with the
+  // dark streaks that water leaves down a cliff. A steep face is mapped from the side (the map from above is stretched there).
+  {
+${MESA_WALL_GLSL}    // sand: fine, red, rippled by the wind; paler where it is loose (the run-offs that are sand), darker where it is packed (a verge of dirt)
+    vec3 cSand = vec3(0.6, 0.31, 0.165) * (0.86 + 0.28 * gN2.r) * (0.93 + 0.14 * gN3.r) * (0.95 + 0.1 * gN5.g);
+    cSand = mix(cSand, cSand * vec3(1.16, 1.14, 1.1), smoothstep(0.35, 0.8, vSurf) * (1.0 - smoothstep(0.8, 1.0, vSurf)));
+    cSand = mix(cSand, cSand * vec3(0.8, 0.76, 0.74), smoothstep(0.8, 1.0, vSurf));
+    // where the rock comes through the sand: on the swells of the plateau, and wherever the ground tilts at all
+    // (the noise is read where a finer one pushes it: a lattice shows until it is warped)
+    vec4 wA = texture2D(uNoise, wuv * 0.0021 + (gN2.rg - 0.5) * 0.05 + (gN3.ba - 0.5) * 0.012);
+    vec4 wB = texture2D(uNoise, ruv * 0.0083 + (gN3.rg - 0.5) * 0.04 + 0.5);
+    float bare = clamp(smoothstep(0.42, 0.66, wA.r * 0.6 + wB.a * 0.4) * (1.0 - 0.6 * smoothstep(0.3, 0.9, vSurf)) + smoothstep(0.05, 0.2, slope), 0.0, 1.0);
+${MESA_SLICK_GLSL}    vec3 cFlat = mix(cSand, cSlick, bare);
+    col = mix(cFlat, cWall, steep);
+    gWRock = max(steep, bare);
+    gWDirt = 1.0 - gWRock;
+    gWGrass = 0.0;
+    gWMoss = 0.0;
+  }
+#endif
 #ifdef XR_URBAN
 #ifdef XR_CITY_NEON
   // a megacity: no meadow anywhere. Asphalt between the towers, slabs of concrete paving at their feet, and after dark the light of
@@ -226,6 +294,17 @@ const FRAG_NORMAL = /* glsl */ `
   if (uLayers > 2.5) nxy += (unpackN(texture2D(uDirtN, wuv / 4.2), 1.0).xy - unpackN(textureLod(uDirtN, wuv / 4.2, 4.0), 1.0).xy) * gWDirt;
   vec3 mapN = normalize(vec3(nxy, 1.0));
   normal = normalize( tbn * mapN );
+#ifdef XR_MESA
+  // The beds of a cliff stand out of it by their hardness: every hard one is a ledge, lit on top and dark beneath under a light that
+  // falls straight down. The face's normal is tipped up and down by the slope of the beds' own profile (the thin beds, and a little
+  // of the thick ones), where the face is steep.
+  {
+    float thin = texture2D(uNoise, vec2(0.127, (gMesaBedY + 0.28) * 0.21)).b - texture2D(uNoise, vec2(0.127, (gMesaBedY - 0.28) * 0.21)).b;
+    float thick = texture2D(uNoise, vec2(0.713, (gMesaBedY + 1.1) * 0.043)).g - texture2D(uNoise, vec2(0.713, (gMesaBedY - 1.1) * 0.043)).g;
+    vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    normal = normalize(normal - upV * ((thin * 1.3 + thick * 1.1) * gMesaSteep * (1.0 - 0.6 * gFar)));
+  }
+#endif
 #endif
 `;
 
@@ -283,6 +362,15 @@ const LOOKS: Record<string, TerrainLook> = {
     canopy: [0.9, 140, 800, 0.15],
     canopyCol: [0.045, 0.08, 0.04],
   },
+  // canyon country: rock wherever the ground tilts, and no forest on any far hill (the ground's own colours are XR_MESA's)
+  solstice: {
+    tint: [1.3, 1.2, 0.8],
+    rockRange: [0.3, 0.62],
+    dirtSlope: [0.3, 0.6, 0.3],
+    rockTint: [1.25, 0.78, 0.55],
+    canopy: [0, 300, 1400, 1],
+    canopyCol: [0.05, 0.1, 0.04],
+  },
   // an atoll: lush ground, pale rock wherever it is steep (the shoulders of a causeway, a cliff over the sea), a little forest on the far land
   halcyon: {
     tint: [1.05, 1.7, 2.2],
@@ -318,6 +406,7 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
   const neon = ctx.rt.def.scenery?.city?.style === 'neon';
   const shore = ctx.rt.def.terrain.ocean;
   const groves = ctx.rt.def.scenery?.giants?.wood?.groves;
+  const mesa = !!ctx.rt.def.terrain.canyon;
   const uCityNight = { value: 0 };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uGrass = { value: t.moss.diff }; // lush meadow is the base layer
@@ -368,7 +457,9 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
   if (shore) mat.defines = { ...(mat.defines ?? {}), XR_SHORE: '' };
   // the ground under an old wood is the wood's
   if (groves) mat.defines = { ...(mat.defines ?? {}), XR_WOOD: '' };
-  mat.customProgramCacheKey = () => 'terrain-splat-v11-' + ctx.q.splatLayers + (neon ? '-neon' : '') + (shore ? '-shore' : '') + (groves ? '-wood' : '');
+  // canyon country is rock and sand from end to end
+  if (mesa) mat.defines = { ...(mat.defines ?? {}), XR_MESA: '' };
+  mat.customProgramCacheKey = () => 'terrain-splat-v12-' + ctx.q.splatLayers + (neon ? '-neon' : '') + (shore ? '-shore' : '') + (groves ? '-wood' : '') + (mesa ? '-mesa' : '');
   mat.userData.wetShader = true;
   return mat;
 }

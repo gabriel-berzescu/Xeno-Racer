@@ -600,8 +600,10 @@ class RenderSystemImpl implements XenoRenderSystem {
   private syncSunVis(): Promise<void> {
     const sol = this.solution;
     if (!sol) return Promise.resolve();
-    // (a turning day has no one sun to make the map for: the ring's own land hiding the sun at the ends of the day is in the light itself)
-    const run = this.sunVis.update(this.day ? null : this.terrainSrc, sol.sunDir, SUN_ANGULAR_RADIUS, yieldToBrowser).catch((e: unknown) => {
+    // (a turning day has no one sun to make the map for: the ring's own land hiding the sun at the ends of the day is in the light itself.
+    // And on a ring that goes round its star the sun is at the zenith: no hill hides it from anywhere, and the map, which is made for a
+    // sun at a slant, would put the foot of every cliff in the cliff's shade)
+    const run = this.sunVis.update(this.day || sol.orbital?.ring.shades ? null : this.terrainSrc, sol.sunDir, SUN_ANGULAR_RADIUS, yieldToBrowser).catch((e: unknown) => {
       console.warn('The sun visibility map could not be made; the picture has no terrain shade.', e);
     });
     this.sunMap = run;
@@ -662,11 +664,17 @@ class RenderSystemImpl implements XenoRenderSystem {
     // program for it again only when the kind of draw changes (instanced or not): which programs get built then depends on the
     // order in which the casters happen to be drawn, and the one a race needs may only come when the car gets to a fence.
     const kinds = this.sun.cascadeCount > 0 ? casterKinds(this.scene) : [];
-    const saved = kinds.map((o) => ({ culled: o.frustumCulled, depth: o.customDepthMaterial }));
+    const saved = kinds.map((o) => ({ culled: o.frustumCulled, depth: o.customDepthMaterial, visible: o.visible, casts: o.castShadow }));
     const depth = kinds.map(() => new MeshDepthMaterial());
     kinds.forEach((o, i) => {
       o.frustumCulled = false;
-      o.customDepthMaterial = depth[i];
+      // (one that brings its own depth material keeps it: that is the program the race will want of it)
+      if (!o.customDepthMaterial) o.customDepthMaterial = depth[i];
+      // (a caster of the kind that is hidden while the camera is far from it: shown, and casting, for this frame; whoever shows and
+      // hides it by the camera's distance leaves it alone while it says so: the views of a split screen each bring it up to date)
+      o.visible = true;
+      o.castShadow = true;
+      o.userData.xrWarming = true;
     });
     try {
       draw();
@@ -675,6 +683,9 @@ class RenderSystemImpl implements XenoRenderSystem {
       kinds.forEach((o, i) => {
         o.frustumCulled = saved[i].culled;
         o.customDepthMaterial = saved[i].depth;
+        o.visible = saved[i].visible;
+        o.castShadow = saved[i].casts;
+        delete o.userData.xrWarming;
       });
       // (these keep the programs they built alive, until the next warm-up has built the same again: a program with no material
       // left is deleted, and built again when the race needs it)

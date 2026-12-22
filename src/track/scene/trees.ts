@@ -560,6 +560,7 @@ function scatter(ctx: Ctx, veg: VegetationDef, far = 0): { near: Record<SpeciesI
       const p = accept0 * (0.04 + 0.96 * forest) * (0.15 + 0.85 * ramp);
       if (rnd() > p) continue;
       const y = rt.fieldHeight(px, pz);
+      if (veg.maxY !== undefined && y > veg.maxY) continue;
       if (lakeLevel !== null && y < lakeLevel + 0.9) continue;
       // (none on the ice of a frozen lake, and few on its shore)
       if (rt.iceLake && rt.terrain.iceMask(px, pz) > 0.04) continue;
@@ -664,6 +665,7 @@ function scatterFar(ctx: Ctx, veg: VegetationDef, far: number, pick: () => Speci
       const thin = FAR_DENSITY_IN + (FAR_DENSITY_OUT - FAR_DENSITY_IN) * smoothstep(veg.reach, veg.reach + 400, m);
       if (sp0 > accept0 * forest * thin * (1 - smoothstep(far * 0.75, far, m))) continue;
       const y = rt.fieldHeight(px, pz);
+      if (veg.maxY !== undefined && y > veg.maxY) continue;
       if (lakeLevel !== null && y < lakeLevel + 0.9) continue;
       if (rt.iceLake && rt.terrain.iceMask(px, pz) > 0.04) continue;
       const hx = (rt.fieldHeight(px + e, pz) - rt.fieldHeight(px - e, pz)) / (2 * e);
@@ -884,6 +886,9 @@ export function instantiateTrees(inst: Record<SpeciesId, Inst[]>, tier: number, 
         mesh.boundingSphere!.radius += 28;
         const proxied = winter && (sp === 'spruce' || sp === 'pine' || sp === 'snowbirch');
         mesh.castShadow = !proxied;
+        // (it casts only while the camera is near, and is hidden while it is far: the warm-up frame must still know its kind,
+        // see render/casters.ts)
+        if (!proxied) mesh.userData.xrNearCaster = true;
         mesh.receiveShadow = true;
         mesh.name = `tree0_${sp}_${key}_${vi}`;
         group.add(mesh);
@@ -940,6 +945,8 @@ export function instantiateTrees(inst: Record<SpeciesId, Inst[]>, tier: number, 
       camPos.copy(camera.position);
       shared.uCam.value.copy(camPos);
       for (const m of lodMeshes) {
+        // (the warm-up frame is showing this one whatever its distance: render/casters.ts)
+        if (m.mesh.userData.xrWarming) continue;
         const d = camPos.distanceTo(m.center);
         if (m.close) {
           m.mesh.visible = d - m.r < rC + 4;

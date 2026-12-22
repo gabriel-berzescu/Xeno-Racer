@@ -4,7 +4,7 @@
  */
 import { WEATHER_WATER, type EnvironmentSettings, type OrbitalRing } from '../core/contracts';
 import { computeSkyModel, FOG_TABLE_SIZE, type RGB, type SkyModel } from './atmosphere';
-import { GREAT, GREAT_PHASE, greatHour, ORBITAL, ORBITAL_PHASE, orbitalHour, orbitalLight, orbitalLook, orbitalRingLight, orbitalSun, orbitalTurn, type OrbitalLook } from './orbital';
+import { GREAT, GREAT_PHASE, greatHour, ORBITAL, ORBITAL_PHASE, orbitalHour, orbitalLight, orbitalLook, orbitalRingLight, orbitalSun, orbitalTurn, shadeHour, SHADE_PHASE, SOLAR, type OrbitalLook } from './orbital';
 import { directionFromAngles, TOD, TOD_WINTER, WEATHER, WEATHER_WINTER, type TodPreset, type WeatherPreset } from './presets';
 
 const DEG = Math.PI / 180;
@@ -139,7 +139,7 @@ export async function solveEnvironment(settings: EnvironmentSettings, yieldFn?: 
   const hit = cache.get(key);
   if (hit) return hit;
   const ring = ringOf(settings);
-  const tod = ring ? (ring.great ? greatHour(settings.timeOfDay) : orbitalHour(ring, ORBITAL_PHASE[settings.timeOfDay])) : (settings.winter === true ? TOD_WINTER : TOD)[settings.timeOfDay];
+  const tod = ring ? (ring.shades ? shadeHour(ring, settings.timeOfDay) : ring.great ? greatHour(settings.timeOfDay) : orbitalHour(ring, ORBITAL_PHASE[settings.timeOfDay])) : (settings.winter === true ? TOD_WINTER : TOD)[settings.timeOfDay];
   return solveLook(settings, tod, key, yieldFn);
 }
 
@@ -167,7 +167,9 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
   const el = tod.elDeg * DEG;
 
   // (inside a ring the sky keeps the colours of the true sun's hour when the light comes from the lit side of the ring)
-  const model = await computeSkyModel({ sunElevation: (tod.skyElDeg ?? tod.elDeg) * DEG, mieScale: weather.mie * (tod.haze > 1.2 ? 1.25 : 1) }, yieldFn);
+  const clearModel = await computeSkyModel({ sunElevation: (tod.skyElDeg ?? tod.elDeg) * DEG, mieScale: weather.mie * (tod.haze > 1.2 ? 1.25 : 1) }, yieldFn);
+  // (a sun seen through a film lights the whole sky with the film's colour: the air scatters what it is given)
+  const model = tod.sunFilter ? filteredModel(clearModel, tod.sunFilter) : clearModel;
 
   const sd = { x: 0, y: 0, z: 0 };
   directionFromAngles(tod.elDeg, tod.azDeg, sd);
@@ -201,7 +203,8 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
   const od = weather.overcast;
 
   // (inside a ring the disc that is drawn is always the true sun's: the land hides it when it is down)
-  const sunRadiance: RGB = habitat ? scale(Tsun, 110 * (1 - od)) : tod.moon ? [0, 0, 0] : scale(T, 110 * (1 - od));
+  // (and the disc of a sun behind a film is drawn through the film by the sky, pixel by pixel: it is given the bare sun's)
+  const sunRadiance: RGB = habitat ? scale(Tsun, 110 * (1 - od)) : tod.moon ? [0, 0, 0] : scale(tod.sunFilter ? clearModel.sunTransmittance : T, 110 * (1 - od));
   const sinEl = Math.max(0, sd.y);
   // A floodlit circuit under a night rain deck is not pitch black: the lamps and the glow of the track fill the
   // ambient (so cars and trackside things keep their shape). The sky itself stays black above.
@@ -216,7 +219,8 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
   const lightVec = scale(mul(lightColor, [1, 1, 1]), lightIntensity);
 
   // Ground fill (below the horizon / environment lower hemisphere): grey-green albedo under sun + sky; snow gives most of its light back
-  const albedo: RGB = winter ? [0.74, 0.8, 0.9] : [0.16, 0.17, 0.13];
+  // (and red rock a good deal of it, red: the shade of a canyon is lit by its other wall)
+  const albedo: RGB = winter ? [0.74, 0.8, 0.9] : ring?.shades ? SOLAR.ground : [0.16, 0.17, 0.13];
   const ground: RGB = [
     albedo[0] * (skyCos[0] + (lightVec[0] * sinEl) / Math.PI),
     albedo[1] * (skyCos[1] + (lightVec[1] * sinEl) / Math.PI),
@@ -234,7 +238,7 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
   const hemiGround = scale(ground, Math.PI * tod.hemi * 0.45);
 
   // Visibility -> exp2 fog density.
-  const visibility = (9000 * (habitat ? ORBITAL.clarity : ring ? GREAT.clarity : 1)) / (tod.haze * weather.fog * (megacity ? MEGACITY.fogDay + (MEGACITY.fogNight - MEGACITY.fogDay) * cityK : 1));
+  const visibility = (9000 * (habitat ? ORBITAL.clarity : ring ? (ring.shades ? SOLAR : GREAT).clarity : 1)) / (tod.haze * weather.fog * (megacity ? MEGACITY.fogDay + (MEGACITY.fogNight - MEGACITY.fogDay) * cityK : 1));
   const fogDensity = 2 / visibility;
 
   // A low sun still warms the horizon under a rain deck: the fog toward the sun keeps part of its colour.
@@ -345,11 +349,38 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
     aurora: winter ? (tod.aurora ?? 0) * (1 - Math.min(1, weather.overcast * 1.1)) : 0,
     city,
     skyAz: horizontal(habitat ? ts : sd),
-    orbital: ring ? orbitalLook(ring, tod.phaseDeg ?? (ring.great ? GREAT_PHASE : ORBITAL_PHASE)[settings.timeOfDay], tod.planetLum ?? (ring.great ? 0 : 0.1), skyCos, lightVec) : null,
+    orbital: ring ? orbitalLook(ring, tod.phaseDeg ?? (ring.shades ? SHADE_PHASE : ring.great ? GREAT_PHASE : ORBITAL_PHASE)[settings.timeOfDay], tod.planetLum ?? (ring.great ? 0 : 0.1), skyCos, lightVec) : null,
     lutB: null,
   };
   cache.set(key, sol);
   return sol;
+}
+
+/** A sky model under a sun of another colour: every radiance in it, channel by channel (scattering does not mix the colours). */
+function filteredModel(m: SkyModel, f: RGB): SkyModel {
+  const each = (a: Float32Array, stride: number): Float32Array => {
+    const out = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i += stride) {
+      out[i] = a[i] * f[0];
+      out[i + 1] = a[i + 1] * f[1];
+      out[i + 2] = a[i + 2] * f[2];
+      if (stride === 4) out[i + 3] = a[i + 3];
+    }
+    return out;
+  };
+  return {
+    ...m,
+    lut: each(m.lut, 4),
+    sunTransmittance: mul(m.sunTransmittance, f),
+    skyMeanCos: mul(m.skyMeanCos, f),
+    skyMean: mul(m.skyMean, f),
+    zenith: mul(m.zenith, f),
+    horizonSun: mul(m.horizonSun, f),
+    horizonSide: mul(m.horizonSide, f),
+    horizonAway: mul(m.horizonAway, f),
+    fogTable: each(m.fogTable, 3),
+    fogTableSun: each(m.fogTableSun, 3),
+  };
 }
 
 export function clearEnvironmentCache(): void {

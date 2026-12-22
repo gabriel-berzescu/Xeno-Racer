@@ -111,8 +111,11 @@ function backingMesh(ctx: Ctx, mat: THREE.Material, i0: number, i1: number): THR
   for (const i of rows) {
     const k = Math.min(rt.count - 1, i);
     const s = i * h;
-    const dl = rt.L.wall[k] + outerK;
-    const dr = rt.R.wall[k] + outerK;
+    // (in a tunnel it is no wider than the tube: beyond the tube's wall the ground is the hill's top, which a ribbon that follows the
+    // ground would climb to, and come out of the hill)
+    const out = rt.tunnelMask[k] ? 0 : outerK;
+    const dl = rt.L.wall[k] + out;
+    const dr = rt.R.wall[k] + out;
     for (let c = 0; c < cols; c++) {
       const d = -dr + ((dl + dr) * c) / (cols - 1);
       rt.pointAt(s, d, p);

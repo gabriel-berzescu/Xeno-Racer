@@ -25,6 +25,8 @@ import { buildTufts } from './tufts';
 import { buildOcean, buildWater } from './water';
 import { buildGiants } from './giants';
 import { buildFleet } from './fleet';
+import { buildMesa } from './mesa';
+import { buildOasis } from './oasis';
 import { loadTextures } from './textures';
 import { setupWet, tintScene } from './wet';
 
@@ -99,6 +101,12 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   if (giants) root.add(giants);
   const fleet = buildFleet(ctx);
   if (fleet) root.add(fleet);
+  // a canyon circuit's needle, arch, fallen and standing rock (before the trees too)
+  const mesa = buildMesa(ctx);
+  if (mesa) root.add(mesa);
+  // a canyon circuit's birds, its people's shade and the night in its tunnel (before the trees: they keep off the masts)
+  const oasis = buildOasis(ctx);
+  if (oasis) root.add(oasis);
   await yieldFrame();
 
   ctx.progress(0.3, 'terrain');
@@ -114,7 +122,8 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   ctx.progress(0.65, 'trees');
   const trees = await buildTrees(ctx);
   if (trees) root.add(trees);
-  const tufts = rt.def.winter ? null : buildTufts(ctx);
+  // (no grass grows on snow, nor on the rock and sand of canyon country)
+  const tufts = rt.def.winter || rt.def.terrain.canyon ? null : buildTufts(ctx);
   if (tufts) root.add(tufts);
 
   // every plain material below the root gets a wetness-aware tint (the road and terrain shaders do their own)

@@ -238,8 +238,40 @@ export interface OceanDef {
   islets?: { x: number; z: number; r: number; h: number; sheer?: number }[];
 }
 
+/**
+ * Canyon country: the land is flat-topped rock (the terrain's own base, hills and tilts), and wherever the road runs lower than
+ * the land it runs in a canyon of its own (src/track/canyon.ts): a floor beside the road, then a wall of cliffs and benches up to
+ * the land. Where the road is as high as the land there is no canyon, only the land.
+ */
+export interface CanyonDef {
+  /** How far the floor of the canyon reaches from the centreline on each side (m), keyed along the lap: the wall begins there. */
+  left: Key[];
+  right: Key[];
+  /** The wall from its foot outward: [the height of a cliff (m), the width of the bench above it (m)], one after another. */
+  steps: [number, number][];
+  /** How sheer the wall is on each side (0..1), keyed along the lap: its benches are that much narrower. Default 0.3 all round. */
+  sheer?: { left?: Key[]; right?: Key[] };
+  /** Past the last cliff the ground goes on rising by this much (rise/run) until it meets the land. Default 0.15. */
+  beyond?: number;
+  /** The wall's line is pushed out by noise, in alcoves (never in: the floor keeps its keyed width): how far at most (m), and the wavelength (m). Default [9, 150]. */
+  warp?: [number, number];
+  /** The scree at the foot of the wall: [its height (m), its width (m)]. Default [1.6, 11]. */
+  skirt?: [number, number];
+  /**
+   * The edge of the land: a straight line on the world's map (x, z) from one point through another, the land on its left, and
+   * beyond it the same wall going down to a plain at this elevation. The line wanders as the walls do: amplitude and wavelength (m).
+   */
+  scarp?: { from: [number, number]; to: [number, number]; plain: number; warp?: [number, number] };
+  /** Buttes standing on the floor or on the land: world x and z, the radius (m), the height (m), how sheer the sides are (0..1, default 0.8). */
+  stacks?: { x: number; z: number; r: number; h: number; sheer?: number }[];
+  /** Stacks placed by track mark: lateral offset d (m, + = left of the road). */
+  stacksAt?: { at: Mark; d: number; r: number; h: number; sheer?: number }[];
+}
+
 export interface TerrainParams {
   seed: number;
+  /** Canyon country: the road's own canyons, cut into the land. */
+  canyon?: CanyonDef;
   /** An island circuit: the sea, and the land beside the road. */
   ocean?: OceanDef;
   /** The circuit lies inside an orbital ring: the ground curls up to the north and south, and ends at the rims. */
@@ -288,6 +320,11 @@ export interface TunnelDef {
    * light, `NeonDef.hoops`).
    */
   dark?: boolean;
+  /**
+   * No portal of concrete is built at either end: the mouths are holes in the rock, dressed by the circuit's own stone
+   * (`SceneryDef.mesa`, src/track/scene/mesaPortal.ts).
+   */
+  rockMouths?: boolean;
 }
 
 export interface TrackDef {
@@ -349,6 +386,8 @@ export interface VegetationDef {
   slopeMax: number;
   /** Tree height range (m) for the base species scale. */
   scale: number;
+  /** No tree stands on ground higher than this (m): in canyon country the trees keep to the floors, where the water is. */
+  maxY?: number;
 }
 
 export interface StandDef {
@@ -589,6 +628,10 @@ export interface SceneryDef {
   giants?: GiantsDef;
   /** Who came to watch an island circuit: the boats at anchor and under sail, and the great ship in the sky (src/track/scene/fleet.ts). */
   fleet?: FleetDef;
+  /** A canyon circuit's rock that a height field cannot make: a needle, an arch over the road, fallen and standing stone (src/track/scene/mesa.ts). */
+  mesa?: MesaDef;
+  /** What lives in a canyon circuit: the birds of its walls, the shade its people sit under, the night inside its tunnel (src/track/scene/oasis.ts). */
+  oasis?: OasisDef;
 }
 
 /**
@@ -781,4 +824,168 @@ export interface GreatShipDef {
   heading: number;
   /** How many sails stand on its back (default 3; 0: none). */
   masts?: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The rock of a canyon circuit that a height field cannot make (src/track/scene/mesa*.ts)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The hero rock of a circuit in canyon country: all of it the stone of the canyon's own walls (the same beds at the same heights),
+ * left standing or lying where the rest wore away. Positions are world x and z (x = -east), heights in metres.
+ */
+export interface MesaDef {
+  /** Fixes what is random about it. */
+  seed?: number;
+  /** Needles of rock, each a column of its own or several grown together (the first is the tallest). */
+  needles?: MesaNeedleDef[];
+  /** A natural arch across the road, grown out of the two walls of the canyon. */
+  arch?: MesaArchDef;
+  /** Fallen rock at the feet of the canyon's walls, all round the lap. */
+  talus?: MesaTalusDef;
+  /** Fallen rock in a disc on the map: `n` stones of about `size` metres, none nearer its middle than `inner`. */
+  fields?: { x: number; z: number; r: number; inner?: number; n: number; size: number }[];
+  /** Rock that stands alone: fins, hoodoos, balanced rocks. `size` is its height (m), `yaw` the bearing of its long side (degrees). */
+  standing?: MesaStandingDef[];
+}
+
+export interface MesaNeedleDef {
+  x: number;
+  z: number;
+  /** Its height over the ground at its foot (m), and the radius its foot must stay within (m). */
+  height: number;
+  radius: number;
+  /** Columns grown onto its side: offsets from its axis (m), each as tall as this share of it and as wide as this share of its foot. */
+  spurs?: { dx: number; dz: number; height: number; girth: number }[];
+  /** The bearing of the long side of its section (degrees east of north; default 0: it shows its broad side to the east and the west). */
+  yaw?: number;
+}
+
+export interface MesaArchDef {
+  /** Where its middle crosses the road, and how far it is turned from square to the road (degrees, + = its left end further along the lap). */
+  at: Mark;
+  skew?: number;
+  /** The crown of the opening over the road (m), the rock over the crown (m) and its thickness along the road there (m). */
+  rise: number;
+  cap: number;
+  thick: number;
+  /** Nothing of it is lower than this over the road, from barrier to barrier and `margin` metres more on each side (m; default 14 and 2). */
+  clear?: number;
+  margin?: number;
+}
+
+export interface MesaTalusDef {
+  /** Stones per hundred metres of wall, where they lie thickest (default 26). */
+  density?: number;
+  /** The largest of them (m, default 5). */
+  size?: number;
+  /** Stretches of the lap that have none (the paddock, a place kept clear for the cameras): from mark to mark. */
+  bare?: [Mark, Mark][];
+}
+
+export interface MesaStandingDef {
+  kind: 'fin' | 'hoodoo' | 'balanced';
+  x: number;
+  z: number;
+  size: number;
+  yaw?: number;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The life of a canyon circuit (src/track/scene/oasis*.ts)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * What lives in a canyon circuit: a colony of jackdaws on its walls, the cloth its people sit under, the night sky on the vault of its
+ * tunnel, the scrub of its floors. Positions are world x and z (x = -east), heights in metres above the world's zero.
+ */
+export interface OasisDef {
+  /** Fixes what is random about it. */
+  seed?: number;
+  birds?: ColonyDef;
+  vault?: VaultDef;
+  shade?: ShadeDef;
+  scrub?: ScrubDef;
+}
+
+/** A circle in the air that birds wheel round: its centre, and the least and the most of its radius and of its height (m). */
+export interface WheelDef {
+  x: number;
+  z: number;
+  r: [number, number];
+  y: [number, number];
+  /** The cliffs (indices in `ColonyDef.cliffs`) whose birds wheel here (default: all of them). */
+  cliffs?: number[];
+}
+
+/**
+ * A colony of jackdaws. Each bird has a place of its own on a ledge or on the rim of a cliff; it leaves it, flies a while in the
+ * company of the others and comes back. By day about half of them are in the air; toward dusk nearly all, gathered in one place;
+ * at night, and in the rain, they roost.
+ */
+export interface ColonyDef {
+  /** How many birds at High quality (a few fewer below it). */
+  count: number;
+  /** Drawn this many times life size (default 1: a wingspan of 0.7 m). */
+  scale?: number;
+  /**
+   * The cliffs the colony lives on: the wall beyond the canyon's floor on one side of a stretch of the lap (or on both), and the
+   * share of the colony that lives there. `slot`: the canyon there is too narrow to turn in below its rim, and the birds leave and
+   * come home along it.
+   */
+  cliffs: { from: Mark; to: Mark; side: SideSel; share: number; slot?: boolean }[];
+  /** Where they wheel by day. */
+  wheels: WheelDef[];
+  /** Where the colony gathers toward dusk. */
+  gather: WheelDef;
+  /** Rock that is not in the ground's own height (a needle, an arch): upright cylinders no bird flies into, `top` m above zero. */
+  keepOut?: { x: number; z: number; r: number; top: number }[];
+  /** How many pairs fly wingtip to wingtip (default 4). */
+  pairs?: number;
+  /** No bird flies lower than this over the road (m, default 12). */
+  overRoad?: number;
+}
+
+/**
+ * The night sky on the vault of a tunnel: the lining is dark (`TunnelDef.dark`), and the old Earth's stars are set in it, the whole
+ * sky once round from one mouth to the other, with a glow along the foot of each wall that shows where the road goes.
+ */
+export interface VaultDef {
+  /** Which tunnel (an index in `TrackDef.tunnels`, default 0). */
+  tunnel?: number;
+  /** The right ascension over the mouth the cars come in by (hours): the sky runs eastward from it, 24 hours to the other mouth. */
+  ra0: number;
+  /** The declination along the crown of the vault (degrees): north of it is the left wall. */
+  crown: number;
+  /** How many stars besides the ones a person would know by name (at High quality). */
+  field: number;
+  /** The colour of the glow along the foot of the walls, and what it turns to toward the mouth the cars come in by (the evening) and toward the far one (the morning). sRGB hex. */
+  horizon?: number;
+  dusk?: number;
+  dawn?: number;
+}
+
+/**
+ * Cloth against a sun that stands overhead: sails on masts over the open stands, sails and parasols in the paddock, parasols over
+ * the people who watch from a bench of the canyon's wall.
+ */
+export interface ShadeDef {
+  /** The colours of the cloth (sRGB hex): each sail takes one. */
+  cloth: number[];
+  /** The stands that get sails (indices in `SceneryDef.stands`; a roofed stand needs none). */
+  stands?: number[];
+  /** The paddock behind the pit building: a stretch of the lap on the pits' side, from `gap` m behind the barrier, `depth` m deep. */
+  paddock?: { from: Mark; to: Mark; gap: number; depth: number };
+  /** People on a bench of the canyon's wall, under parasols: the stretch of the lap they look down on, the side, how many parasols. */
+  ledges?: { from: Mark; to: Mark; side: 'L' | 'R'; parasols: number }[];
+}
+
+/** The scrub of a canyon's floors: sage, dry grass and yucca on the sand, reeds at the water. */
+export interface ScrubDef {
+  /** Plants per 100 m2 of sand where it is thickest. */
+  density: number;
+  /** How far from the road it is planted (m). */
+  reach: number;
+  /** Clumps of reeds round the pool. */
+  reeds?: number;
 }
