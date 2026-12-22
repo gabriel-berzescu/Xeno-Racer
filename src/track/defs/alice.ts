@@ -15,8 +15,9 @@
  * which side of the glass one is on. The race is a heritage event, as on the rings before it: asphalt, kerbs, and the cars of six
  * hundred thousand years ago.
  *
- * Clockwise, 5.11 km, 13-15 m of asphalt, 20 m of relief, twelve corners: the twelve chapters of Through the Looking-Glass, in their
- * order, so that a lap is the book. The lap (s from the start line; the pits on the right, the main grandstand on the left):
+ * Clockwise, 5.11 km, 13-15 m of asphalt, 20 m of relief, twelve corners. A lap is Through the Looking-Glass, its twelve chapters in
+ * their order: the glass is the first, the line the last, and the ten between them are the corners (two chapters have two corners
+ * each). The lap (s from the start line; the pits on the right, the main grandstand on the left):
  *
  *   the Glass   the start straight, 1.18 km; the hoop stands across it 300 m before the line (chapter 1, Looking-Glass House). A car
  *               drives at the pack coming the other way, and at itself in its own lane

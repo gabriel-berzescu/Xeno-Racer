@@ -660,7 +660,7 @@ thousand years from now. The three rings before it were worlds, each ten times f
 of all is a hoop ninety metres across with a looking-glass in it, standing over the start straight (`TrackInfo.alice`: the section above
 says what it does to whoever drives through it). Light takes as long to cross that distance as the place is far ahead in time, so the
 galaxy in its sky is ours as it is on the evening the game is played. The land is the chessboard country of *Through the Looking-Glass*,
-the twelve corners are the book's twelve chapters in their order, and the race is a heritage event as on the rings before it. A circuit
+a lap is the book's twelve chapters in their order (the glass, ten chapters in twelve corners, the line), and the race is a heritage event as on the rings before it. A circuit
 that is not this one gets the objects, numbers and shader programs it had.
 
 - **The lap** (`src/track/defs/alice.ts`): clockwise, 5.11 km, twelve corners, twenty metres of relief. The start straight is 1.18 km: a
