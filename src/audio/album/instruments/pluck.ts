@@ -90,8 +90,18 @@ export const PLUCK_BODIES: Record<PluckBody, { res: [number, number, number][]; 
   harp: { res: [[170, 4, 5], [480, 5, 4], [1200, 4, 3.5]], tail: 0.4, tailTime: 0.3, doc: 'a harp\'s soundboard, open' },
 };
 
-/** Body: series peaking filters (its resonances) on the bridge signal, and a short diffuse tail (four delay lines, Hadamard feedback). */
-class Body {
+/** A body's description: its resonances as [Hz, Q, dB] and its diffuse tail (send level and ring time in s). */
+export interface BodyDef {
+  res: [number, number, number][];
+  tail: number;
+  tailTime: number;
+}
+
+/**
+ * Body: series peaking filters (its resonances) on the bridge signal, and a short diffuse tail (four delay lines, Hadamard feedback). The
+ * piano uses its tail (instruments/piano.ts).
+ */
+export class Body {
   private readonly eq: Biquad[] = [];
   private readonly lines: Float64Array[] = [];
   private readonly len: number[] = [];
@@ -101,8 +111,8 @@ class Body {
   private readonly tailSend: number;
   private readonly wet = new Float64Array(BLOCK);
   level = 0;
-  constructor(sr: number, kind: PluckBody) {
-    const b = PLUCK_BODIES[kind];
+  constructor(sr: number, kind: PluckBody | BodyDef) {
+    const b = typeof kind === 'string' ? PLUCK_BODIES[kind] : kind;
     for (const [f, q, gdb] of b.res) this.eq.push(new Biquad().peaking(f, q, gdb, sr));
     this.tailSend = b.tail;
     const ms = [5.3, 7.9, 10.7, 13.9];

@@ -39,6 +39,7 @@ import { Impact, Riser, RiserOpts, Zap } from './instruments/sfx';
 import { AcousticKit, AcousticKitOpts } from './instruments/acoustic-kit';
 import { BassGuitar, BassGuitarOpts, Guitar, GuitarOpts, guitarChord } from './instruments/guitar';
 import { Pluck, PluckOpts } from './instruments/pluck';
+import { Piano, PianoOpts } from './instruments/piano';
 
 export type { LaneCurve, LfoWave } from './engine';
 export { Pattern, PatternBuilder, euclid, articulation, FLAG };
@@ -63,6 +64,8 @@ export type { AcousticKitOpts } from './instruments/acoustic-kit';
 export type { GuitarOpts, BassGuitarOpts } from './instruments/guitar';
 export { PLUCK_PRESETS } from './instruments/pluck';
 export type { PluckOpts } from './instruments/pluck';
+export { PIANO_PRESETS } from './instruments/piano';
+export type { PianoOpts } from './instruments/piano';
 
 // ── track definition ─────────────────────────────────────────────────────────
 
@@ -665,6 +668,13 @@ export class Song {
    */
   pluck(opts?: PluckOpts | string, mix: MixOpts = {}): ChannelHandle<Pluck> {
     return this.add('pluck', (c) => new Pluck(c, opts, () => this.keySig), { name: nameOf(opts), ...mix });
+  }
+  /**
+   * The piano: grand, upright, felt, honky-tonk, electric-grand. Notes and chords, sixteen keys at once; velocity is its expression, the
+   * sustain pedal is the parameter `pedal` (automate it: down at each chord, up just before the next).
+   */
+  piano(opts?: PianoOpts | string, mix: MixOpts = {}): ChannelHandle<Piano> {
+    return this.add('piano', (c) => new Piano(c, opts), { name: nameOf(opts), ...mix });
   }
 
   /** A bus (group) channel: route channels to it with `bus: 'name'` in their mix options. */

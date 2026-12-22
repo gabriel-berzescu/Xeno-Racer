@@ -13,6 +13,7 @@ import { RISER_PRESETS, IMPACT_PRESETS, ZAP_PRESETS } from '../../../src/audio/a
 import { AKIT_PRESETS } from '../../../src/audio/album/instruments/acoustic-kit';
 import { BASSG_PRESETS, GUITAR_PRESETS } from '../../../src/audio/album/instruments/guitar';
 import { PLUCK_PRESETS } from '../../../src/audio/album/instruments/pluck';
+import { PIANO_PRESETS } from '../../../src/audio/album/instruments/piano';
 import { measure } from '../../../src/audio/album/measure';
 import { renderAll } from './tools';
 import { writeFileSync } from 'node:fs';
@@ -91,6 +92,9 @@ for (const name of Object.keys(PLUCK_PRESETS)) {
   if (name === 'steel-acoustic') noteCase('pluck', 'pluck', name, '[E2,B2,E3,G3,B3,E4] - - - [E2,B2,E3,G3,B3,E4]{up} - - - [A2,E3,A3,C4,E4] - - - [A2,E3,A3,C4,E4]{up} - - -', -20);
   else noteCase('pluck', 'pluck', name, PLUCK_ARP[name] ?? ARP, -22);
 }
+// the piano: chords (the chord convention, -20), a new one every half bar with the pedal up (the notes held until the next)
+const PIANO_CHORDS = '[A2,E3,A3,C4] - - - - - - - [F2,C3,F3,A3] - - - - - - - [C3,G3,C4,E4] - - - - - - - [G2,D3,G3,B3] - - - - - - -';
+for (const name of Object.keys(PIANO_PRESETS)) noteCase('piano', 'piano', name, PIANO_CHORDS, -20);
 
 const results: Record<string, number> = {};
 console.log('instrument:preset'.padEnd(36) + 'LUFS    peak    target  trim');
