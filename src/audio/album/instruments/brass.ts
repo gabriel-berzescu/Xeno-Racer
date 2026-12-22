@@ -196,7 +196,7 @@ class Note {
   vel = 0.8;
   flags = 0;
   age = 0; // samples since the note (not a slurred one) started
-  vibAge = 0; // seconds since the vibrato started counting (not reset by a slur)
+  vibAge = 0; // samples since the vibrato started counting (not reset by a slur)
   slideNote = 60;
   glideK = 1;
   id = 0;
@@ -216,9 +216,10 @@ class Note {
   scoopOn = false;
   /** The age at which a `{stac}` note ends itself (-1: none). */
   stopAt = -1;
-  // the fall or doit: direction (-1, 0, +1), progress 0..1, its step per sample, the sample of this block it starts on
+  // the fall or doit: direction (-1, 0, +1), samples into it (its progress is fallN * fallStep, 0..1: counted, not summed, so that it is
+  // the same however the song is cut into blocks), its step per sample, the sample of this block it starts on
   fallDir = 0;
-  fallX = 0;
+  fallN = 0;
   fallStep = 0;
   fallFrom = 0;
   fallDepth = 7;
@@ -272,6 +273,8 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
   private noteCount = 0;
   private readonly seed: number;
   private tail = 0;
+  /** The sample of the current block on which the last note to end ended. */
+  private endAt = 0;
   // the ensemble pattern of `players` players: detune and pan position in [-1, 1]
   private readonly patDet = new Float64Array(MAXP);
   private readonly patPan = new Float64Array(MAXP);
@@ -369,7 +372,8 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
     const ghost = (flags & FLAG.GHOST) !== 0;
     const stac = (flags & FLAG.STACCATO) !== 0;
     // velocity raises both the level and the index; an accent more level, much more index and a harder attack; a ghost the opposite
-    v.gT = (0.2 + 0.8 * vel) * (acc ? 1.4 : ghost ? 0.5 : 1);
+    // (an accent's level is x1.7: its high index costs the FM about 1.6 dB of its own power, so it still sounds 3 dB louder at bright 1)
+    v.gT = (0.2 + 0.8 * vel) * (acc ? 1.7 : ghost ? 0.5 : 1);
     v.iT = (0.3 + 0.7 * vel) * (acc ? 1.5 : ghost ? 0.55 : 1);
     const atk = p.attack * (acc ? 0.5 : ghost ? 1.5 : 1);
     v.env.set(atk, p.decay, p.sustain, stac ? Math.min(p.release, 0.05) : p.release, sr);
@@ -506,7 +510,7 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
   /** The level a note's envelope has reached, as it sounds (the bent attack, the fade of a fall). */
   private levelOf(v: Note): number {
     const e = v.attacking ? swell(v.env.value) : v.env.value;
-    const x = Math.min(1, v.fallX);
+    const x = Math.min(1, v.fallN * v.fallStep);
     return v.fallDir !== 0 ? e * (1 - x * x) : e;
   }
 
@@ -517,7 +521,7 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
     const dir = v.flags & FLAG.FALL ? -1 : v.flags & FLAG.DOIT ? 1 : 0;
     if (dir !== 0) {
       v.fallDir = dir;
-      v.fallX = 0;
+      v.fallN = 0;
       v.fallFrom = at;
       v.fallStep = 1 / (this.params.fallTime * this.sr);
       v.fallDepth = this.params.fallDepth;
@@ -566,9 +570,14 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
     if (!mono) this.preR.fill(0, 0, n);
     this.preB.fill(0, 0, n);
     if (this.mute === 'plunger') this.wahSteps(off, n);
+    this.endAt = 0;
     for (const v of this.notes) if (v.active) this.renderNote(v, n, mono);
-    if (any) this.tail = TAIL;
+    // the tail is counted from the sample the last note ended on (so the filters are cleared on the same sample however the song is cut)
+    let still = false;
+    for (const v of this.notes) if (v.active) still = true;
     const m = any ? n : Math.min(n, this.tail);
+    if (still) this.tail = TAIL;
+    else if (any) this.tail = TAIL - (n - this.endAt);
     // the breath, band-passed once for every note, into both sides
     this.breathBand(m, mono);
     const outG = dbToLin(p.level) * OUT_K;
@@ -586,8 +595,8 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
         outR[off + i] += this.preR[i] * outG;
       }
     }
-    if (!any) {
-      this.tail -= n;
+    if (!any) this.tail -= n;
+    if (!still) {
       if (this.tail <= 0) {
         this.tail = 0;
         this.fst.fill(0);
@@ -783,22 +792,24 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
     } else idle = this.fillEnv(v, 0, n);
     let end = idle >= 0 ? idle : n;
     // ── the fall / doit: the level fades as 1 - x^2 while the pitch moves (below, per control step) ──
-    const fallX0 = v.fallX;
+    const fallN0 = v.fallN;
     const fallFrom = v.fallFrom;
     if (v.fallDir !== 0) {
-      let x = v.fallX;
+      let k = v.fallN;
       const st = v.fallStep;
+      let x = 0;
       for (let i = fallFrom; i < end; i++) {
+        x = k * st;
         if (x >= 1) {
           end = i;
           break;
         }
         env[i] *= 1 - x * x;
-        x += st;
+        k++;
       }
-      v.fallX = x;
+      v.fallN = k;
       v.fallFrom = 0;
-      if (x >= 1) {
+      if (k * st >= 1) {
         idle = end;
         v.env.kill();
       }
@@ -812,10 +823,11 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
     const kS = this.kSm;
     let iS = v.iS;
     let gS = v.gS;
-    // the blat's two exponentials, flushed to zero once they no longer matter (decaying on, they would reach the denormal range, which is
-    // slow: a third of the instrument's time)
-    let e1 = v.e1 < 1e-9 ? 0 : v.e1;
-    let e2 = v.e2 < 1e-9 ? 0 : v.e2;
+    // the blat's two exponentials are flushed to zero once they no longer matter (decaying on, they would reach the denormal range, which
+    // is slow: a third of the instrument's time), and the level and index snap to their targets once within 1e-9: sample by sample, so
+    // that it happens on the same sample however the song is cut into blocks
+    let e1 = v.e1;
+    let e2 = v.e2;
     const k1 = v.k1;
     const k2 = v.k2;
     const B = v.blatB;
@@ -823,9 +835,8 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
     const pb = this.preB;
     let nz = v.nz;
     // the steady part of a note (no blat left, the level and index where they were going): a shorter loop
-    if (e1 === 0 && e2 === 0 && Math.abs(iT - iS) < 1e-9 && Math.abs(gT - gS) < 1e-9) {
-      iS = iT;
-      gS = gT;
+    if (e1 === 0 && e2 === 0 && iS === iT && gS === gT) {
+      // (the same expressions as the loop below, which they equal exactly when the blat is over and nothing moves)
       for (let i = 0; i < end; i++) {
         const e = env[i];
         let x = iS * e;
@@ -837,20 +848,23 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
         am[i] = gS * e;
       }
       if (bk > 0) {
-        const g = 4.656612875245797e-10 * bk * gS;
         for (let i = 0; i < end; i++) {
           nz ^= nz << 13;
           nz ^= nz >>> 17;
           nz ^= nz << 5;
-          pb[i] += nz * g * env[i];
+          pb[i] += nz * 4.656612875245797e-10 * bk * am[i];
         }
       }
     } else for (let i = 0; i < end; i++) {
       const e = env[i];
       e1 *= k1;
+      if (e1 < 1e-9) e1 = 0;
       e2 *= k2;
+      if (e2 < 1e-9) e2 = 0;
       iS += (iT - iS) * kS;
+      if (Math.abs(iT - iS) < 1e-9) iS = iT;
       gS += (gT - gS) * kS;
+      if (Math.abs(gT - gS) < 1e-9) gS = gT;
       const bl = B * (e1 - e2);
       let x = iS * e * (1 + bl);
       if (x > I_KNEE) {
@@ -886,7 +900,7 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
       } else v.slideNote = v.note;
       let semis = v.slideNote + p.bend;
       if (v.fallDir !== 0 && c0 + m > fallFrom) {
-        const x = Math.min(1, fallX0 + Math.max(0, c0 + m * 0.5 - fallFrom) * v.fallStep);
+        const x = Math.min(1, (fallN0 + Math.max(0, c0 + m * 0.5 - fallFrom)) * v.fallStep);
         semis += v.fallDir * v.fallDepth * x * Math.sqrt(x); // accelerating: x^1.5
       }
       stBase[ci] = semis;
@@ -925,7 +939,7 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
         // vibrato (fading in after vibDelay) and drift
         vp += vr * dtS;
         vp -= Math.floor(vp);
-        const vibFade = vibK > 0 ? clamp((v.vibAge + c0 / sr - p.vibDelay) / 0.3, 0, 1) : 0;
+        const vibFade = vibK > 0 ? clamp(((v.vibAge + c0) / sr - p.vibDelay) / 0.3, 0, 1) : 0;
         let dp = v.drPh[s] + v.drRate[s] * dtS;
         if (dp >= 1) {
           dp -= 1;
@@ -1014,11 +1028,12 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
       v.vibPh[s] = vp;
     }
     v.age += n;
-    v.vibAge += n / sr;
+    v.vibAge += n;
     if (idle >= 0) {
       v.active = false;
       v.gate = false;
       v.fallDir = 0;
+      if (idle > this.endAt) this.endAt = idle;
     }
   }
 }

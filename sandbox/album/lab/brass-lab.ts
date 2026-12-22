@@ -196,9 +196,9 @@ export function brightReport(preset = 'trumpet', note = 67): { row: string; rati
 }
 
 /** 2b. The blat: the centroid over the first 300 ms of a note (20 ms windows): where it peaks, how far over the settled value. */
-export function blatReport(preset = 'trumpet', note = 67, flags = 0): { row: string; peakT: number; peakC: number; settled: number } {
+export function blatReport(preset = 'trumpet', note = 67, flags = 0, opts: BrassOpts = STILL): { row: string; peakT: number; peakC: number; settled: number } {
   const ctx = brassCtx();
-  const v = new Brass(ctx, { preset, ...STILL, breath: 0 });
+  const v = new Brass(ctx, { preset, ...opts, breath: 0 });
   const { l, r } = play(v, ctx, held(note, 0.8, flags), 0.9);
   const tr = centroidTrace(mono(l, r), 0.005, 0.6);
   // only windows where the note has some level (the very first ms are almost silent)
@@ -445,7 +445,8 @@ if (isMain) {
   if (want('bright')) {
     console.log('2. brightness follows loudness');
     for (const [p, n] of [['trumpet', 67], ['trumpet-section', 67], ['trombone', 48], ['french-horn', 60], ['tuba', 36], ['muted-trumpet', 69]] as [string, number][]) console.log('   ' + brightReport(p, n).row);
-    for (const [p, n] of [['trumpet', 67], ['trumpet-section', 67], ['trombone', 48], ['french-horn', 60], ['tuba', 36]] as [string, number][]) console.log('   ' + blatReport(p, n).row);
+    for (const [p, n] of [['trumpet', 67], ['trombone', 48], ['french-horn', 60], ['tuba', 36]] as [string, number][]) console.log('   ' + blatReport(p, n).row);
+    console.log('   ' + blatReport('trumpet-section', 67, 0, { human: 0, vibDepth: 0, scoop: 0 }).row + ' (its players detuned)');
     console.log('   ' + blatReport('trumpet', 67, FLAG.ACCENT).row);
   }
   if (want('mutes')) {
