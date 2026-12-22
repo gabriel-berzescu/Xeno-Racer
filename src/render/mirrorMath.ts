@@ -36,17 +36,25 @@ export function makeQuad(): MirrorQuad {
   return { center: new Vector3(), right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), normal: new Vector3(0, 0, 1), halfW: 0.1, halfH: 0.05 };
 }
 
-/** Read a glass mesh's pose (unit-scale plane, local +Z = the face the driver sees) from its world matrix. */
+/**
+ * Read a glass mesh's pose (unit-scale plane, local +Z = the face the driver sees) from its world matrix. On a car that is the other way
+ * round (through a looking-glass) the mesh is mirrored and its local +X is the glass's left: the quad is the glass as it stands in the
+ * world, and the mesh's u runs against it (see `mirroredPose`).
+ */
 export function quadFromMatrix(m: Matrix4, halfW: number, halfH: number, out: MirrorQuad): MirrorQuad {
   const e = m.elements;
   out.center.set(e[12], e[13], e[14]);
   out.right.set(e[0], e[1], e[2]).normalize();
   out.up.set(e[4], e[5], e[6]).normalize();
   out.normal.set(e[8], e[9], e[10]).normalize();
+  if (mirroredPose(m)) out.right.negate();
   out.halfW = halfW;
   out.halfH = halfH;
   return out;
 }
+
+/** Is this the matrix of something mirrored? */
+export const mirroredPose = (m: Matrix4): boolean => m.determinant() < 0;
 
 /** The point mirrored in the plane through `c` with unit normal `n`. */
 export function reflectPoint(p: Vector3, c: Vector3, n: Vector3, out: Vector3): Vector3 {

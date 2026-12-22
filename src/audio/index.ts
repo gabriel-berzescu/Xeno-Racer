@@ -259,6 +259,10 @@ class AudioSystemImpl implements AudioSystem, CarHost {
     } else listenerFromMatrix(camera.matrixWorld.elements, velocity.x, velocity.y, velocity.z, this.listener);
   }
 
+  setMirrored(on: boolean, seat: Seat = 0): void {
+    (seat === 1 ? this.listener1 : this.listener).mirrored = on;
+  }
+
   setSplit(on: boolean): void {
     if (on === this.split) return;
     this.split = on;
@@ -558,6 +562,7 @@ function createSilentAudioSystem(): AudioSystem {
     unlock: () => Promise.resolve(),
     unlocked: false,
     setListener: () => undefined,
+    setMirrored: () => undefined,
     setSplit: () => undefined,
     createCarSound: () => silentCar,
     ui: () => undefined,

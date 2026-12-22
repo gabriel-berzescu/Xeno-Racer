@@ -10,6 +10,7 @@
  *   src/ui/index.ts      -> createUI()
  */
 import type * as THREE from 'three';
+import type { GlassPlane } from './alice';
 import type { CarDamageControl } from './damage';
 import type {
   AudioSettings,
@@ -155,6 +156,10 @@ export interface CameraRig {
   /** Hard-cut (no smoothing) on next update — after resets / restarts. */
   snap(): void;
   update(dt: number, target: CameraTarget, look: { x: number; y: number; back: boolean }): void;
+  /** The circuit's looking-glass (null: none): a TV camera does not look for its car through it. */
+  setGlass(g: GlassPlane | null): void;
+  /** The view has just been turned over (the glass): what the driver holds the camera at stays where it is on their screen. */
+  turnOver(): void;
   setFov(deg: number): void;
   setShake(amount: number): void; // 0..1 user setting
   setAspect(aspect: number): void;
@@ -179,6 +184,11 @@ export interface CarVisual {
    * number of lights. Default true.
    */
   setBeams?(on: boolean): void;
+  /**
+   * The car is the other way round (it has been through a looking-glass an odd number of times): its left is the track's right. `root` is
+   * scaled by -1 across, so what hangs from it is mirrored with it, lettering included; the state given to update() stays the track's.
+   */
+  setMirrored(on: boolean): void;
   /** World-space anchors (Object3D children of root) for cameras. +Z forward. */
   readonly anchors: { hood: THREE.Object3D; bumper: THREE.Object3D; cockpit: THREE.Object3D; chase: THREE.Object3D };
   /**
@@ -207,6 +217,8 @@ export interface AudioSystem {
   readonly unlocked: boolean;
   /** Where the ears are: the camera and its velocity. In split screen (setSplit) each seat has its own, `seat` 1 for player 2's. */
   setListener(camera: THREE.Camera, velocity: THREE.Vector3, seat?: Seat): void;
+  /** The ears of a seat are the other way round (through a looking-glass): what is on the left of the camera is heard on the right. */
+  setMirrored(on: boolean, seat?: Seat): void;
   /**
    * `seat`: the human a player's car belongs to (split screen); absent = seat 0. Opponents are not players. `openCockpit`: the car's
    * CarVisualSpec.openCockpit (absent: a closed cabin), so that its cockpit views hear it through a helmet and the rain drums on no roof.

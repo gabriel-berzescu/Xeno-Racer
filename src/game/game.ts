@@ -17,6 +17,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { version } from '../../package.json';
 import { AIDriver } from '../ai';
+import { fitLaps, glassPlane, handed, isMirrored, throughGlass, type GlassPlane } from '../core/alice';
 import { NITRO_PER_LAP, NITRO_SECONDS, NitroTank } from '../core/nitro';
 import { CAR_LINEUP, CARS, getCar } from '../cars';
 import { armWeather, createAudioSystem, onAlbumTrack, onLightning, primeAlbum, primeCarVoices, setDriving, setWiper, skipTrack } from '../audio';
@@ -56,7 +57,7 @@ import type { AudioSystem, CameraRig, CarSound, CarVisual, EffectsSystem, Render
 import { opponentLimit, playerSlots, SEAT_COLOR, splitFov, viewAspect } from '../core/split';
 import { createInputSystem, KEYBOARD_LEFT, keyboardLabel, sameSource, seatForNewPad, startingPicks, stepSeatPick, type SeatPick, type XenoInputSystem } from '../input';
 import { PhysicsWorld, SteeringFilter, type Vehicle } from '../physics';
-import { createCameraRig, createDrivingLine, createEffects, createRenderSystem, lightningStrength, LINE_LAYERS, type DrivingLine, type MirrorFrame, type ViewSpec, type XenoRenderSystem } from '../render';
+import { createCameraRig, createDrivingLine, createEffects, createRenderSystem, lightningStrength, LINE_LAYERS, type DrivingLine, type MirrorFrame, type ViewHand, type ViewSpec, type XenoRenderSystem } from '../render';
 import { TRACKS, buildTrackScene, loadTrackRuntime } from '../track';
 import { createUI } from '../ui';
 import { GhostRecorder, ghostPose, loadBestLaps, loadGhost, recordKey, saveBestLap, saveGhost, type GhostLap } from './records';
@@ -125,11 +126,16 @@ interface Driver {
   line: DrivingLine;
   /** Split screen: a lap of theirs beat the record of their car on this track during the race. */
   pb: boolean;
+  /** From the driver's seat: show the car as others see it, for its reflection in a looking-glass, and as the driver does again. */
+  body: (whole: boolean) => void;
 }
 
 type Phase = 'boot' | 'menu' | 'loading' | 'race' | 'results';
 
 const _frame: TrackFrame = { position: new Vector3(), tangent: new Vector3(), normal: new Vector3(), left: new Vector3(), widthLeft: 0, widthRight: 0, wallLeft: 0, wallRight: 0, curvature: 0, bank: 0 };
+/** How fast the silver of the looking-glass clears on the far side (s). */
+const SILVER_TAU = 0.07;
+
 const _m4 = new Matrix4();
 const _v = new Vector3();
 const _v2 = new Vector3();
@@ -193,6 +199,13 @@ export class Game {
   /** Player 2's camera (made when a split-screen race first needs it, kept after). */
   private rig2: CameraRig | null = null;
   private readonly viewSpecs: ViewSpec[] = [];
+  /** The looking-glass of the circuit that is loaded (null: it has none). See src/core/alice.ts. */
+  private glass: GlassPlane | null = null;
+  /** Development (?aliceflip=0): the glass stands, and nobody is the other way round for having gone through it. */
+  private glassTurns = true;
+  /** Which way round each view is (one object per view, rewritten in place). */
+  private readonly hands: [ViewHand, ViewHand] = [{ mirrored: false, silver: 0, body: null }, { mirrored: false, silver: 0, body: null }];
+  private readonly mirroredFn = (i: number): boolean => this.carMirrored(i);
   /** The step of the frame being drawn, for the second view's track scene update. */
   private viewDt = 0;
   private readonly prepareViewFn = (i: number): void => this.prepareView(i);
@@ -250,6 +263,10 @@ export class Game {
     // development: ?damage=off|visual|full
     const dm = this.params.get('damage');
     if (dm === 'off' || dm === 'visual' || dm === 'full') this.settings.damage = dm;
+    // development: ?alice=<metres before the line> stands a looking-glass on any circuit that has none
+    const al = +(this.params.get('alice') ?? 0);
+    if (al > 0) for (const t of TRACKS) t.info.alice ??= { before: al, radius: 45, centre: 30 };
+    this.glassTurns = this.params.get('aliceflip') !== '0';
     // development: ?nitro=off|on
     const nt = this.params.get('nitro');
     if (nt === 'off' || nt === 'on') this.settings.nitro = nt === 'on';
@@ -348,11 +365,12 @@ export class Game {
     const two = p.get('players') === '2' && mode !== 'timeTrial';
     const car = p.get('car') ?? 'vanta-gt';
     const car2 = p.get('car2') ?? CARS[(Math.max(0, CARS.findIndex((c) => c.id === car)) + 1) % CARS.length].id;
+    const trackId = p.get('track') ?? 'aurelia';
     return {
       mode,
-      trackId: p.get('track') ?? 'aurelia',
+      trackId,
       carId: car,
-      laps: +(p.get('laps') ?? 3),
+      laps: fitLaps(TRACKS.find((t) => t.info.id === trackId)?.info, +(p.get('laps') ?? 3)),
       opponents: mode === 'race' ? Math.min(+(p.get('opp') ?? 7), opponentLimit(two ? 2 : 1)) : 0,
       ...(two ? { player2: { carId: car2, livery: { driver: this.settings.player2Name || 'Player 2' } } } : {}),
       difficulty: (p.get('diff') as Difficulty) ?? 'pro',
@@ -490,11 +508,16 @@ export class Game {
     this.camera.setShake(this.settings.camera.shake);
     this.camera.setAspect(window.innerWidth / window.innerHeight);
     this.effects = createEffects(this.render, rt, this.settings.graphics.quality);
+    this.glass = rt.info.alice ? glassPlane(rt, rt.info.alice) : null;
+    xr.setGlass(this.glass);
+    this.camera.setGlass(this.glass);
     return true;
   }
 
   private disposeTrack(): void {
     void (this.render as XenoRenderSystem).setTerrain(null);
+    this.glass = null;
+    (this.render as XenoRenderSystem).setGlass(null);
     this.clearCars();
     this.effects?.dispose();
     this.effects = null;
@@ -856,12 +879,15 @@ export class Game {
         pb: false,
         aids,
         line,
+        body: (whole) => car.visual.setCockpitView(!whole),
       };
     };
+    for (const seat of [0, 1] as const) this.faceView(seat, false, 0, null);
     this.drivers = [driver(0, this.player!, this.camera)];
     if (car2) {
       this.rig2 ??= createCameraRig(track, this.trackScene!.tvCameras);
       this.rig2.setShake(this.settings.camera.shake);
+      this.rig2.setGlass(this.glass);
       this.drivers.push(driver(1, car2, this.rig2));
     }
     if (this.params.get('autopilot') === '1') {
@@ -1148,7 +1174,7 @@ export class Game {
     });
     // dev: ?champlaps=N makes every round N laps
     const devLaps = Math.round(+(this.params.get('champlaps') ?? 0));
-    if (devLaps >= 1) for (const r of state.calendar) r.laps = Math.min(50, devLaps);
+    if (devLaps >= 1) for (const r of state.calendar) r.laps = fitLaps(TRACKS.find((t) => t.info.id === r.trackId)?.info, Math.min(50, devLaps), 50);
     this.championship = state;
     saveChampionship(state);
     this.syncChampionship();
@@ -1450,6 +1476,7 @@ export class Game {
       cam.lookAt(_v2);
       cam.fov = 38;
       cam.updateProjectionMatrix();
+      if (this.glass) this.faceView(0, false, 0, null);
       this.render.setFocus(car.vehicle.state.position);
       this.drawWorld(dt, car.vehicle.state.speed);
       return;
@@ -1463,6 +1490,7 @@ export class Game {
     this.world.step(dt);
     this.session?.update(dt, this.world.time);
     this.session?.drainEvents();
+    this.turnCars();
     for (const c of this.cars) c.visual.update(c.vehicle.state, dt, this.render.env);
     this.effects?.update(dt, this.world.states, this.camera.camera);
     // switch the followed car every ~9 s
@@ -1475,6 +1503,7 @@ export class Game {
     const target = this.cars[this.tvTarget % this.cars.length];
     if (target) {
       this.camera.update(dt, { state: target.vehicle.state, anchors: target.visual.anchors }, { x: 0, y: 0, back: false });
+      this.turnView(0, this.camera, this.tvTarget % this.cars.length, target.vehicle.state.position, dt, null);
       this.render.setFocus(target.vehicle.state.position);
       this.drawWorld(dt, target.vehicle.state.speed);
     }
@@ -1486,6 +1515,56 @@ export class Game {
     _v.set(0, 0, 0);
     this.audio.setListener(this.camera.camera, _v);
     this.render.render(this.camera.camera, dt, speed);
+  }
+
+  // ── the looking-glass ──
+
+  /** Has car `i` been through the looking-glass an odd number of times: now, or at the moment the replay shows? */
+  private carMirrored(i: number): boolean {
+    if (!this.glassTurns) return false;
+    if (this.replay) return this.replay.player.mirrored[i] === true;
+    const p = this.session?.progress[i];
+    return p !== undefined && isMirrored(p.through);
+  }
+
+  /** Each car is drawn the way round it is (whoever looks at it: a view that is turned over shows its own driver's car as it always was). */
+  private turnCars(): void {
+    if (!this.glass) return;
+    for (let i = 0; i < this.cars.length; i++) this.cars[i].visual.setMirrored(this.carMirrored(i));
+  }
+
+  /** The right stick of a seat, as the camera takes it: to the side it is on in the picture. */
+  private lookX(seat: Seat, f: InputFrame): number {
+    return handed(f.lookX, this.hands[seat].mirrored);
+  }
+
+  /**
+   * Which way round a view is, now that its camera has moved: as its car, or, for the moment the glass stands between the two, not yet.
+   * On the way through a blink of silver covers the road changing sides (a camera that cuts, or a TV one, has nothing to cover).
+   */
+  private turnView(seat: Seat, rig: CameraRig, car: number, at: Vector3, dt: number, body: ViewHand['body']): void {
+    const g = this.glass;
+    if (!g) return;
+    const c = rig.camera.position;
+    const mirrored = this.glassTurns && this.carMirrored(car) !== throughGlass(g, c.x, c.y, c.z, at.x, at.y, at.z);
+    const h = this.hands[seat];
+    let silver = h.silver * Math.exp(-dt / SILVER_TAU);
+    if (silver < 0.01) silver = 0;
+    if (mirrored !== h.mirrored) {
+      rig.turnOver();
+      const near = Math.abs((c.x - g.x) * g.nx + (c.z - g.z) * g.nz) < 12;
+      silver = near && rig.mode !== 'tv' ? 1 : 0;
+    }
+    this.faceView(seat, mirrored, silver, rig.mode === 'cockpit' ? body : null);
+  }
+
+  private faceView(seat: Seat, mirrored: boolean, silver: number, body: ViewHand['body']): void {
+    const h = this.hands[seat];
+    h.mirrored = mirrored;
+    h.silver = silver;
+    h.body = body;
+    (this.render as XenoRenderSystem).setHand(seat, h);
+    this.audio.setMirrored(mirrored, seat);
   }
 
   /** The controller frame of a driver: their own pad's in a split screen, the merged one of a single player. */
@@ -1582,7 +1661,8 @@ export class Game {
         }
       } else if (!this.resultsShown) {
         // (the car as it is fitted for the track: on a winter circuit, with its studded tyres)
-        c.steer = d.steering.update(f.steer, dt, dv.state, dv.def, this.settings.controls);
+        // (through the looking-glass the driver's right is the track's left)
+        c.steer = d.steering.update(handed(f.steer, this.hands[d.seat].mirrored), dt, dv.state, dv.def, this.settings.controls);
         c.throttle = f.throttle;
         c.brake = f.brake;
         c.handbrake = f.handbrake;
@@ -1630,7 +1710,7 @@ export class Game {
     world.step(dt);
     session.update(dt, world.time);
     this.handleSessionEvents(now);
-    if (this.replayRec && session.phase !== 'countdown') this.replayRec.capture(world.time - this.replayRec.t0, world.states);
+    if (this.replayRec && session.phase !== 'countdown') this.replayRec.capture(world.time - this.replayRec.t0, world.states, this.glass ? this.mirroredFn : undefined);
 
     // ghost recording / playback (a lap against your own best: one player; in a split screen each human's lap is recorded, to be saved
     // with the record it sets, but no ghost is shown)
@@ -1671,6 +1751,7 @@ export class Game {
     }
 
     // visuals, sound, effects
+    this.turnCars();
     for (const car of this.cars) {
       car.visual.update(car.vehicle.state, dt, this.render.env);
       car.sound?.update(car.vehicle.state, dt);
@@ -1707,7 +1788,8 @@ export class Game {
     // (an open cockpit has no windscreen: the rain beads on the lens, as on the hood camera's, and there is no wiper to draw or hear)
     xr.setCockpitView(this.camera.mode === 'cockpit' && !player.def.visual.openCockpit);
     this.effects?.update(dt, this.world!.states, this.camera.camera);
-    this.camera.update(dt, { state: pv.state, anchors: player.visual.anchors }, { x: input.lookX, y: input.lookY, back: input.lookBack });
+    this.camera.update(dt, { state: pv.state, anchors: player.visual.anchors }, { x: this.lookX(0, input), y: input.lookY, back: input.lookBack });
+    this.turnView(0, this.camera, this.cars.indexOf(player), pv.state.position, dt, this.drivers[0].body);
     this.render.setFocus(pv.state.position);
     this.trackScene?.update(dt, this.camera.camera);
     this.trackScene?.setStartLights(session.phase === 'countdown' ? session.lights : session.phase === 'racing' && this.world!.time - session.startTime < 3 ? 6 : null);
@@ -1727,7 +1809,8 @@ export class Game {
     const world = this.world!;
     for (const d of this.drivers) {
       const f = this.frameOf(d, input);
-      d.rig.update(dt, { state: d.car.vehicle.state, anchors: d.car.visual.anchors }, { x: f.lookX, y: f.lookY, back: f.lookBack });
+      d.rig.update(dt, { state: d.car.vehicle.state, anchors: d.car.visual.anchors }, { x: this.lookX(d.seat, f), y: f.lookY, back: f.lookBack });
+      this.turnView(d.seat, d.rig, this.cars.indexOf(d.car), d.car.vehicle.state.position, dt, d.body);
       this.updateSpotter(d, dt, f.lookBack);
       this.audio.setListener(d.rig.camera, d.car.vehicle.state.velocity, d.seat);
     }
@@ -1772,7 +1855,7 @@ export class Game {
    */
   private syncMechanical(): void {
     const full = this.settings.damage === 'full';
-    for (const c of this.cars) c.mech.update(c.visual.damage?.state.mech, full);
+    this.cars.forEach((c, i) => c.mech.update(c.visual.damage?.state.mech, full, this.glass !== null && this.carMirrored(i)));
   }
 
   /** What a seat's HUD shows of its car's mechanical damage: null when the mode is not Full or nothing is bent enough to show (a few taps are not). */
@@ -2036,6 +2119,7 @@ export class Game {
     // the weather of the race, as it was at this moment of it (the log is kept on the clock the frames were captured on)
     if (this.wx?.plan && this.wxLog.at(r.player.clock, this.wxReplay)) this.applyWeather(this.wxReplay, false);
     const states = r.player.states;
+    this.turnCars();
     this.cars.forEach((c, i) => {
       c.visual.damage?.replay(r.player.rec.damage[i], r.player.frame);
       c.visual.update(states[i], dt, this.render.env);
@@ -2044,7 +2128,8 @@ export class Game {
     this.effects?.update(dt, states, this.camera.camera);
     const target = this.cars[r.target];
     const ts = states[r.target];
-    this.camera.update(dt, { state: ts, anchors: target.visual.anchors }, { x: input.lookX, y: input.lookY, back: false });
+    this.camera.update(dt, { state: ts, anchors: target.visual.anchors }, { x: this.lookX(0, input), y: input.lookY, back: false });
+    this.turnView(0, this.camera, r.target, ts.position, dt, null);
     this.render.setFocus(ts.position);
     this.trackScene?.update(dt, this.camera.camera);
     this.audio.setListener(this.camera.camera, ts.velocity);
@@ -2090,7 +2175,10 @@ export class Game {
     });
     const up = def.physics.drivetrain.upshiftRpm;
     const shiftLight = Math.max(0, Math.min(1, (st.rpm - (up - 2200)) / 2200));
+    // (what has a side is told as the driver sees it: through the looking-glass left is right)
+    const over = this.hands[d.seat].mirrored;
     const tires = st.wheels.map((w, i) => ({ slip: Math.min(1.25, p.vehicle.slipUsage(i)), tempC: w.tempC, load: w.load / p.vehicle.staticLoad(i) }));
+    if (over) for (let i = 0; i < 4; i += 2) [tires[i], tires[i + 1]] = [tires[i + 1], tires[i]];
     const cars = this.cars.map((c) => {
       const s = c.vehicle.state;
       _v.set(0, 0, 1).applyQuaternion(s.quaternion);
@@ -2121,7 +2209,8 @@ export class Game {
       gear: st.gear,
       throttle: st.throttle,
       brake: st.brake,
-      steer: st.steer,
+      steer: over ? -st.steer : st.steer,
+      ...(over ? { mirrored: true } : {}),
       shiftLight,
       absActive: st.absActive,
       tcsActive: st.tcsActive,
@@ -2139,7 +2228,7 @@ export class Game {
       sectorDeltas: session.sectorDeltas(d.seat),
       standings: cfg.mode === 'race' && this.settings.hud.standings ? standings : [],
       cars,
-      gLat: st.localAccel.x / 9.81,
+      gLat: (over ? -st.localAccel.x : st.localAccel.x) / 9.81,
       gLong: st.localAccel.z / 9.81,
       tires,
       countdown,
@@ -2208,10 +2297,12 @@ export class Game {
     const on = this.settings.hud.spotter && driversView && session.phase === 'racing' && !this.resultsShown && !this.replay;
     updateSpotter(d.spotter, me, bodies, dt, on);
     const o = d.spotOut;
-    o.left = d.spotter.left.level;
-    o.right = d.spotter.right.level;
-    o.leftAt = d.spotter.left.at;
-    o.rightAt = d.spotter.right.at;
+    // (the sides of the screen: through the looking-glass they are the car's other ones)
+    const [l, r] = this.hands[d.seat].mirrored ? [d.spotter.right, d.spotter.left] : [d.spotter.left, d.spotter.right];
+    o.left = l.level;
+    o.right = r.level;
+    o.leftAt = l.at;
+    o.rightAt = r.at;
   }
 
   /**

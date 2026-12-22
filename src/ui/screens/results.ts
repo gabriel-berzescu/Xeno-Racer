@@ -178,7 +178,7 @@ export class ResultsScreen extends BaseScreen {
     );
     const entries = [...r.entries].sort((a, b) => a.position - b.position).slice(0, 12);
     entries.forEach((e, i) => this.table.appendChild(this.entryRow(e, fastest, i, !!ch)));
-    if (d) this.renderDuel(d);
+    if (d) this.renderDuel(d, [0, 1].map((seat) => r.entries.some((e) => e.seat === seat && e.mirrored === true)));
 
     // laps
     const times = r.playerLapTimes;
@@ -226,7 +226,7 @@ export class ResultsScreen extends BaseScreen {
   }
 
   /** Split screen: the two players side by side, each with their place, car, best lap and laps, the winner marked. */
-  private renderDuel(d: SplitDuel): void {
+  private renderDuel(d: SplitDuel, mirrored: readonly boolean[]): void {
     const col = (seat: Seat): HTMLElement => {
       const { rows, hidden } = lapRows(d.lapTimes[seat], d.personalBest[seat], MAX_DUEL_LAPS);
       const laps = h('div', 'duel-laps');
@@ -238,7 +238,7 @@ export class ResultsScreen extends BaseScreen {
       return h(
         'div',
         'duel-col s' + seat + (d.winner === seat ? ' win' : ''),
-        h('div', 'duel-who', h('b', null, d.names[seat]), d.winner === seat ? iconTrophy('ico') : null, h('span', 'duel-pos', 'P' + d.positions[seat])),
+        h('div', 'duel-who', h('b', mirrored[seat] ? 'mirrored' : null, d.names[seat]), d.winner === seat ? iconTrophy('ico') : null, h('span', 'duel-pos', 'P' + d.positions[seat])),
         h('div', 'duel-car', this.carName(d.carIds[seat])),
         h('div', 'kv duel-best', h('span', 'k', 'Best lap'), h('span', 'v t-num', formatLapTime(d.bestLap[seat]))),
         laps,
@@ -269,7 +269,7 @@ export class ResultsScreen extends BaseScreen {
       'div',
       { cls: 'rt-row' + (e.isPlayer ? ' me' : '') + (e.isPlayer && e.seat === 1 ? ' s1' : '') + (e.position === 1 ? ' win' : ''), style: { '--i': String(i) } },
       h('span', 'c-pos', String(e.position)),
-      h('span', 'c-name', h('b', null, e.name), h('em', null, this.carName(e.carId))),
+      h('span', 'c-name', h('b', e.mirrored ? 'mirrored' : null, e.name), h('em', null, this.carName(e.carId))),
       champ ? null : h('span', 'c-laps t-num', String(e.laps)),
       h('span', 'c-best t-num' + (e.bestLap !== null && e.bestLap === fastest ? ' fl' : ''), formatLapTime(e.bestLap)),
       h('span', 'c-time t-num', dnf ? 'DNF' : e.position === 1 ? formatRaceTime(e.totalTime) : e.gap),

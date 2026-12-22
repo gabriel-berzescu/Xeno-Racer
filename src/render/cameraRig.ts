@@ -39,6 +39,7 @@ import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import type { CameraMode, GroundSample, TrackPoint, TrackRuntime, VehicleState } from '../core/contracts';
 import type { CameraRig, CameraTarget, TrackScene } from '../core/systems';
+import { throughGlass, type GlassPlane } from '../core/alice';
 
 const DEG = Math.PI / 180;
 const TWO_PI = Math.PI * 2;
@@ -467,6 +468,7 @@ class CameraRigImpl implements CameraRig {
   private _mode: CameraMode = 'chase';
   private readonly track: TrackRuntime | null;
   private readonly tvCams: TvCameras;
+  private glass: GlassPlane | null = null;
   private fovBase = TUNING.fovDefaultDeg;
   private shake = 1;
 
@@ -631,6 +633,17 @@ class CameraRigImpl implements CameraRig {
 
   snap(): void {
     this.snapPending = true;
+  }
+
+  setGlass(g: GlassPlane | null): void {
+    this.glass = g;
+  }
+
+  turnOver(): void {
+    this.lkYaw.x = -this.lkYaw.x;
+    this.lkYaw.g = -this.lkYaw.g;
+    this.lkPrevX = -this.lkPrevX;
+    this.backSign = -this.backSign;
   }
 
   setFov(deg: number): void {
@@ -1344,6 +1357,8 @@ class CameraRigImpl implements CameraRig {
     const tr = this.track;
     if (!tr) return true;
     const C = cam.position;
+    // (nobody sees through the looking-glass)
+    if (this.glass && throughGlass(this.glass, C.x, C.y, C.z, P.x, P.y, P.z)) return false;
     const tx = P.x;
     const ty = P.y + 0.6;
     const tz = P.z;
@@ -1394,6 +1409,11 @@ class CameraRigImpl implements CameraRig {
 
   /** Current camera lost sight of the car for a moment: cut to another one (or the fallback). */
   private tvCheckBlocked(h: number, P: Vector3): boolean {
+    // (a car that has gone through the looking-glass is gone from this camera at once, not after half a second behind a tree)
+    if (this.glass) {
+      const C = this.tvCams[this.tvIdx].position;
+      if (throughGlass(this.glass, C.x, C.y, C.z, P.x, P.y, P.z)) return true;
+    }
     this.tvLosTimer -= h;
     if (this.tvLosTimer > 0) return this.tvBlocked > 0.5;
     this.tvLosTimer = 0.2;

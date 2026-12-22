@@ -83,7 +83,8 @@ export class ReplayRecorder {
     this.closed = true;
   }
 
-  capture(t: number, states: readonly VehicleState[]): void {
+  /** `mirrored`: which of the cars have been through the circuit's looking-glass an odd number of times. */
+  capture(t: number, states: readonly VehicleState[], mirrored?: (car: number) => boolean): void {
     if (this.closed || t < this.due - EARLY / this.rate) return;
     if (this.frames >= MAX_FRAMES) {
       this.halve();
@@ -121,7 +122,7 @@ export class ReplayRecorder {
       d[o + 20] = s.impactCount;
       d[o + 21] = s.lastImpact.strength;
       d[o + 22] = s.scrape;
-      d[o + 23] = (s.revLimiter ? 1 : 0) + (s.airborne ? 2 : 0);
+      d[o + 23] = (s.revLimiter ? 1 : 0) + (s.airborne ? 2 : 0) + (mirrored?.(c) ? 4 : 0);
       const li = s.lastImpact;
       d[o + 24] = li.point.x;
       d[o + 25] = li.point.y;
@@ -180,6 +181,8 @@ const _qb = new Quaternion();
 /** Writes interpolated replay frames into persistent stand-in states. */
 export class ReplayPlayer {
   readonly states: VehicleState[];
+  /** Which cars were the other way round (the looking-glass) at the moment the last apply() showed. */
+  readonly mirrored: boolean[];
   /** The (fractional) recorded frame the last apply() showed: what the damage timeline is read at. */
   frame = 0;
   /**
@@ -193,6 +196,7 @@ export class ReplayPlayer {
     templates: readonly VehicleState[],
   ) {
     this.states = templates.map((t) => cloneState(t));
+    this.mirrored = templates.map(() => false);
   }
 
   /** Apply time t (seconds from the start of the recording, on the race's clock: a second of replay is a second of the race). */
@@ -256,6 +260,7 @@ export class ReplayPlayer {
       if (s.aeroOpen !== undefined) s.aeroOpen = L(36);
       s.revLimiter = (d[a + 23] & 1) === 1;
       s.airborne = (d[a + 23] & 2) === 2;
+      this.mirrored[c] = (d[a + 23] & 4) === 4;
       for (let wi = 0; wi < 4; wi++) {
         const wa = a + HEAD + wi * WHEEL;
         const wb = b + HEAD + wi * WHEEL;

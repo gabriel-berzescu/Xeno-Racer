@@ -3,6 +3,7 @@
  * finish order and results. Headless — it only reads vehicle states and the track.
  */
 import { Vector3 } from 'three';
+import { glassCrossing, isMirrored } from '../core/alice';
 import type { RaceConfig, RaceResultEntry, RaceResults, Seat, SplitDuel, TrackPoint, TrackRuntime, VehicleState } from '../core/contracts';
 
 export interface Entrant {
@@ -44,6 +45,8 @@ export interface EntrantProgress {
   projected: boolean;
   /** Laps behind the winner at the flag (classified cars only). */
   lapsDown: number;
+  /** Times this car has gone through the circuit's looking-glass, less the times it came back out of it (0 where there is none). */
+  through: number;
 }
 
 export type SessionEvent =
@@ -85,6 +88,8 @@ export class RaceSession {
   readonly unlimited: boolean;
   private finishedCount = 0;
   private now = 0;
+  /** Where the circuit's looking-glass stands along the lap (m), or null. */
+  private readonly glassS: number | null;
 
   constructor(
     readonly track: TrackRuntime,
@@ -100,6 +105,7 @@ export class RaceSession {
   ) {
     this.storedBests = Array.isArray(storedBestIn) ? [...(storedBestIn as readonly (number | null)[])] : [storedBestIn as number | null];
     this.unlimited = config.mode !== 'race';
+    this.glassS = track.info.alice ? track.wrapS(track.length - track.info.alice.before) : null;
     this.progress = entrants.map((e) => ({
       entrant: e,
       hint: -1,
@@ -120,6 +126,7 @@ export class RaceSession {
       wrongWayTime: 0,
       projected: false,
       lapsDown: 0,
+      through: 0,
     }));
     this.goAt = 5 + 0.5 + rand * 1.8;
     for (const p of this.progress) {
@@ -212,6 +219,7 @@ export class RaceSession {
       ds -= L;
       this.onCross(p, -1);
     }
+    if (this.glassS !== null) p.through += glassCrossing(prevS, ds, this.glassS, L);
     // wrong way: driving against the track, moving and facing that way (reversing out of a gravel trap is not)
     const vt = st.velocity.x * _tp.tx + st.velocity.z * _tp.tz;
     _fwd.set(0, 0, 1).applyQuaternion(st.quaternion);
@@ -385,6 +393,7 @@ export class RaceSession {
     const pbs: readonly [boolean, boolean] = typeof personalBest === 'boolean' ? [personalBest, false] : personalBest;
     const order = this.ordered();
     const leader = order[0];
+    const lapsOf = (p: EntrantProgress): number => (p.projected ? this.config.laps - p.lapsDown : Math.max(0, p.crossings - 1));
     const entries: RaceResultEntry[] = order.map((p) => ({
       position: p.position,
       name: p.entrant.name,
@@ -393,7 +402,9 @@ export class RaceSession {
       totalTime: p.finishTime,
       bestLap: p.bestLap,
       gap: p === leader ? 'WINNER' : p.lapsDown > 0 ? `+${p.lapsDown} LAP${p.lapsDown > 1 ? 'S' : ''}` : p.finished ? this.gapString(p, leader) : 'DNF',
-      laps: p.projected ? this.config.laps - p.lapsDown : Math.max(0, p.crossings - 1),
+      laps: lapsOf(p),
+      // (by the laps the driver is classified on, not by where the car is now: one that is projected to the line, or coasting past it, is home)
+      ...(this.glassS !== null && !this.unlimited && isMirrored(lapsOf(p)) ? { mirrored: true } : {}),
       ...(p.entrant.isPlayer && p.entrant.seat !== undefined ? { seat: p.entrant.seat } : {}),
     }));
     const pl = this.player;
