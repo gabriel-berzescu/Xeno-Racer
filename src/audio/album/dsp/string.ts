@@ -43,39 +43,39 @@ function onePoleDelay(a: number, w: number): number {
 }
 
 export class KsString {
-  private readonly buf: Float64Array;
-  private readonly mask: number;
-  private wp = 0;
-  private N = 100;
-  private S = 0.4;
-  private rho = 0.999;
-  private apC = 0;
-  private apX = 0;
-  private apY = 0;
-  private lpPrev = 0;
-  private readonly exc: Float64Array;
-  private readonly tmp: Float64Array;
-  private excLen = 0;
-  private excPos = 0;
-  private pickupOff = 0;
-  private releasing = false;
-  private relRho = 0.5;
-  private readonly noise: Noise;
-  private readonly sr: number;
-  private bendSemis = 0;
-  private bendT = 0;
-  private baseT = 100;
-  private slideSemis = 0;
-  private slideLeft = 0;
-  private slideStep = 0;
+  protected readonly buf: Float64Array;
+  protected readonly mask: number;
+  protected wp = 0;
+  protected N = 100;
+  protected S = 0.4;
+  protected rho = 0.999;
+  protected apC = 0;
+  protected apX = 0;
+  protected apY = 0;
+  protected lpPrev = 0;
+  protected readonly exc: Float64Array;
+  protected readonly tmp: Float64Array;
+  protected excLen = 0;
+  protected excPos = 0;
+  protected pickupOff = 0;
+  protected releasing = false;
+  protected relRho = 0.5;
+  protected readonly noise: Noise;
+  protected readonly sr: number;
+  protected bendSemis = 0;
+  protected bendT = 0;
+  protected baseT = 100;
+  protected slideSemis = 0;
+  protected slideLeft = 0;
+  protected slideStep = 0;
   /** One-pole loop low-pass of a palm-muted string (0 = off) and its state. */
-  private a1 = 0;
-  private lp1 = 0;
-  private vibDepth = 0;
-  private vibW = 0;
-  private vibStart = 0;
+  protected a1 = 0;
+  protected lp1 = 0;
+  protected vibDepth = 0;
+  protected vibW = 0;
+  protected vibStart = 0;
   /** Pitch offset in semitones the loop is tuned to right now (slide + bend + vibrato + external bend). */
-  private tunedSemis = 0;
+  protected tunedSemis = 0;
   active = false;
   /** Samples since the pluck. */
   age = 0;
@@ -96,7 +96,7 @@ export class KsString {
   }
 
   /** Total loop delay in samples for a given fundamental and loop-filter coefficients. */
-  private retune(freq: number): void {
+  protected retune(freq: number): void {
     // delay the delay line + all-pass must provide: the period minus the loop filters' own delay at the fundamental
     const T = this.sr / freq - this.S - (this.a1 > 0 ? onePoleDelay(this.a1, (2 * Math.PI * freq) / this.sr) : 0);
     const N = Math.max(2, Math.floor(T - 0.5));

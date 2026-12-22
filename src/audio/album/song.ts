@@ -38,6 +38,7 @@ import { AcidBass, DarkBass, GrowlBass, GrowlOpts, ReeseBass, SubBass } from './
 import { Impact, Riser, RiserOpts, Zap } from './instruments/sfx';
 import { AcousticKit, AcousticKitOpts } from './instruments/acoustic-kit';
 import { BassGuitar, BassGuitarOpts, Guitar, GuitarOpts, guitarChord } from './instruments/guitar';
+import { Pluck, PluckOpts } from './instruments/pluck';
 
 export type { LaneCurve, LfoWave } from './engine';
 export { Pattern, PatternBuilder, euclid, articulation, FLAG };
@@ -60,6 +61,8 @@ export type { GrowlOpts } from './instruments/bass';
 export type { RiserOpts } from './instruments/sfx';
 export type { AcousticKitOpts } from './instruments/acoustic-kit';
 export type { GuitarOpts, BassGuitarOpts } from './instruments/guitar';
+export { PLUCK_PRESETS } from './instruments/pluck';
+export type { PluckOpts } from './instruments/pluck';
 
 // ── track definition ─────────────────────────────────────────────────────────
 
@@ -655,6 +658,13 @@ export class Song {
   /** Bass guitar through a bass amp (presets: punk-bass, rock-bass, finger-bass, dirty-bass). */
   bassGuitar(opts?: BassGuitarOpts | string, mix: MixOpts = {}): ChannelHandle<BassGuitar> {
     return this.add('bass', (c) => new BassGuitar(c, opts), { name: nameOf(opts), ...mix }, false, 'bassGuitar');
+  }
+  /**
+   * The plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon, steel-acoustic, pizzicato,
+   * santoor, cimbalom. Notes and chords (strummed); the mono presets (sitar, oud) glide along the string on a `~`.
+   */
+  pluck(opts?: PluckOpts | string, mix: MixOpts = {}): ChannelHandle<Pluck> {
+    return this.add('pluck', (c) => new Pluck(c, opts, () => this.keySig), { name: nameOf(opts), ...mix });
   }
 
   /** A bus (group) channel: route channels to it with `bus: 'name'` in their mix options. */
