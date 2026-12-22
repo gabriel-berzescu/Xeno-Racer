@@ -200,6 +200,7 @@ export const alice: TrackDef = {
     lengthHint: 5115,
     color: '#dde6f3',
     floodlit: true,
+    alice: { before: ALICE_GLASS_BEFORE, radius: 45, centre: 30 },
   },
   seed: 600120,
   dir: -1,
