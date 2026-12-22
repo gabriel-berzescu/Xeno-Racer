@@ -40,6 +40,7 @@ const MAP = {
   bassguitar: ['guitar.ts', 'BASSG_PRESETS'],
   pluck: ['pluck.ts', 'PLUCK_PRESETS'],
   piano: ['piano.ts', 'PIANO_PRESETS'],
+  worldkit: ['world-kit.ts', 'WORLD_PRESETS'],
 };
 
 const trims = JSON.parse(readFileSync(resolve(jsonPath), 'utf8'));

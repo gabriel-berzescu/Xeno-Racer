@@ -129,7 +129,7 @@ export const WORLD_KITS: Record<string, { doc: string; options: readonly string[
       },
       shime: {
         doc: 'the small, high, tight drum, about 420 Hz',
-        strike: { f: 420, modes: membrane([0.32, 0.22, 0.16, 0.14, 0.11, 0.09], [1, 0.6, 0.45, 0.35, 0.3, 0.2]), contact: 0.8, bend: [0.6, 0.02], noise: { hz: 2500, q: 0.8, t40: 0.05, level: 0.2 }, click: { hz: 3000, ms: 0.8, level: 0.45 } },
+        strike: { f: 420, modes: membrane([0.32, 0.26, 0.2, 0.18, 0.15, 0.12], [1, 0.8, 0.6, 0.5, 0.4, 0.3]), contact: 0.8, bright: 3, bend: [0.6, 0.02], noise: { hz: 2500, q: 0.8, t40: 0.05, level: 0.2 }, click: { hz: 3000, ms: 0.8, level: 0.45 } },
         gain: -2,
         pan: 0.3,
         alt: { doc: 'a stroke on the rim', strike: TAIKO_RIM(2100), drum: 0.12 },
@@ -355,7 +355,7 @@ export const WORLD_KITS: Record<string, { doc: string; options: readonly string[
       },
       mokugyo: {
         doc: 'the wooden fish: a dry, hollow tok',
-        strike: { f: 480, modes: [[1, 0.13, 1], [1.83, 0.08, 0.55], [3.1, 0.05, 0.35]], contact: 0.8, noise: { hz: 1500, q: 1, t40: 0.04, level: 0.25 }, click: { hz: 2500, ms: 0.8, level: 0.2 } },
+        strike: { f: 480, modes: [[1, 0.13, 1], [1.83, 0.1, 0.7], [3.1, 0.07, 0.5]], contact: 0.8, bright: 3, noise: { hz: 1500, q: 1, t40: 0.04, level: 0.25 }, click: { hz: 2500, ms: 0.8, level: 0.2 } },
         gain: -2.5,
         pan: -0.1,
       },
@@ -470,20 +470,20 @@ export interface WorldKitOpts {
 }
 
 export const WORLD_PRESETS: Record<string, PresetDef> = {
-  taiko: { doc: 'Taiko: odaiko (the great drum, 55 Hz), chu, shime (small and high), ka (the rim), clack (two sticks). Write the odaiko on the big beats; `players: 3` for an ensemble.', opts: { level: 0 } },
-  tabla: { doc: 'Tabla: ge (the bass drum, bent up by the heel), ka (its dead slap), na, tin, tun (the small drum, tuned to `tune`: the key\'s tonic near C4), te (a dead tap). Cycles of 8 or 16 steps.', opts: { level: 0 } },
-  darbuka: { doc: 'Darbuka: doum (the deep centre), tek (the ringing edge), ka (the left hand), slap, roll (three quick taps). The maqsum and the baladi.', opts: { level: 0 } },
-  orchestral: { doc: 'Orchestral percussion: timpLo, timpHi (the kettledrums, the key\'s tonic and fifth below C3), granCassa, tamtam (swells, rings 10 s), piatti, snare. Builds, impacts and the end of a race.', opts: { level: 0 } },
-  crowd: { doc: 'A grandstand: clap (about twelve people within 30 ms), stomp (feet on wooden boards), snap. Set `people` (4 to 24); "stomp stomp clap".', opts: { level: 0 } },
-  temple: { doc: 'A temple: bowl (a singing bowl tuned by `bowlNote`), bell (a great hanging bell), gong (a small flat gong), mokugyo (the wooden fish), chime (finger cymbals). Intros, rests and endings.', opts: { level: 0 } },
-  metal: { doc: 'Scrap metal: anvil, pipe (tuned by `pipeNote`), sheet (a thunder sheet), chain, clank, hammer (a sledgehammer on a plate). Industrial cyberpunk.', opts: { level: 0 } },
+  taiko: { doc: 'Taiko: odaiko (the great drum, 55 Hz), chu, shime (small and high), ka (the rim), clack (two sticks). Write the odaiko on the big beats; `players: 3` for an ensemble.', opts: { level: -11.5 } },
+  tabla: { doc: 'Tabla: ge (the bass drum, bent up by the heel), ka (its dead slap), na, tin, tun (the small drum, tuned to `tune`: the key\'s tonic near C4), te (a dead tap). Cycles of 8 or 16 steps.', opts: { level: -9.5 } },
+  darbuka: { doc: 'Darbuka: doum (the deep centre), tek (the ringing edge), ka (the left hand), slap, roll (three quick taps). The maqsum and the baladi.', opts: { level: -4 } },
+  orchestral: { doc: 'Orchestral percussion: timpLo, timpHi (the kettledrums, the key\'s tonic and fifth below C3), granCassa, tamtam (swells, rings 10 s), piatti, snare. Builds, impacts and the end of a race.', opts: { level: -12 } },
+  crowd: { doc: 'A grandstand: clap (about twelve people within 30 ms), stomp (feet on wooden boards), snap. Set `people` (4 to 24); "stomp stomp clap".', opts: { level: -7 } },
+  temple: { doc: 'A temple: bowl (a singing bowl tuned by `bowlNote`), bell (a great hanging bell), gong (a small flat gong), mokugyo (the wooden fish), chime (finger cymbals). Intros, rests and endings.', opts: { level: -1 } },
+  metal: { doc: 'Scrap metal: anvil, pipe (tuned by `pipeNote`), sheet (a thunder sheet), chain, clank, hammer (a sledgehammer on a plate). Industrial cyberpunk.', opts: { level: -11 } },
 };
 
 // ── the voices ───────────────────────────────────────────────────────────────
 
 const MAXM = 8;
 const MAXP = 64;
-const CHUNK = 16;
+const CHUNK = 64;
 /** Modes, noise and voices are only cut on this grid of the clock (any block size then renders the same samples). */
 const CHECK = 256;
 const LN100 = Math.log(100);
@@ -506,9 +506,12 @@ class Drum {
   readonly im = new Float64Array(MAXM);
   readonly cr = new Float64Array(MAXM);
   readonly ci = new Float64Array(MAXM);
+  readonly rho = new Float64Array(MAXM);
   /** 0 once a mode has died away (it is skipped until the next strike). */
   readonly live = new Uint8Array(MAXM);
   noiseLive = false;
+  /** The current pulse's shape over the block (scratch). */
+  private readonly hann = new Float64Array(BLOCK);
   /** Resting frequency of the first mode (Hz), with this player's detune. */
   f0 = 100;
   detune = 1;
@@ -607,13 +610,27 @@ class Drum {
     let st = 0;
     if (this.bendSt !== 0) {
       st = this.bendSt * Math.exp(-(t - this.bendT0) / (this.bendTau * sr));
-      if (Math.abs(st) < 0.002) {
+      // within a cent of rest: the bend is over
+      if (Math.abs(st) < 0.01) {
         st = 0;
         this.bendSt = 0;
       }
     }
     const fac = this.f0 * this.detune * Math.pow(2, (st + this.tuneSt) / 12);
-    const dm = this.decayMul * this.damp;
+    if (this.dirty) {
+      // damping changes only with a strike, a mute, a choke or the decay parameter: a bend alone only turns the rotations
+      const dm = this.decayMul * this.damp;
+      for (let k = 0; k < this.nm; k++) this.rho[k] = Math.exp(-LN100 / (this.t40[k] * dm * sr));
+      if (this.hasNoise) {
+        this.nK = Math.exp(-LN100 / (this.nT40 * dm * sr));
+        const w0 = (TAU * Math.min(this.nHz, sr * 0.42)) / sr;
+        const alpha = Math.sin(w0) / (2 * this.nQ);
+        const a0 = 1 + alpha;
+        this.nb0 = alpha / a0;
+        this.na1 = (-2 * Math.cos(w0)) / a0;
+        this.na2 = (1 - alpha) / a0;
+      }
+    }
     for (let k = 0; k < this.nm; k++) {
       const w = (TAU * fac * this.ratio[k]) / sr;
       if (w > 2.9) {
@@ -621,18 +638,9 @@ class Drum {
         this.ci[k] = 0;
         continue;
       }
-      const rho = Math.exp(-LN100 / (this.t40[k] * dm * sr));
+      const rho = this.rho[k];
       this.cr[k] = rho * Math.cos(w);
       this.ci[k] = rho * Math.sin(w);
-    }
-    if (this.hasNoise) {
-      this.nK = Math.exp(-LN100 / (this.nT40 * dm * sr));
-      const w0 = (TAU * Math.min(this.nHz, sr * 0.42)) / sr;
-      const alpha = Math.sin(w0) / (2 * this.nQ);
-      const a0 = 1 + alpha;
-      this.nb0 = alpha / a0;
-      this.na1 = (-2 * Math.cos(w0)) / a0;
-      this.na2 = (1 - alpha) / a0;
     }
     this.dirty = false;
   }
@@ -718,8 +726,10 @@ class Drum {
       const na = this.pN[p];
       const ca = this.pC[p];
       const kk = TAU / len;
+      const H = this.hann;
       for (let i = i0; i < i1; i++) {
         const x = (1 - Math.cos(kk * (t0 + i - s + 0.5))) / len;
+        H[i] = x;
         N[i] += na * x;
         C[i] += ca * x;
       }
@@ -730,9 +740,9 @@ class Drum {
       for (let k = 0; k < nm; k++) {
         const x = fac * this.ratio[k];
         const q = Math.abs(1 - x * x) < 1e-6 ? 0.5 : Math.abs(Math.sin(Math.PI * x) / (Math.PI * x * (1 - x * x)));
-        const a = (this.amp[k] * this.pAmp[p] * Math.exp(lv * this.bright * this.oct[k]) * Math.min(4, 1 / Math.max(q, 1e-9))) / len;
+        const a = this.amp[k] * this.pAmp[p] * Math.exp(lv * this.bright * this.oct[k]) * Math.min(4, 1 / Math.max(q, 1e-9));
         const o = k * BLOCK;
-        for (let i = i0; i < i1; i++) Fm[o + i] += a * (1 - Math.cos(kk * (t0 + i - s + 0.5)));
+        for (let i = i0; i < i1; i++) Fm[o + i] += a * H[i];
       }
     }
     const rat = this.rattle > 0;
@@ -741,7 +751,7 @@ class Drum {
     while (i < n) {
       const t = t0 + i;
       if (grid && t % CHUNK === 0) {
-        // strikes that have started apply their damping, bend and noise colour here (on the clock's 16-sample grid)
+        // strikes that have started apply their damping, bend and noise colour here (on the clock's 64-sample grid)
         for (let p = 0; p < this.np; p++) {
           if (this.pDone[p] || this.pStart[p] > t) continue;
           this.pDone[p] = 1;
@@ -757,15 +767,15 @@ class Drum {
         if (this.dirty || this.bendSt !== 0) this.coefs(t, sr);
       }
       if (t % CHECK === 0 && !this.pushing(t)) {
-        // modes that have died away (94 dB down) stop; so does the noise
+        // modes that have died away (74 dB under a full stroke) stop; so does the noise
         for (let k = 0; k < nm; k++) {
-          if (live[k] && this.re[k] * this.re[k] + this.im[k] * this.im[k] < 4e-10) {
+          if (live[k] && this.re[k] * this.re[k] + this.im[k] * this.im[k] < 4e-8) {
             live[k] = 0;
             this.re[k] = 0;
             this.im[k] = 0;
           }
         }
-        if (this.noiseLive && this.nE < 2e-5 && this.cE < 2e-5) {
+        if (this.noiseLive && this.nE < 1e-4 && this.cE < 1e-4) {
           this.noiseLive = false;
           this.nE = 0;
           this.cE = 0;
@@ -773,42 +783,82 @@ class Drum {
       }
       const step = grid ? CHUNK : CHECK;
       const end = Math.min(n, i + step - (t % step));
-      for (let k = 0; k < nm; k++) {
-        if (!force && !live[k]) {
+      // the modes two at a time, in fixed pairs (0 1, 2 3 ...): a dead mode has a zero state and adds exactly 0, so the sums are the
+      // same whichever modes are live, and any block size renders the same samples
+      for (let k = 0; k < nm; k += 2) {
+        const two = k + 1 < nm;
+        if (!force && !live[k] && (!two || !live[k + 1])) {
           if (k === 0 && rat) m0.fill(0, i, end);
           continue;
         }
-        const cr = this.cr[k];
-        const ci = this.ci[k];
-        let re = this.re[k];
-        let im = this.im[k];
-        const o = k * BLOCK;
+        const cra = this.cr[k];
+        const cia = this.ci[k];
+        let rea = this.re[k];
+        let ima = this.im[k];
+        const oa = k * BLOCK;
+        if (!two) {
+          if (force) {
+            for (let j = i; j < end; j++) {
+              const r2 = cra * rea - cia * ima + Fm[oa + j];
+              ima = cia * rea + cra * ima;
+              rea = r2;
+              acc[j] += ima;
+            }
+          } else {
+            for (let j = i; j < end; j++) {
+              const r2 = cra * rea - cia * ima;
+              ima = cia * rea + cra * ima;
+              rea = r2;
+              acc[j] += ima;
+            }
+          }
+          if (k === 0 && rat) for (let j = i; j < end; j++) m0[j] = acc[j];
+          this.re[k] = rea;
+          this.im[k] = ima;
+          continue;
+        }
+        const crb = this.cr[k + 1];
+        const cib = this.ci[k + 1];
+        let reb = this.re[k + 1];
+        let imb = this.im[k + 1];
+        const ob = oa + BLOCK;
         if (k === 0 && rat) {
           // the first mode is kept apart too: the rattle follows it
           for (let j = i; j < end; j++) {
-            const r2 = cr * re - ci * im + (force ? Fm[j] : 0);
-            im = ci * re + cr * im;
-            re = r2;
-            acc[j] += im;
-            m0[j] = im;
+            const ra = cra * rea - cia * ima + (force ? Fm[oa + j] : 0);
+            ima = cia * rea + cra * ima;
+            rea = ra;
+            const rb = crb * reb - cib * imb + (force ? Fm[ob + j] : 0);
+            imb = cib * reb + crb * imb;
+            reb = rb;
+            acc[j] += ima + imb;
+            m0[j] = ima;
           }
         } else if (force) {
           for (let j = i; j < end; j++) {
-            const r2 = cr * re - ci * im + Fm[o + j];
-            im = ci * re + cr * im;
-            re = r2;
-            acc[j] += im;
+            const ra = cra * rea - cia * ima + Fm[oa + j];
+            ima = cia * rea + cra * ima;
+            rea = ra;
+            const rb = crb * reb - cib * imb + Fm[ob + j];
+            imb = cib * reb + crb * imb;
+            reb = rb;
+            acc[j] += ima + imb;
           }
         } else {
           for (let j = i; j < end; j++) {
-            const r2 = cr * re - ci * im;
-            im = ci * re + cr * im;
-            re = r2;
-            acc[j] += im;
+            const ra = cra * rea - cia * ima;
+            ima = cia * rea + cra * ima;
+            rea = ra;
+            const rb = crb * reb - cib * imb;
+            imb = cib * reb + crb * imb;
+            reb = rb;
+            acc[j] += ima + imb;
           }
         }
-        this.re[k] = re;
-        this.im[k] = im;
+        this.re[k] = rea;
+        this.im[k] = ima;
+        this.re[k + 1] = reb;
+        this.im[k + 1] = imb;
       }
       // noise and click: from the first sample a pulse pushes, until the check grid finds them gone
       if (this.hasNoise) {
@@ -890,10 +940,11 @@ interface PartState {
   people: { lvl: number; hz: number }[];
   /** Every person's own hands (the crowd's clap and snap). */
   own: Strike[];
-  pGain: string;
-  pPan: string;
-  pTune: string;
-  pDecay: string;
+  /** The part's parameters, kept as numbers here (`setParam` writes them): reading them by their dotted names in every block is slow. */
+  gain: number;
+  pan: number;
+  tune: number;
+  decay: number;
   lastTune: number;
   lastDecay: number;
 }
@@ -914,6 +965,8 @@ const mtofLocal = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
   readonly stereo = true;
+  /** A kit of world percussion keys the sidechain only when the mix says `key: true` (and then with its low parts: `keyed`). */
+  readonly keysByDefault = false;
   readonly parts: readonly string[];
   readonly kit: string;
   private readonly sr: number;
@@ -991,10 +1044,10 @@ export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
         spread: [],
         people: [],
         own: [],
-        pGain: `${name}.gain`,
-        pPan: `${name}.pan`,
-        pTune: `${name}.tune`,
-        pDecay: `${name}.decay`,
+        gain: (this.params as Record<string, number>)[`${name}.gain`],
+        pan: (this.params as Record<string, number>)[`${name}.pan`],
+        tune: (this.params as Record<string, number>)[`${name}.tune`],
+        decay: (this.params as Record<string, number>)[`${name}.decay`],
         lastTune: NaN,
         lastDecay: NaN,
       };
@@ -1011,7 +1064,9 @@ export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
           st.people.push({ lvl: 0.7 + 0.3 * seeds.next(), hz: own.noise?.hz ?? st.f });
         } else {
           // taiko players: each on their own drum, a few cents apart, spread across the stage
-          d.bind(def.strike as Strike, st.f, p === 0 ? 1 : Math.pow(2, ((seeds.next() * 2 - 1) * 9) / 1200), ctx.sr);
+          // (the other players' drums sound their first four modes: the upper ones of four drums at once are a blur that costs a lot)
+          const s = def.strike as Strike;
+          d.bind(p === 0 ? s : { ...s, modes: s.modes.slice(0, 4) }, st.f, p === 0 ? 1 : Math.pow(2, ((seeds.next() * 2 - 1) * 9) / 1200), ctx.sr);
           st.spread.push(p === 0 ? 0 : [-0.4, 0.4, -0.7][p - 1]);
           st.people.push({ lvl: 1, hz: st.f });
         }
@@ -1026,6 +1081,19 @@ export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
       this.states.push(st);
       this.byName.set(name, st);
     }
+  }
+
+  setParam(name: string, value: number): void {
+    super.setParam(name, value);
+    const dot = name.indexOf('.');
+    if (dot < 0) return;
+    const st = this.byName.get(name.slice(0, dot)) as PartState;
+    const v = (this.params as Record<string, number>)[name];
+    const k = name.slice(dot + 1);
+    if (k === 'gain') st.gain = v;
+    else if (k === 'pan') st.pan = v;
+    else if (k === 'tune') st.tune = v;
+    else st.decay = v;
   }
 
   /** The note of a note option: given, or from the song's key (C major without one). */
@@ -1216,16 +1284,21 @@ export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
   }
 
   process(l: Float64Array, r: Float64Array, n: number): void {
-    const p = this.params as Record<string, number>;
-    const out = dbToLin(p.level);
+    const out = dbToLin(this.params.level);
     const sr = this.sr;
     const acc = this.acc;
     const t0 = this.clock;
     for (const st of this.states) {
-      const g = out * dbToLin(p[st.pGain] + st.def.gain);
-      const pan = p[st.pPan];
-      const tune = p[st.pTune];
-      const decay = p[st.pDecay];
+      // a part with nothing sounding costs nothing (its parameters are read when it sounds again)
+      let on = false;
+      for (const d of st.drums) if (d.on) on = true;
+      for (const d of st.alts) if (d.on) on = true;
+      for (const b of st.bufs) if (b.on) on = true;
+      if (!on) continue;
+      const g = out * dbToLin(st.gain + st.def.gain);
+      const pan = st.pan;
+      const tune = st.tune;
+      const decay = st.decay;
       const changed = tune !== st.lastTune || decay !== st.lastDecay;
       st.lastTune = tune;
       st.lastDecay = decay;
@@ -1278,15 +1351,24 @@ export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
       const lpK = b.lpK;
       const w = b.wBright;
       const gv = b.g;
+      const whole = rate === 1;
       for (; i < n; i++) {
         const i0 = pos | 0;
         if (i0 + 1 >= len) {
           b.on = false;
           break;
         }
-        const fr = pos - i0;
-        const x = body[i0] + fr * (body[i0 + 1] - body[i0]);
-        const h = bright[i0] + fr * (bright[i0 + 1] - bright[i0]);
+        let x: number;
+        let h: number;
+        if (whole) {
+          // untuned: the buffer as it is, sample for sample
+          x = body[i0];
+          h = bright[i0];
+        } else {
+          const fr = pos - i0;
+          x = body[i0] + fr * (body[i0 + 1] - body[i0]);
+          h = bright[i0] + fr * (bright[i0 + 1] - bright[i0]);
+        }
         lp += lpK * (h - lp);
         let y = (x + lp * w) * gv * fade;
         if (choke < 1) {
@@ -1311,6 +1393,11 @@ export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
       b.fade = fade;
       b.choke = choke;
     }
+  }
+
+  /** The parts whose buffers have been built (for the tests: only the parts a track uses). */
+  get buffered(): string[] {
+    return this.states.filter((st) => st.buffer !== null).map((st) => st.name);
   }
 
   active(): boolean {

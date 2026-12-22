@@ -16,6 +16,8 @@ import { DarkBass, GrowlBass, AcidBass, ReeseBass } from '../../../src/audio/alb
 import { MasterBus } from '../../../src/audio/album/mixer';
 import { Pluck } from '../../../src/audio/album/instruments/pluck';
 import { Piano } from '../../../src/audio/album/instruments/piano';
+import { WORLD_PRESETS, WorldKit } from '../../../src/audio/album/instruments/world-kit';
+import { TYPICAL } from './worldkit-lab';
 
 const sr = 48000;
 const SEG = 64;
@@ -209,6 +211,21 @@ time('piano grand, ten notes, pedal down', 8, (l, r, n, i) => {
   if (k % fifth === fifth - 1 && Math.floor(k / fifth) < 10) grandPedal.noteOff(broken[Math.floor(k / fifth)]);
   grandPedal.process(l, r, n);
 });
+// the world percussion: every kit playing its typical bar at 120 BPM (worldkit-lab.ts), every part struck at least once a bar (the budget:
+// 5 ms per second); the taiko with four players
+const sixteenth120 = Math.round((sr * 60) / 120 / 4 / SEG);
+for (const [kit, extra] of [...Object.keys(WORLD_PRESETS).map((k) => [k, {}] as const), ['taiko', { players: 4 }] as const]) {
+  const wk = new WorldKit(ctx, { preset: kit, ...extra });
+  wk.prepare(null);
+  const lanes = Object.entries(TYPICAL[kit]).map(([part, lane]) => [part, lane || '...............x'] as const);
+  time(`world percussion ${kit}${'players' in extra ? ', 4 players' : ''}, busy bar`, 8, (l, r, n, i) => {
+    if (i % sixteenth120 === 0) {
+      const step = Math.floor(i / sixteenth120) % 16;
+      for (const [part, lane] of lanes) if (lane[step] !== '.') wk.hit(part, lane[step] === 'X' ? 1 : 0.8, 0, 0);
+    }
+    wk.process(l, r, n);
+  });
+}
 const dr = new Drive(ctx, { drive: 14 });
 time('drive insert (2x oversampled), mono', 8, (l, _r, n) => {
   for (let i = 0; i < n; i++) l[i] = noiseL[i];

@@ -31,9 +31,10 @@ export const SOUND_CHECK_MAP = [
   { name: 'sidechain', bar: 37, bars: 2, what: 'pad pumping under a four-on-the-floor kick' },
   { name: 'plucked-strings', bar: 39, bars: 7, what: 'the plucked and hammered strings, half a bar each: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon, steel-acoustic, pizzicato, santoor, cimbalom' },
   { name: 'piano', bar: 46, bars: 5, what: 'the piano, a bar each: grand (chords with the pedal), upright, felt, honky-tonk, electric-grand' },
+  { name: 'world-percussion', bar: 51, bars: 7, what: 'the world percussion, a bar each: taiko (three players), tabla, darbuka (maqsum), orchestral (a timpani roll into a hit with the tam-tam), crowd, temple, metal' },
 ] as const;
 
-export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 51, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 58, tail: 3.5 }, (s) => {
   s.key('A', 'minor');
   s.setMaster({ trim: 3.0 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   s.setReverb({ time: 2.4, return: -9 });
@@ -244,5 +245,20 @@ export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Te
     ch.play(s.notes(notes), bar, 1);
     // the grand's pedal: down with each chord, up just before the next
     if (preset === 'grand') ch.auto('pedal', [[bar, 1, 'step'], [bar + 0.48, 0, 'step'], [bar + 0.5, 1, 'step'], [bar + 0.98, 0, 'step']]);
+  });
+
+  // ── world percussion ─────────────────────────────────────────────────────
+  const WORLD: [string, Record<string, unknown>, Record<string, string>][] = [
+    ['taiko', { players: 3 }, { odaiko: 'X.......X.....x.', chu: '..x.x.x...x.x.r.', shime: 'x.xxx.xxx.xxx.xx', ka: '...x...x...x....', clack: '............x..x' }],
+    ['tabla', {}, { ge: 'x.x.........x...', ka: '..........x.....', na: 'x...x...x.....x.', tin: '......x.....x...', tun: '...............x', te: '.x.x...x.x.x....' }],
+    ['darbuka', {}, { doum: 'x.......x.......', tek: '..x...x.....x...', ka: '.x.x.x.x.x.x.x.x', slap: '..........x.....', roll: '..............x.' }],
+    ['orchestral', {}, { timpLo: '1234567899999...', timpHi: '..............X.', granCassa: '..............X.', tamtam: '..............x.', piatti: '..............X.', snare: '2233445566778899' }],
+    ['crowd', {}, { stomp: 'x.x.....x.x.....', clap: '....x.......x...', snap: '..x...x...x...x.' }],
+    ['temple', {}, { bowl: 'x...............', bell: '........x.......', gong: '....x...........', mokugyo: 'x.x.x.x.x.x.x.x.', chime: '............x...' }],
+    ['metal', {}, { anvil: 'x.....x.....x...', pipe: '....x.......x...', sheet: 'x...............', chain: '..........x.....', clank: '..x...x...x...x.', hammer: 'x.......x.......' }],
+  ];
+  WORLD.forEach(([preset, opts, lanes], i) => {
+    const ch = s.worldKit({ preset, ...opts }, { name: `world-${preset}`, gain: 0, reverb: 0.2 });
+    ch.play(s.drums(lanes), T['world-percussion'].bar + i, 1);
   });
 });

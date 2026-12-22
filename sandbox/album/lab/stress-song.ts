@@ -48,6 +48,8 @@ export function stressTrack(bars = 16, bpm = 128) {
     koto.play(s.arp(s.chords(prog, { octave: 4 }), { order: 'up', octaves: 1, res: 4 }), 0, bars);
     const pno = s.piano('grand', { gain: -10, reverb: 0.25 });
     pno.play(s.chords(prog, { octave: 3 }).rhythm('x...x...x...x...', { res: 4 }), 0, bars);
+    const taiko = s.worldKit({ preset: 'taiko', players: 2 }, { gain: -10, reverb: 0.2 });
+    taiko.play(s.drums({ odaiko: 'X.......X.....x.', chu: '..x.x.x...x.x.r.', shime: 'x.xxx.xxx.xxx.xx', ka: '...x...x...x....' }), 0, bars);
     const riser = s.riser('riser', { gain: -12 });
     riser.hit(bars - 4, '', 1, 0, 16);
   });

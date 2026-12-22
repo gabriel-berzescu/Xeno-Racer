@@ -9,6 +9,7 @@ import { defineTrack } from '../../../src/audio/album/song';
 import type { Song } from '../../../src/audio/album/song';
 import { CATALOG } from '../../../src/audio/album/catalog';
 import { renderAll } from './tools';
+import { TYPICAL } from './worldkit-lab';
 
 const filter = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '';
 const showAll = process.argv.includes('--all');
@@ -61,6 +62,11 @@ function phraseFor(factory: string, preset: string): Phrase {
       offs: [],
       bars: 2,
     };
+  }
+  if (factory === 'worldKit') {
+    // the kit's typical bar (worldkit-lab.ts); the long ringing parts (a bowl, a tam-tam) are still ringing when the tail is checked
+    const lanes = Object.fromEntries(Object.entries(TYPICAL[preset]).filter(([, l]) => l !== ''));
+    return { build: (s, vel, ch) => ch.play(s.drums(lanes), 0, 2, { vel }), offs: [], bars: 2 };
   }
   if (factory === 'guitar') {
     const off1 = 8 * beat / 2 * 0.9875 / 0.9875;

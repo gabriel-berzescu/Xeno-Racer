@@ -26,6 +26,8 @@ const FEATURES: Record<string, Record<string, unknown>> = {
   pluck: { mode: 'poly', course: 'octave', strike: 'hammer', body: 'skin', ring: true },
   // the first preset is the grand: the electric grand's pickups, and one string a key
   piano: { board: 'pickups', strings: 1 },
+  // the first preset is the taiko: with an ensemble of four (every part of every kit at its extremes is in tests/album-worldkit.test.ts)
+  worldKit: { players: 4 },
 };
 let bad = 0;
 let runs = 0;

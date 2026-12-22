@@ -408,7 +408,8 @@ export function cpu(kit: string, extra: Partial<WorldKitOpts> = {}, seconds = 8)
       if (!lane.includes('x') && !lane.includes('X')) hits.push({ t: (b * 16 + 15) * step, part, vel: 0.7 });
     }
   }
-  play({ preset: kit, ...extra }, hits.filter((h) => h.t < 1), 1);
+  // a warm-up that also builds the buffers of the long ringing parts (they are built once per track, not per second)
+  play({ preset: kit, ...extra }, hits, 0.5);
   const t0 = performance.now();
   play({ preset: kit, ...extra }, hits.filter((h) => h.t < seconds), seconds);
   return (performance.now() - t0) / seconds;

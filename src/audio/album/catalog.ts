@@ -10,6 +10,7 @@ import { AKIT_PARTS, AKIT_PRESETS, AKIT_SPECS } from './instruments/acoustic-kit
 import { BASSG_PRESETS, BASSG_SPECS, GUITAR_PRESETS, GUITAR_SPECS } from './instruments/guitar';
 import { PLUCK_BODIES, PLUCK_PRESETS, PLUCK_SPECS } from './instruments/pluck';
 import { PIANO_BOARDS, PIANO_PRESETS, PIANO_SPECS } from './instruments/piano';
+import { WORLD_PRESETS, WORLD_SPECS } from './instruments/world-kit';
 import { IMPACT_PRESETS, IMPACT_SPECS, RISER_PRESETS, RISER_SPECS, ZAP_PRESETS, ZAP_SPECS } from './instruments/sfx';
 import { SYNTH_PRESETS, SYNTH_SPECS } from './instruments/synth';
 import { AMP_SPECS, CHORUS_SPECS, CRUSH_SPECS, DELAY_SPECS, DRIVE_SPECS, FILTER_SPECS, GATE_SPECS, PHASER_SPECS, PUMP_SPECS, REVERB_FX_SPECS, WIDEN_SPECS } from './fx';
@@ -366,6 +367,31 @@ export const CATALOG: InstrumentDoc[] = [
     notes: [
       'Velocity is the expression: harder is louder and brighter. `!` a hard strike (a harder felt too), `?` a ghost, `{stac}` short (the key comes up after at most 0.12 s), `{ring}` rings on after the note ends as if the pedal were down for that key alone. `~` means nothing (a piano cannot slide).',
       'The sustain pedal is the parameter `pedal` (0 up, 1 down): automate it with steps, down just after each chord and up just before the next, `pno.auto(\'pedal\', [[8, 1, \'step\'], [9.95, 0, \'step\'], [10, 1, \'step\']])`. A key struck again while it sounds is struck again (the new strike goes on top of the old one), so repeated notes are written as repeated notes.',
+    ],
+  },
+  {
+    factory: 'worldKit',
+    channel: 'world',
+    plays: 'drum lanes (`s.drums`); the preset is the kit and names the parts',
+    example: 's.worldKit(\'taiko\', { reverb: 0.25 }).play(s.drums({ odaiko: \'X.......X.....x.\', chu: \'..x.x.x...x.x.x.\', shime: \'x.x.x.x.x.x.x.x.\', ka: \'...x...x...x...r\' }), S.drop);',
+    title: 'World percussion',
+    summary:
+      'Drums and struck things from outside the drum kit, seven kits chosen by the preset: taiko, tabla, darbuka, orchestral (kettledrums, bass drum, tam-tam, crash cymbals, snare), crowd (clapping, stomping, snapping), temple (singing bowl, bell, gong, wooden fish, finger cymbals) and metal (scrap). Every part is a recipe of a few modes, a noise part and a strike: a resonator that rings on and is struck again, brighter the harder it is struck; membranes relax in pitch after the blow, the tabla\'s `ge` is bent up by the heel; the long ringing metal is rendered once per track. It does not key the sidechain unless the mix says `key: true` (then only its low parts do: `odaiko`, `ge`, `doum`, `timpLo`, `granCassa`, `stomp`, `bell`, `sheet`, `hammer`).',
+    specs: WORLD_SPECS,
+    options: [
+      ['<part>.gain, .pan, .tune, .decay', 'parameters of every part (automatable, and usable as options): its level in the kit (dB, -60 .. 12), its position (-1 .. 1), its tuning (semitones, -12 .. 12, on top of its note) and a multiplier of its ring (0.25 .. 2; the parts played from a buffer only get shorter): `odaiko.tune`, `na.gain`, `tamtam.decay`'],
+      ['players', 'taiko only: 1 to 4 players (default 1); the others strike every hit 3 to 16 ms after the first, each on their own drum a few cents apart, spread across the stage'],
+      ['tune', 'tabla only: the note of the small drum (`na`, `tin`, `tun` and `te` sound it), a name or a MIDI number, C3 .. C5; default the key\'s tonic between G3 and F#4 (C4 without a key)'],
+      ['timpLoNote, timpHiNote', 'orchestral only: the kettledrums\' notes, A1 .. C4 and A1 .. E4; default the key\'s tonic between C2 and B2, and the fifth above it'],
+      ['people', 'crowd only: 4 to 24 people (default 12): the clap and the snap are that many pairs of hands, the stomp that many pairs of feet'],
+      ['bowlNote', 'temple only: the singing bowl\'s note, C3 .. C6; default the key\'s tonic between G3 and F#4'],
+      ['pipeNote', 'metal only: the pipe\'s note, C3 .. C7; default the key\'s tonic between G4 and F#5'],
+    ],
+    presets: WORLD_PRESETS,
+    notes: [
+      'Parts: taiko `odaiko` `chu` `shime` `ka` `clack`; tabla `ge` `ka` `na` `tin` `tun` `te`; darbuka `doum` `tek` `ka` `slap` `roll`; orchestral `timpLo` `timpHi` `granCassa` `tamtam` `piatti` `snare`; crowd `clap` `stomp` `snap`; temple `bowl` `bell` `gong` `mokugyo` `chime`; metal `anvil` `pipe` `sheet` `chain` `clank` `hammer`. A lane that names a part of another kit is an error that lists the kit\'s parts.',
+      'Hit characters: `x` normal, `X` accent, `g` ghost, digits 1-9 velocity; `m` muted (a hand on the head, the gong choked: the part rings a fifth as long, until its next stroke; the crowd\'s hands cupped and together, the chain on a cloth), `f` a flam (a soft grace stroke, then the stroke 20 ms later), `r` the part\'s other stroke: the rim of `odaiko`, `chu` and `shime`, the centre of the kettledrums, a rim shot on the `snare`, `ge` without the heel (no bend).',
+      'Velocity is level and brightness: a stroke at 1 is 14 to 21 dB louder than one at 0.3 (33 dB for the crowd\'s hands) and brighter (its spectral centroid over the first 150 ms 1.15 to 5.5 times higher). A note pattern on the kit plays the parts in order from C2 (36 the first part, 37 the second ...).',
     ],
   },
 ];

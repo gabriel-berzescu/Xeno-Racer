@@ -426,6 +426,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 | `s.bassGuitar(...)` | `bass` | notes (mono) | A plucked-string model (picked or fingered) through a bass amp with compression, overdrive and an 8x10 cabinet. |
 | `s.pluck(...)` | `pluck` | notes and chords (strummed); the mono presets (sitar, oud) single lines with `~` glides | Plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon and steel-string acoustic guitars, pizzicato strings, santoor and cimbalom. |
 | `s.piano(...)` | `piano` | notes and chords, 16 keys at once; the sustain pedal as automation of `pedal` | A piano with strings and a hammer: a concert grand, an upright, a felt piano, a saloon piano and an electric grand. |
+| `s.worldKit(...)` | `world` | drum lanes (`s.drums`); the preset is the kit and names the parts | Drums and struck things from outside the drum kit, seven kits chosen by the preset: taiko, tabla, darbuka, orchestral (kettledrums, bass drum, tam-tam, crash cymbals, snare), crowd (clapping, stomping, snapping), temple (singing bowl, bell, gong, wooden fish, finger cymbals) and metal (scrap). |
 <!-- /gen -->
 
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
@@ -2413,6 +2414,51 @@ Presets:
 | `felt` | A felt piano, C2 to C7: a strip of felt between hammers and strings, very soft and close, almost no attack, a quiet knock in every note. Intros, slow melodies, the place after the race. | board upright, decay 7, hardness 0, velocity 0.75, brightness 0.35, stiffness 0.6, detune 1.5, knock 0.6, body 0.6, width 0.3, resonance 0.6, damp 0.25 |
 | `honky-tonk` | A saloon piano, C2 to C7: three strings a key well apart (8 to 14 cents), hard hammers, a short ring. Fast, bright and funny: stride left hands, repeated chords. | strings 3, board upright, decay 5, hardness 0.75, velocity 1, brightness 0.7, stiffness 0.8, detune 11, knock 0.3, body 0.5, width 0.4, resonance 0.3 |
 | `electric-grand` | An electric grand, C2 to C7: the strings heard through pickups, no soundboard: bright, even and long; it cuts through synths. An 80s ballad (a chorus insert is the composer's choice). | board pickups, decay 12, hardness 0.7, brightness 0.65, stiffness 0.7, detune 2, knock 0.1, body 1, width 0.5, resonance 0.2 |
+<!-- /gen -->
+
+### World percussion
+
+<!-- gen:instrument:worldKit -->
+Drums and struck things from outside the drum kit, seven kits chosen by the preset: taiko, tabla, darbuka, orchestral (kettledrums, bass drum, tam-tam, crash cymbals, snare), crowd (clapping, stomping, snapping), temple (singing bowl, bell, gong, wooden fish, finger cymbals) and metal (scrap). Every part is a recipe of a few modes, a noise part and a strike: a resonator that rings on and is struck again, brighter the harder it is struck; membranes relax in pitch after the blow, the tabla's `ge` is bent up by the heel; the long ringing metal is rendered once per track. It does not key the sidechain unless the mix says `key: true` (then only its low parts do: `odaiko`, `ge`, `doum`, `timpLo`, `granCassa`, `stomp`, `bell`, `sheet`, `hammer`).
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.worldKit('taiko', { reverb: 0.25 }).play(s.drums({ odaiko: 'X.......X.....x.', chu: '..x.x.x...x.x.x.', shime: 'x.x.x.x.x.x.x.x.', ka: '...x...x...x...r' }), S.drop);
+```
+
+- Parts: taiko `odaiko` `chu` `shime` `ka` `clack`; tabla `ge` `ka` `na` `tin` `tun` `te`; darbuka `doum` `tek` `ka` `slap` `roll`; orchestral `timpLo` `timpHi` `granCassa` `tamtam` `piatti` `snare`; crowd `clap` `stomp` `snap`; temple `bowl` `bell` `gong` `mokugyo` `chime`; metal `anvil` `pipe` `sheet` `chain` `clank` `hammer`. A lane that names a part of another kit is an error that lists the kit's parts.
+- Hit characters: `x` normal, `X` accent, `g` ghost, digits 1-9 velocity; `m` muted (a hand on the head, the gong choked: the part rings a fifth as long, until its next stroke; the crowd's hands cupped and together, the chain on a cloth), `f` a flam (a soft grace stroke, then the stroke 20 ms later), `r` the part's other stroke: the rim of `odaiko`, `chu` and `shime`, the centre of the kettledrums, a rim shot on the `snare`, `ge` without the heel (no bend).
+- Velocity is level and brightness: a stroke at 1 is 14 to 21 dB louder than one at 0.3 (33 dB for the crowd's hands) and brighter (its spectral centroid over the first 150 ms 1.15 to 5.5 times higher). A note pattern on the kit plays the parts in order from C2 (36 the first part, 37 the second ...).
+
+| option | meaning |
+|---|---|
+| `<part>.gain, .pan, .tune, .decay` | parameters of every part (automatable, and usable as options): its level in the kit (dB, -60 .. 12), its position (-1 .. 1), its tuning (semitones, -12 .. 12, on top of its note) and a multiplier of its ring (0.25 .. 2; the parts played from a buffer only get shorter): `odaiko.tune`, `na.gain`, `tamtam.decay` |
+| `players` | taiko only: 1 to 4 players (default 1); the others strike every hit 3 to 16 ms after the first, each on their own drum a few cents apart, spread across the stage |
+| `tune` | tabla only: the note of the small drum (`na`, `tin`, `tun` and `te` sound it), a name or a MIDI number, C3 .. C5; default the key's tonic between G3 and F#4 (C4 without a key) |
+| `timpLoNote, timpHiNote` | orchestral only: the kettledrums' notes, A1 .. C4 and A1 .. E4; default the key's tonic between C2 and B2, and the fifth above it |
+| `people` | crowd only: 4 to 24 people (default 12): the clap and the snap are that many pairs of hands, the stomp that many pairs of feet |
+| `bowlNote` | temple only: the singing bowl's note, C3 .. C6; default the key's tonic between G3 and F#4 |
+| `pipeNote` | metal only: the pipe's note, C3 .. C7; default the key's tonic between G4 and F#5 |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -30 .. 12 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `tone` | 0 | -1 .. 1 |  | Brightness of every part: negative is softer sticks and hands (longer contact), positive harder. |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `taiko` | Taiko: odaiko (the great drum, 55 Hz), chu, shime (small and high), ka (the rim), clack (two sticks). Write the odaiko on the big beats; `players: 3` for an ensemble. |  |
+| `tabla` | Tabla: ge (the bass drum, bent up by the heel), ka (its dead slap), na, tin, tun (the small drum, tuned to `tune`: the key's tonic near C4), te (a dead tap). Cycles of 8 or 16 steps. |  |
+| `darbuka` | Darbuka: doum (the deep centre), tek (the ringing edge), ka (the left hand), slap, roll (three quick taps). The maqsum and the baladi. |  |
+| `orchestral` | Orchestral percussion: timpLo, timpHi (the kettledrums, the key's tonic and fifth below C3), granCassa, tamtam (swells, rings 10 s), piatti, snare. Builds, impacts and the end of a race. |  |
+| `crowd` | A grandstand: clap (about twelve people within 30 ms), stomp (feet on wooden boards), snap. Set `people` (4 to 24); "stomp stomp clap". |  |
+| `temple` | A temple: bowl (a singing bowl tuned by `bowlNote`), bell (a great hanging bell), gong (a small flat gong), mokugyo (the wooden fish), chime (finger cymbals). Intros, rests and endings. |  |
+| `metal` | Scrap metal: anvil, pipe (tuned by `pipeNote`), sheet (a thunder sheet), chain, clank, hammer (a sledgehammer on a plate). Industrial cyberpunk. |  |
 <!-- /gen -->
 
 ## Reference B. Insert effects: parameters

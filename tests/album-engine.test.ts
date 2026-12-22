@@ -421,6 +421,7 @@ describe('instruments', () => {
       ['sub', (s, n) => s.sub(n), ['sub-sine', '808-sub']],
       ['pluck', (s, n) => s.pluck(n), ['sitar', 'koto', 'shamisen', 'oud', 'bouzouki', 'mandolin', 'banjo', 'harp', 'nylon', 'steel-acoustic', 'pizzicato', 'santoor', 'cimbalom']],
       ['piano', (s, n) => s.piano(n), ['grand', 'upright', 'felt', 'honky-tonk', 'electric-grand']],
+      ['worldKit', (s, n) => s.worldKit(n), ['taiko', 'tabla', 'darbuka', 'orchestral', 'crowd', 'temple', 'metal']],
     ];
     for (const [kind, make, names] of kinds) {
       for (const name of names) {
