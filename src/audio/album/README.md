@@ -172,7 +172,7 @@ Code blocks marked `ts run` in this guide are executed by the test-suite, so the
 | `'` | staccato (40 % of the step) |
 | `:N` | length in steps: `A2:4` is the same as `A2 - - -` (the note occupies N steps; `A2:0.5` is half a step) |
 | `@N` | velocity: `@80` is MIDI velocity 80 of 127; values up to 1 are fractions (`@0.6`) |
-| `{name}` | articulation(s), comma separated: `pm` (palm mute), `ring` (let ring), `up` (up-stroke), `open`, `rim`, `flam`, `ghost`, `accent`, `slide`, `stac` |
+| `{name}` | articulation(s), comma separated: `pm` (palm mute), `ring` (let ring), `up` (up-stroke), `open`, `rim`, `flam`, `ghost`, `accent`, `slide`, `stac`; for the voice a vowel, `oo` `oh` `ah` `eh` `ee` or `mm` (a hum), one per note: `C5{ah}` (a vowel added to a note that has one, with `art` or `.art()`, replaces it) |
 
 Modifiers can come in any order: `A2!~:2@100{pm}`. Options: `vel` (default 0.8), `gate` (default 0.9: a note sounds 90 % of its
 steps so that consecutive notes re-articulate), `art` (articulation(s) for every note), `res`, `free: true` (allow odd lengths and bars
@@ -430,7 +430,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
-guitars and bass guitars -18 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
+guitars and bass guitars -18; the voice's choirs, soloists and shouts -20 and its chop -22 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
 on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
 3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
 the mix (section 8).
@@ -469,6 +469,51 @@ the mix (section 8).
   (Reference A); there are no hammer-ons, pull-offs or harmonics. The probe's arrangement listing counts the articulation marks of the patterns
   (`gtrL(177: 156 pm, 3 slide, 12 ghost, 3 accent)`); on the basses and the mono synths a slide mark with nothing to glide from is counted apart as
   `slide(not tied)` and explained in a warning line, and a muted channel is marked `[muted]`.
+
+### Writing parts for the voice
+
+- **What it is.** Wordless singers: vowels, not words. `s.voice(...)` is a formant synthesiser (a glottal pulse per singer through the
+  resonances of a vocal tract), so it sings "ah", "oo", "ee", hums and shouts "hey", and it cannot say a word. It is closest to real on pads
+  (a choir under the music, where nobody listens to one singer) and on short chops (the ear expects a processed voice there), and least on an
+  exposed, slow solo, where a listener knows exactly what a human voice does between two notes: give `vox-lead` a delay and reverb, keep it in
+  the mix rather than alone on top, and let a hook be short.
+- **Registers.** `voiceType` is the size of the singers: `'soprano'` sings C4-C6, `'alto'` F3-F5, `'tenor'` C3-A4, `'bass'` E2-E4. Each
+  preset's register is in its row in Reference A (`choir-aah` C3-C5, `choir-high` C4-C6, `monks` E2-E3, `vox-lead` A3-E5, `vocal-chop` C4-C6,
+  `gang-shout` A3-E4). Outside it a voice still sounds, but less like a singer of that size; `formantShift` (semitones) changes the size of the
+  head without the pitch (+3 to +5 is the pitched-up vocal of a chop, -3 a bigger, darker singer).
+- **Chords and choirs.** The presets in `mode: 'poly'` play chords: `s.chords('Am | F', { octave: 3, lead: true })` on `choir-aah` or
+  `choir-ooh`, the same an octave up on `choir-high`, roots and fifths on `monks`. `singers` (1-8) is the size of the section for each note;
+  `ensemble` (cents), `spread` and `scatter` (ms) make it a section rather than one voice copied. A chord whose notes sing the instrument's own
+  vowel shares one vocal tract, so four notes of four singers cost about 8 ms per second of audio (section 13).
+- **Vowels.** `vowel` (0..4: oo, oh, ah, eh, ee) is the instrument's vowel; automate it for a choir that opens up (`choir.auto('vowel', ...)`
+  from 0 to 2 over a build: "oo" to "ah"). A note can carry its own: `{oo}` `{oh}` `{ah}` `{eh}` `{ee}`, and `{mm}` hums with the mouth
+  closed (44 dB less above 1 kHz than "ah"). `C5{ah} . E5{oh} G5{ee}` is how a syllable per note is written, and it is what makes `vocal-chop` and
+  `robot` talk. `vowelEnv` and `vowelTime` move the vowel at the start of every note (the chop's "ee" to "ah" in 40 ms), `vowelLfo` and
+  `vowelRate` (cycles per beat) make a held chord talk on the beat.
+- **Onsets, accents, slides.** `onset: 'soft'` fades the voice in (choirs), `'h'` puts 40-80 ms of breath before it (`vox-lead`), `'hard'` a
+  short burst through the formants, a "t" or "d" that makes a short note a syllable (`vocal-chop`, `gang-shout`, `robot`). `!` sings louder and
+  more pressed, `?` quiet and breathy. `vox-lead`, `vox-breathy` and `whoa` are `mode: 'legato'`: `~` on a note that follows another directly
+  glides into it with no new breath and no scoop (`A4 - - - C5~ - - -`); every other new note scoops up from `scoop` semitones below in 60-120 ms.
+  `human: 0` is a machine (`robot`); the presets' `human` of 0.3 to 1 is what makes a section of singers out of the same pulse.
+- **Effects and the mix.** A choir wants reverb (a send of 0.3-0.4 on a long hall: `s.setReverb({ time: 3 })`), a chop wants a delay (`delay`
+  0.2-0.3 with an eighth or a dotted eighth), a shout wants a room (a short reverb send, 0.1-0.2) and a second take a few cents apart: two
+  channels with their own names (each has its own seeded randomness), one with `bend: 0.08` (8 cents), panned apart. Every voice preset is
+  stereo except those with one singer (the soloists, `robot`, `throat`), which stand in the centre.
+- **Overtone singing.** `throat` is a bass drone with one very narrow resonance on harmonic `overtone` of the note: hold a low note (C2-A2) and
+  automate `overtone` in steps (`th.auto('overtone', [[bar, 8, 'step'], [bar + 0.5, 9, 'step'], ...])`): 8, 10 and 12 are the root, the major
+  third and the fifth three octaves above the drone, 9 the second between them, 7 and 11 the "blue" harmonics (a flat seventh, a sharp fourth).
+  Between whole numbers the whistle sits between two harmonics and fades.
+
+```ts run
+const choir = s.voice('choir-aah', { gain: -10, reverb: 0.35 });
+choir.play(s.chords('Am | F | C | G', { octave: 3, lead: true }), S.verse);
+choir.auto('vowel', [[S.verse.bar, 0], [S.verse.end, 2]]); // the choir opens from "oo" to "ah" over the verse
+const chop = s.voice('vocal-chop', { gain: -7, delay: 0.25 });
+chop.play(s.notes('C5{ah} . E5{oh} G5{ee} . . C5{ah} . A4{eh} . . . E5{oh} . G5{ee} .'), S.drop); // a syllable per note
+const shoutL = s.voice('gang-shout', { name: 'shoutL', gain: -6, pan: -0.5, reverb: 0.15 });
+const shoutR = s.voice({ preset: 'gang-shout', bend: 0.08 }, { name: 'shoutR', gain: -6, pan: 0.5, reverb: 0.15 }); // a second take, 8 cents apart
+for (const take of [shoutL, shoutR]) take.play(s.notes('. . . . A3! . . . . . . . A3! . . .'), S.drop); // "hey!" on 2 and 4
+```
 
 The parameter tables and the presets of every instrument are in **Reference A** at the end of this guide; the presets are named for what they are for, so read the preset table of an instrument before you tweak parameters.
 
@@ -513,6 +558,10 @@ mix for the same roles (then adjust with the probe's channel column and set the 
 | sub | -8 | impacts | -4 to -8 |
 | dark bass / rolling bass | -10 / -6 | rhythm guitars | -4 each |
 | growl (with `sub: 0`, over a sub at -8) | -3 | bass guitar / lead guitar | -5 / -7 |
+
+The voice is newer than these tracks and has not been balanced in a song yet; start it by its role: a choir like a pad (-10 to -12, under the
+music), a soloist like a lead (-6 to -8), `vocal-chop` like a pluck (-7), each take of a gang shout a little under the rhythm guitars (-6), and
+check it in the probe's channel column.
 
 Bright, busy parts (hats, shakers, tambourines, cymbals) are the usual cause of an overbright mix: the `high` and `air` columns of the probe
 show it (section 12).
@@ -1043,13 +1092,17 @@ second of audio.
 | chorus / drive insert | 1.6 / 1.5 |
 | pump insert (`curve` 1 / a bent `curve`, ducking half of the time) | 0.3 / 1.0 |
 | growl with a `width` (the stereo side, on top of the 8) | +0.6 |
+| voice: `choir-aah`, 4 notes held (16 singers) / `monks`, 3 notes (18 singers) / `gang-shout`, 2 notes (12 singers) | 7.5-8.5 / 7 / 5.5 |
+| voice: `vox-lead` / `throat` / `vocal-chop` in sixteenths at 150 BPM | 2 / 3.5 / 6 |
 
 A mix of 12 busy channels costs 70-90 ms per second (11-14x real time); the sound check, which plays one instrument at a time, renders at
 about 33x. Idle channels cost nothing (instruments that are silent are skipped), so arrangements that bring instruments in and out are
 cheap. The costly levers: unison voices (`unison`), polyphony (`voices`, long `release` on chords), arpeggios of overlapping plucks,
 stereo ladder filters (`filter: 'lp'`, the 12 dB state-variable filter, is cheaper for pads), guitar takes (`takes: 1`; a double-tracked guitar
 costs about 10 ms per second of audio whatever its `voices`: the cost is its two amps) and the acoustic kit's room (`room: 0.15` costs the same as
-`room: 0.8`; only 0 turns it off). To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
+`room: 0.8`; only 0 turns it off). On the voice a singer costs about 0.2 ms per second and a note about 1 ms (its source filters); a note with a
+vowel of its own (a `{ah}` articulation, `vowelEnv`, the legato soloists) has its own vocal tract, about 1 ms more, while the notes of a chord on the
+instrument's vowel share one. To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
 of audio and as a multiple of real time): `node sandbox/album/run.mjs sandbox/album/lab/profile.ts src/audio/album/tracks/<id>.ts` (or a file in
 `sandbox/album/wip/`, or just the id of an album song).
 
@@ -1062,7 +1115,9 @@ snare), layered with `big-clap`; `closed-hat` on sixteenths with `o` on the last
 and `~` slides, plus a `sub` doubling the roots, both with `duck: 0.8`. Arps: `synth('dark-pluck')` over `s.arp(chords, { order: 'updown',
 octaves: 2 })` into a dotted-eighth delay; pads `supersaw-pad`; the hook on `supersaw-lead` (delay 0.3, reverb 0.25); `brass-stab` hits;
 for a half-time section put the snare only on beat 3 and use `dark-sustain` bass with long notes. Minor keys (E, F#, A, C#); the harmonic
-minor's raised seventh (`#7`, or the V chord `B7` in E minor) adds tension. Builds: section 10.
+minor's raised seventh (`#7`, or the V chord `B7` in E minor) adds tension. Builds: section 10. Voices: `choir-ooh` low under the pads makes
+them darker and human; `robot` with a vowel per note (`A3{oo} C4{ah} E4{ee}`) is a machine motif that belongs to the genre; `vox-breathy` through
+a dotted-eighth delay for a melancholy hook; `monks` drones under a half-time section.
 
 **Goa trance (140-148 BPM).** Kick `psy-kick` four on the floor (`s.hits('X...X...X...X...')`). The rolling off-beat bass is
 `s.synth('psy-bass', { gain: -6, duck: 1 })` playing `prog.roots({ rhythm: '.xxx.xxx.xxx.xxx', len: 1, low: 28 })`, the three sixteenths after each
@@ -1077,7 +1132,9 @@ sixteenths, a `crash` on the first bar of a section; pads (-12) through `fx.gate
 the break and 1 in the drop. Hats, shakers and tambourines are what makes a Goa mix bright: if `high` and `air` stand out in the probe, `BANDS=1`
 shows which of them to lower. Keys: `s.key('F#', 'phrygian')`, `'E', 'phrygian'`, `'harmonic minor'` or `'phrygian dominant'` (the lowered second
 gives the exotic colour); a long build with a `riser` over the whole break (16 beats), a `reverse-crash` that ends on the drop, and a break without
-the kick for 4-16 bars. A complete, balanced track: `sandbox/album/examples/goa.ts`.
+the kick for 4-16 bars. Voices: a `monks` or `throat` drone on the root in the break (`throat` with `overtone` stepped through 8 10 12 9 is a whistle tune over it, and the
+harmonic series is the genre's own scale), `chop-pad` with `vowelLfo: 1, vowelRate: 0.5` for pads that talk on the beat, `choir-high` in the
+euphoric breakdown. A complete, balanced track: `sandbox/album/examples/goa.ts`.
 
 **Melodic dubstep (140-150 BPM, half time).** Kick `punchy-kick` or `808-kick` on beat 1 plus syncopations that stay off the snare
 (`X.........x.....`): in half time the snare owns beat 3, so a kick there would sit under it; `trap-snare` and `clap` only on beat 3 of each bar
@@ -1098,7 +1155,9 @@ the pump. A melodic growl is wide above its lows: `s.growl({ preset: 'screech', 
 puts a decorrelated copy of the rest to the sides (the mono sum is the same growl), and `pEnv: 12, pEnvTime: 0.08` dives into every note from an octave up.
 The `yoi` preset is dark (almost nothing above 1.2 kHz): a talking growl that should be heard in the upper mids wants `vowel` near 1 and `cutoff`
 near 800 (`s.growl({ preset: 'yoi', vowel: 1, cutoff: 800 })`).
-A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
+The vocal chop is the genre's hook: `vocal-chop` in sixteenths and eighths from C4 to C6 with a syllable per note (`C5{ah} . E5{oh} G5{ee}`) and a
+delay, `chop-pad` for future-bass chords that pump (with `fx.pump`), `choir-aah` under the drop's supersaws, `vox-lead` for the breakdown's
+wordless hook. A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
 
 **Punk (170-200 BPM).** `acousticKit('punk-kit')`. A verse beat (the skate beat): kick `x.......x.x.....`, snare on 2 and 4 `....x.......x...`, closed
 hat eighths `x.x.x.x.x.x.x.x.`; a chorus beat: kick on every beat `x...x...x...x...`, snare on the off-beat eighths `..x...x...x...x.` (or on 2
@@ -1107,7 +1166,8 @@ and 4), ride or hat eighths, a `crash` on the first beat of each chorus; a fill:
 bass: see "Writing guitar and bass guitar parts" in section 7. Keep the arrangement short and fast: intro, verse, chorus, verse, chorus, bridge,
 final chorus (a key change up a whole tone is a classic), stops and a ringing last chord. Starting gains that balance in the probe: kit -7,
 each guitar -4, bass guitar -5, lead -7 (a hard-panned single take reads 3 dB lower in the channel column than the same part centred, so compare
-the two guitars with each other). Loud and dense: `s.setMaster({ glue: 1, sat: 0.3 })`, trim with `AUTOTRIM=1`.
+the two guitars with each other). Loud and dense: `s.setMaster({ glue: 1, sat: 0.3 })`, trim with `AUTOTRIM=1`. Gang vocals: `gang-shout` "hey!" on beats 2 and 4
+of a chorus or at a stop (two takes, section 7), `whoa` for the "whoa-oh" singalong over the chorus chords (A3-E4, `~` between its notes).
 
 ## 15. Honest notes on the instruments
 
@@ -1178,6 +1238,29 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   pump. Lower the trim and the master saturation rather than pushing.
 - **Limits of the engine.** One tempo and one time signature per track; mono basses cannot play chords (last note wins); drum hits have no
   sample-style velocity layers (velocity changes level and some brightness; the acoustic kit changes the most); only 44100 and 48000 Hz are tested.
+- **Voice.** A formant synthesiser in the CHANT tradition: per singer a band-limited glottal pulse train with a spectral tilt (not a glottal
+  flow model), aspiration noise gated by the glottal cycle, and five parallel resonators from the standard singing-voice table (Peterson and
+  Barney, Sundberg; the table of the Csound manual) for four voice types and five vowels, plus a hum of my own (a low first formant, everything
+  above it 45 dB or more down). Three things differ from the textbook, each for a measured reason: the formants are summed with one sign, as
+  in FOF synthesis (alternating signs, Klatt's choice, put false peaks between the formants: the tenor's "oo" measured its F2 at 2.7 kHz); the
+  first formant is a resonant low-pass, flat below its peak as a real tract is (as a band-pass it left the fundamental of a bass 30 dB under
+  the formants); and the tract is tuned as singers tune it, the first formant kept at least 10 % above a fundamental that rises past it and the
+  bandwidths widened by a quarter of f0 (without it a soprano's high "ee" lost its first formant and 15 dB, and loudness swung 8 dB from note
+  to note). Measured (`sandbox/album/lab/voice-lab.ts`): the first three peaks of a held note's spectral envelope sit within 7.1 % of the
+  table for every voice type and vowel (within 4 % but for the soprano's and the bass's "ee", whose low F1 the source's tilt pulls down at the
+  41 Hz the envelope is measured at); a vowel articulation puts F1 and F2 within 3 % of its row; `{mm}` has 44 dB less above 1 kHz than `{ah}`;
+  the pitch is exact (0.01 cents, C2 to C6, every voice type) and the detuned singers of a choir centre on the note within 5 cents; the
+  loudness stays within about 3 dB from C2 to C6 and across the vowels (and rises about 1.5 dB per octave, as singers do). `vowel` automated
+  from 0 to 4 inside one note keeps its sample steps within 1.13 times those of the vowels it passes and adds no highs (the resonators'
+  coefficients ramp sample by sample while they move: stepped every 16 samples, a quick vowel change put a zipper 14 dB above any held vowel
+  over 8 kHz); `vowelEnv` reaches its vowel exactly at `vowelTime`. A `choir-aah` chord has a side-to-mid ratio of -5.3 dB (the choirs -5 to
+  -7.5) and its mono sum is 1.1 dB under its stereo level (at most 1.3 for every preset); `vocal-chop` sixteenths at 150 BPM fall 24-31 dB
+  before the next note; a legato slide dips 1.9 dB and reaches the new pitch within 20 cents in 50 ms, with no breath; the `throat` whistle
+  stands 11-18 dB over its neighbouring harmonics and 7.7 dB or more over anything else above 300 Hz, about 20 dB over the drone's
+  fundamental. The hard onset's burst is as loud as the vowel after it and 6-10 dB brighter above 3 kHz; the `h` onset adds 19 dB above 3 kHz
+  in a note's first 30 ms. Where an ear should check first: the soloist (`vox-lead`: its vibrato and scoop are regular curves and its source is
+  a pulse train, so a slow exposed line is where it will sound synthetic first), the hard onset (a "t" or a click?), the `throat` whistle
+  against a real sygyt, and the drive of `gang-shout`. There are no consonants but the onsets, no sibilants and no words.
 
 ## 16. Adding the track to the album
 
