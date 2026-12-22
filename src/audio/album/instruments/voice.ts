@@ -152,6 +152,10 @@ const PACKED: Record<VoiceType, Float64Array> = {
  * up to 355 % off the table's F2 for the tenor's and the bass's "oo", against 3.8 % at worst with one sign.)
  */
 const SIGN = [-1, 1, 1, 1, 1];
+/** Formant tuning: the first formant stays at least this far above the fundamental. */
+const F1_TUNE = 1.1;
+/** Bandwidths widen with the pitch: this fraction of f0, added in quadrature. */
+const BW_F0 = 0.25;
 /** The corner of the DC blocker in front of the tract (Hz). */
 const DC_HZ = 12;
 
@@ -170,13 +174,13 @@ const SRC_K = 160;
 const ASP_K = 100;
 /** The breath of an 'h' onset and the burst of a 'hard' one. */
 const H_K = 15;
-const BURST_K = 300;
+const BURST_K = 75;
 /** Burst decay (s) of a hard onset. */
 const BURST_TAU = 0.004;
-/** Gain into the drive (the formant output is quiet: about -20 dBFS). */
-const DRIVE_IN = 4;
+/** Gain into the drive (the tract's output is about 1 at a preset's calibrated level, before OUT_K). */
+const DRIVE_IN = 0.5;
 /** Output gain. */
-const OUT_K = 0.5;
+const OUT_K = 0.1;
 /** The whistle resonance of overtone singing: its gain and how far down the other formants go at `whistle` 1. */
 const WHISTLE_K = 5;
 const WHISTLE_DUCK = 0.2;
@@ -199,9 +203,11 @@ function stepOf(semis: number, sr: number): number {
 /**
  * Writes the coefficients of the five formant resonators (TPT state-variable band-passes) for a vowel position into `co` (a1, a2, a3 and the
  * output gain of each, 20 numbers): `pos` on the axis 0..4, `closed` 0..1 towards the hum, `shift` the frequency factor of formantShift,
- * `g` an overall gain.
+ * `g` an overall gain, `f0` the pitch the tract sings: as singers do, the first formant is tuned up to just above a fundamental that
+ * rises past it (the soprano's vowel modification: otherwise a high "ee" would lose its first formant and 15 dB), and every bandwidth
+ * widens with the pitch (by a quarter of f0, in quadrature), so that sparse high harmonics do not fall in and out of narrow peaks.
  */
-function tractCoefs(tab: Float64Array, pos: number, closed: number, shift: number, g: number, sr: number, co: Float64Array): void {
+function tractCoefs(tab: Float64Array, pos: number, closed: number, shift: number, g: number, sr: number, f0: number, co: Float64Array): void {
   const p = pos < 0 ? 0 : pos > 4 ? 4 : pos;
   const i0 = p >= 4 ? 3 : Math.floor(p);
   const f = p - i0;
@@ -220,6 +226,8 @@ function tractCoefs(tab: Float64Array, pos: number, closed: number, shift: numbe
     }
     let F = Math.exp(lnF) * shift;
     bw *= shift;
+    if (k === 0 && F < F1_TUNE * f0) F = F1_TUNE * f0;
+    bw = Math.sqrt(bw * bw + BW_F0 * BW_F0 * f0 * f0);
     let gain = Math.exp(ln) * g;
     if (F > nyq) {
       gain *= nyq / F; // a formant pushed past the top fades instead of piling up there
@@ -376,6 +384,7 @@ class Note {
   coClosed = NaN;
   coShift = NaN;
   coGain = NaN;
+  coF0 = NaN;
   readonly env = new Adsr();
 }
 
@@ -435,6 +444,9 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
   private coPos = NaN;
   private coShift = NaN;
   private coGain = NaN;
+  private coF0 = NaN;
+  /** The pitch the shared tract is tuned to: the lowest of its notes (Hz). */
+  private shF0 = 220;
   private readonly kh: number;
   private readonly dcR: number;
   private readonly kb: number;
@@ -674,6 +686,10 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
       } else this.lfoArr[ci] = 0;
     }
     this.sharedUsed = false;
+    // the shared tract sings at the pitch of its lowest note
+    let low = Infinity;
+    for (const v of this.notes) if (v.active && !v.own && !v.ended && v.slideNote < low) low = v.slideNote;
+    if (low < Infinity) this.shF0 = 440 * Math.exp(((low + p.bend - 69) * Math.LN2) / 12);
     for (const v of this.notes) {
       if (!v.active) continue;
       if (!v.own && !this.sharedUsed) {
@@ -726,8 +742,9 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     for (let c0 = 0; c0 < n; c0 += CH, ci++) {
       const m = Math.min(CH, n - c0);
       const pos = this.vArr[ci] + this.lfoArr[ci];
-      if (pos !== this.coPos || this.fsArr[ci] !== this.coShift || tg !== this.coGain) {
-        tractCoefs(this.tab, pos, 0, this.fsArr[ci], tg, sr, co);
+      if (pos !== this.coPos || this.fsArr[ci] !== this.coShift || tg !== this.coGain || this.shF0 !== this.coF0) {
+        tractCoefs(this.tab, pos, 0, this.fsArr[ci], tg, sr, this.shF0, co);
+        this.coF0 = this.shF0;
         this.coPos = pos;
         this.coShift = this.fsArr[ci];
         this.coGain = tg;
@@ -916,7 +933,8 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
       // ── per-sample gains of this step: envelope, voicing fade-in, aspiration, onset noise ──
       const tension = clamp(p.tension + v.tensOff + 0.15 * (v.vel - 0.8), 0, 1);
       const breath = clamp(p.breath + v.breathOff, 0, 1);
-      const srcG = (SRC_K * velG) / Math.sqrt(f0 / 220); // the source grows with the pitch (more pulses per second): taken back out
+      // the source grows with the pitch (more pulses per second, a tilt that follows f0): taken back out down to about 1.5 dB per octave
+      const srcG = (SRC_K * velG * 220) / f0;
       const aspG = ASP_K * breath * breath * (1 - 0.8 * v.closed) * velG * (1 - 0.5 * tension);
       const onG = p.onsetLevel * v.onsetGain * velG;
       const age0 = v.age;
@@ -960,8 +978,10 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
       const kh = this.kh;
       const kb = this.kb;
       const burstOn = v.onset === ONSET_HARD && v.age < 8 * BURST_TAU * sr;
-      if (v.own && (v.pos !== v.coPos || v.closed !== v.coClosed || this.fsArr[ci] !== v.coShift || tg !== v.coGain)) {
-        tractCoefs(this.tab, v.pos, v.closed, this.fsArr[ci], tg, sr, v.co);
+      const fT = 440 * Math.exp(((v.slideNote + p.bend - 69) * Math.LN2) / 12); // the pitch the tract is tuned to (no scoop, no vibrato)
+      if (v.own && (v.pos !== v.coPos || v.closed !== v.coClosed || this.fsArr[ci] !== v.coShift || tg !== v.coGain || fT !== v.coF0)) {
+        tractCoefs(this.tab, v.pos, v.closed, this.fsArr[ci], tg, sr, fT, v.co);
+        v.coF0 = fT;
         v.coPos = v.pos;
         v.coClosed = v.closed;
         v.coShift = this.fsArr[ci];
@@ -1150,39 +1170,39 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
 export const VOICE_PRESETS: Record<string, PresetDef> = {
   'choir-aah': {
     doc: 'Mixed choir pad on "ah": four singers a note, slow attack, wide. Chords from C3 to C5; give it reverb.',
-    opts: { level: 0, singers: 4, voiceType: 'alto', vowel: 2, attack: 0.6, decay: 1, sustain: 0.9, release: 1.2, ensemble: 14, spread: 0.9, scatter: 20, vibDepth: 18, vibRate: 5.2, vibDelay: 0.5, tension: 0.45, breath: 0.2, human: 0.7, scoop: 0.2 },
+    opts: { level: -1, singers: 4, voiceType: 'alto', vowel: 2, attack: 0.6, decay: 1, sustain: 0.9, release: 1.2, ensemble: 14, spread: 0.9, scatter: 20, vibDepth: 18, vibRate: 5.2, vibDelay: 0.5, tension: 0.45, breath: 0.2, human: 0.7, scoop: 0.2 },
   },
   'choir-ooh': {
     doc: 'The soft, dark choir: "oo" leaning towards "oh", more breath, a slower attack. Chords from C3 to C5, under everything.',
-    opts: { level: 0, singers: 4, voiceType: 'alto', vowel: 0.4, attack: 0.9, decay: 1, sustain: 0.9, release: 1.5, ensemble: 12, spread: 0.9, scatter: 25, vibDepth: 14, vibRate: 5, vibDelay: 0.6, tension: 0.3, breath: 0.35, human: 0.7, scoop: 0.15 },
+    opts: { level: -1, singers: 4, voiceType: 'alto', vowel: 0.4, attack: 0.9, decay: 1, sustain: 0.9, release: 1.5, ensemble: 12, spread: 0.9, scatter: 25, vibDepth: 14, vibRate: 5, vibDelay: 0.6, tension: 0.3, breath: 0.35, human: 0.7, scoop: 0.15 },
   },
   'choir-high': {
     doc: 'Sopranos on "ah", pure, little vibrato: the angelic layer above a pad. Chords and lines from C4 to C6.',
-    opts: { level: 0, singers: 4, voiceType: 'soprano', vowel: 2, attack: 0.5, decay: 1, sustain: 0.9, release: 1.2, ensemble: 8, spread: 0.8, scatter: 15, vibDepth: 7, vibRate: 5.5, vibDelay: 0.7, tension: 0.5, breath: 0.15, human: 0.5, scoop: 0.1 },
+    opts: { level: -4, singers: 4, voiceType: 'soprano', vowel: 2, attack: 0.5, decay: 1, sustain: 0.9, release: 1.2, ensemble: 8, spread: 0.8, scatter: 15, vibDepth: 7, vibRate: 5.5, vibDelay: 0.7, tension: 0.5, breath: 0.15, human: 0.5, scoop: 0.1 },
   },
   monks: {
     doc: 'Six basses on "oh" towards "oo", almost no vibrato, a long attack: drones and slow lines from E2 to E3.',
-    opts: { level: 0, singers: 6, voiceType: 'bass', vowel: 0.7, attack: 1.2, decay: 1, sustain: 0.95, release: 1.5, ensemble: 8, spread: 0.7, scatter: 30, vibDepth: 3, vibRate: 4.5, vibDelay: 1, tension: 0.4, breath: 0.12, human: 0.6, scoop: 0.1 },
+    opts: { level: 3, singers: 6, voiceType: 'bass', vowel: 0.7, attack: 1.2, decay: 1, sustain: 0.95, release: 1.5, ensemble: 8, spread: 0.7, scatter: 30, vibDepth: 3, vibRate: 4.5, vibDelay: 1, tension: 0.4, breath: 0.12, human: 0.6, scoop: 0.1 },
   },
   'vox-lead': {
     doc: 'A soloist: one singer, legato with a glide, a vibrato that arrives late, a scoop into every new note, "ah", a breath before the voice. The wordless singer of a hook, A3 to E5.',
-    opts: { level: 0, singers: 1, mode: 'legato', onset: 'h', voiceType: 'alto', vowel: 2, glide: 0.07, attack: 0.03, decay: 0.4, sustain: 0.9, release: 0.25, vibDepth: 30, vibRate: 5.6, vibDelay: 0.35, scoop: 0.7, tension: 0.55, breath: 0.12, human: 0.6 },
+    opts: { level: 0.5, singers: 1, mode: 'legato', onset: 'h', voiceType: 'alto', vowel: 2, glide: 0.07, attack: 0.03, decay: 0.4, sustain: 0.9, release: 0.25, vibDepth: 30, vibRate: 5.6, vibDelay: 0.35, scoop: 0.7, tension: 0.55, breath: 0.12, human: 0.6 },
   },
   'vox-breathy': {
     doc: 'The same singer close and quiet: "oo", much breath, a lax voice. Intimate lines, A3 to E5.',
-    opts: { level: 0, singers: 1, mode: 'legato', onset: 'h', voiceType: 'alto', vowel: 0, glide: 0.08, attack: 0.05, decay: 0.4, sustain: 0.9, release: 0.3, vibDepth: 16, vibRate: 5.2, vibDelay: 0.4, scoop: 0.5, tension: 0.15, breath: 0.65, human: 0.6 },
+    opts: { level: -0.5, singers: 1, mode: 'legato', onset: 'h', voiceType: 'alto', vowel: 0, glide: 0.08, attack: 0.05, decay: 0.4, sustain: 0.9, release: 0.3, vibDepth: 16, vibRate: 5.2, vibDelay: 0.4, scoop: 0.5, tension: 0.15, breath: 0.65, human: 0.6 },
   },
   'vocal-chop': {
     doc: 'The vocal chop of melodic dubstep and future bass: short, two singers, the vowel snapping from "ee" to "ah" in 40 ms, a hard onset, formants up 3 semitones. Sixteenths and eighths from C4 to C6, a vowel per note (`C5{ah} E5{oh}`).',
-    opts: { level: 0, singers: 2, voiceType: 'soprano', vowel: 2, vowelEnv: 2, vowelTime: 0.04, onset: 'hard', formantShift: 3, attack: 0.003, decay: 0.22, sustain: 0, release: 0.06, ensemble: 6, spread: 0.4, scatter: 4, vibDepth: 0, scoop: 0, tension: 0.6, breath: 0.12, human: 0.3 },
+    opts: { level: 4.5, singers: 2, voiceType: 'soprano', vowel: 2, vowelEnv: 2, vowelTime: 0.04, onset: 'hard', formantShift: 3, attack: 0.003, decay: 0.22, sustain: 0, release: 0.06, ensemble: 6, spread: 0.4, scatter: 4, vibDepth: 0, scoop: 0, tension: 0.6, breath: 0.12, human: 0.3 },
   },
   'chop-pad': {
     doc: 'Chopped chords: three singers on "eh", a quick attack and a short release, formants up 5 semitones: airy and bright. Rhythmic chords (eighths, off-beats) from C4 to C5.',
-    opts: { level: 0, singers: 3, voiceType: 'alto', vowel: 3, formantShift: 5, attack: 0.01, decay: 0.3, sustain: 0.8, release: 0.12, ensemble: 10, spread: 0.8, scatter: 6, vibDepth: 0, scoop: 0, tension: 0.55, breath: 0.25, human: 0.4 },
+    opts: { level: -0.5, singers: 3, voiceType: 'alto', vowel: 3, formantShift: 5, attack: 0.01, decay: 0.3, sustain: 0.8, release: 0.12, ensemble: 10, spread: 0.8, scatter: 6, vibDepth: 0, scoop: 0, tension: 0.55, breath: 0.25, human: 0.4 },
   },
   'gang-shout': {
     doc: 'Punk gang vocals, "hey!": six tenors, wide detune and late starts, pressed, driven, "eh", short. Single shouted notes from A3 to E4.',
-    opts: { level: 0, singers: 6, voiceType: 'tenor', vowel: 3, onset: 'hard', attack: 0.005, decay: 0.18, sustain: 0.6, release: 0.1, ensemble: 25, spread: 1, scatter: 35, vibDepth: 0, scoop: 1, tension: 0.9, breath: 0.2, drive: 12, human: 1 },
+    opts: { level: 3, singers: 6, voiceType: 'tenor', vowel: 3, onset: 'hard', attack: 0.005, decay: 0.18, sustain: 0.6, release: 0.1, ensemble: 25, spread: 1, scatter: 35, vibDepth: 0, scoop: 1, tension: 0.9, breath: 0.2, drive: 12, human: 1 },
   },
   whoa: {
     doc: 'The gang holding a note, "whoa-oh": five tenors on "oh", a quick attack, slides between notes. Lines from A3 to E4.',
@@ -1190,10 +1210,10 @@ export const VOICE_PRESETS: Record<string, PresetDef> = {
   },
   robot: {
     doc: 'A machine singing: no randomness, no vibrato, pressed and buzzy. Give it a vowel per note and it talks (`C4{oo} E4{ah} G4{ee}`). C3 to C5.',
-    opts: { level: 0, singers: 1, voiceType: 'tenor', vowel: 2, onset: 'hard', human: 0, vibDepth: 0, scoop: 0, tension: 1, breath: 0, attack: 0.005, decay: 0.2, sustain: 0.9, release: 0.08 },
+    opts: { level: -1, singers: 1, voiceType: 'tenor', vowel: 2, onset: 'hard', human: 0, vibDepth: 0, scoop: 0, tension: 1, breath: 0, attack: 0.005, decay: 0.2, sustain: 0.9, release: 0.08 },
   },
   throat: {
     doc: 'Overtone singing: a bass drone (C2 to A2) with one very narrow, strong resonance at harmonic `overtone`; automate `overtone` in steps to play the whistle tune.',
-    opts: { level: 0, singers: 1, voiceType: 'bass', vowel: 1, whistle: 1, overtone: 8, attack: 0.3, decay: 1, sustain: 0.95, release: 0.8, vibDepth: 0, scoop: 0, tension: 0.8, breath: 0.05, human: 0.3 },
+    opts: { level: -7.5, singers: 1, voiceType: 'bass', vowel: 1, whistle: 1, overtone: 8, attack: 0.3, decay: 1, sustain: 0.95, release: 0.8, vibDepth: 0, scoop: 0, tension: 0.8, breath: 0.05, human: 0.3 },
   },
 };

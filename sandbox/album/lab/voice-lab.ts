@@ -132,7 +132,20 @@ export function measureFormants(voiceType: VoiceType, vowel: number, perNote = 0
 /** Energy (dB) of x[start, end) between lo and hi Hz. */
 export function bandDb(x: ArrayLike<number>, lo: number, hi: number, start: number, end: number, sr = SR): number {
   const nfft = 8192;
-  const psd = welch(x as Float64Array, nfft, start, end);
+  let psd: Float64Array;
+  if (end - start >= nfft) psd = welch(x as Float64Array, nfft, start, end);
+  else {
+    // a short window: Hann over its own length, zero-padded (a Welch frame would read past its end)
+    const n = end - start;
+    const buf = new Float64Array(nfft);
+    let w2 = 0;
+    for (let i = 0; i < n; i++) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / n);
+      buf[i] = x[start + i] * w;
+      w2 += w * w;
+    }
+    psd = powerSpectrumFlat(buf, nfft).map((v) => v / w2);
+  }
   const df = sr / nfft;
   let s = 0;
   for (let i = Math.ceil(lo / df); i <= Math.floor(hi / df) && i < psd.length; i++) s += psd[i];
