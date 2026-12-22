@@ -155,9 +155,10 @@ const PACKED: Record<VoiceType, Float64Array> = {
 };
 
 /**
- * Signs of the five formant outputs: all the same, as in the FOF / CHANT synthesis the table was made for. (Alternating signs, Klatt's
- * choice for his own parallel branch, made neighbouring resonances cancel outside each pair and put false peaks between the formants:
- * up to 355 % off the table's F2 for the tenor's and the bass's "oo", against 3.8 % at worst with one sign.)
+ * Signs of the five formant outputs: the band-passes all the same, as in the FOF / CHANT synthesis the table was made for (alternating signs,
+ * Klatt's choice for his own parallel branch, made neighbouring resonances cancel outside each pair and put false peaks between the formants:
+ * up to 355 % off the table's F2 for the tenor's and the bass's "oo", against 3.8 % at worst with one sign). The first formant is a low-pass,
+ * whose phase runs on to -180 degrees above its peak: with a minus sign it is in phase with F2 at F2's peak instead of cancelling it.
  */
 const SIGN = [-1, 1, 1, 1, 1];
 /** Formant tuning: the first formant stays at least this far above the fundamental. */
@@ -388,7 +389,8 @@ class Note {
   closedFrom = 0;
   vT = 0; // seconds into the vowel movement
   vTime = 0.08;
-  pos = 2; // the vowel position and closure of the last control step (where a tied note glides from)
+  pos = 2; // the vowel position (with the LFO) and closure of the last control step
+  posBase = 2; // the same without the LFO: where a tied note's vowel glides from
   closed = 0;
   // articulation
   tensOff = 0;
@@ -417,7 +419,7 @@ class Note {
   readonly drPh = new Float64Array(MAXS);
   readonly drRate = new Float64Array(MAXS);
   readonly delay = new Int32Array(MAXS);
-  // source filters, per side: [prev, lp1, lp2, hp, the burst's two high-passes, spare]
+  // source filters, per side (6 each): [unused, the two tilt low-passes, the aspiration's high-pass, the burst's two high-passes]
   readonly sf = new Float64Array(12);
   /** The pulses that run past a control step, per side: added to the next. */
   readonly carry = new Float64Array(8);
@@ -564,7 +566,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     v.vel = vel;
     v.gate = true;
     const vn = (flags & FLAG.VOWEL) >>> 10;
-    const prevPos = v.pos;
+    const prevPos = v.posBase;
     const prevClosed = v.closed;
     v.vowelIdx = vn >= 1 && vn <= 6 ? vn - 1 : -1;
     v.tensOff = flags & FLAG.ACCENT ? 0.35 : flags & FLAG.GHOST ? -0.25 : 0;
@@ -848,7 +850,6 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
     const bA = this.bA;
     const u = this.u;
     const y = this.y;
-    const co = this.co;
     const wco = this.wco;
     const tg = this.tractGain();
     const drv = p.drive;
@@ -889,6 +890,7 @@ export class Voice extends ParamBase<typeof VOICE_SPECS> implements Instrument {
       }
       v.vT += dtS;
       if (v.own) {
+        v.posBase = pos;
         v.pos = clamp(pos + this.lfoArr[ci], 0, 4);
         v.closed = closed;
       } else {
