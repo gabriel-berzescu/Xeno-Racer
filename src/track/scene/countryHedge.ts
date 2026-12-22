@@ -13,7 +13,7 @@ import type { Hedge, HedgePoint, Land } from './countryPlan';
 
 const HAWTHORN: RGB = lin(0x44602a);
 const BEECH: RGB = lin(0x536a30);
-const YEW: RGB = lin(0x31502a);
+const YEW: RGB = lin(0x2a4724);
 const GATE: RGB = lin(0xe6e2d6);
 
 /** The height of a hedge (m), and how much taller it stands far off (where nobody lays it, and a pixel is a metre). */
@@ -116,7 +116,7 @@ export interface Piece {
   side: 1 | -1;
 }
 /** The height of a clipped piece over the ground, and the ground it needs (m). */
-export const PIECE = { knight: 7, bishop: 7.2, r: 2.5 } as const;
+export const PIECE = { knight: 7.8, bishop: 7.2, r: 2.5 } as const;
 
 /** Which way a knight of the road's sample `i` looks: to the right of a driver who comes to it (rad: the frame's yaw). */
 export function lookRight(rt: TrackRuntimeImpl, i: number): number {
@@ -151,12 +151,27 @@ export function planPieces(land: Land, hedges: Hedge[], blocked: (x: number, z: 
   return out;
 }
 
+/** The hedges cut back from the pieces at their ends: a piece stands clear, on its own foot. */
+export function clearPieces(hedges: Hedge[], pieces: Piece[]): Hedge[] {
+  const off = PIECE.r + 1.9;
+  return hedges
+    .map((h) => {
+      const mine = pieces.filter((p) => h.pts.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < off + 3));
+      return mine.length ? { ...h, pts: h.pts.filter((q) => mine.every((p) => Math.hypot(q.x - p.x, q.z - p.z) > off)) } : h;
+    })
+    .filter((h) => h.pts.length > 1);
+}
+
 /** The outline of a knight, looking along +x: a horse's head on a foot, 1 high. */
 const KNIGHT: [number, number][] = [
-  [-0.31, 0], [0.31, 0], [0.31, 0.07], [0.25, 0.105], [0.245, 0.16], [0.215, 0.25], [0.175, 0.34], [0.135, 0.42], [0.125, 0.49], [0.165, 0.525],
-  [0.225, 0.505], [0.29, 0.475], [0.35, 0.465], [0.4, 0.49], [0.425, 0.545], [0.41, 0.605], [0.355, 0.66], [0.3, 0.715], [0.245, 0.785], [0.19, 0.845],
-  [0.155, 0.9], [0.14, 1], [0.07, 0.925], [0.0, 0.93], [-0.03, 1.0], [-0.075, 0.905], [-0.15, 0.845], [-0.215, 0.755], [-0.265, 0.64], [-0.29, 0.51], [-0.285, 0.38],
-  [-0.26, 0.26], [-0.245, 0.16], [-0.25, 0.105], [-0.31, 0.07],
+  [-0.31, 0], [0.31, 0], [0.31, 0.06], [0.245, 0.09], [0.245, 0.13], [0.185, 0.165], [0.165, 0.24], [0.18, 0.33], [0.16, 0.42], [0.105, 0.485], [0.085, 0.54],
+  // the jaw, the chin, the nose, the face
+  [0.14, 0.56], [0.21, 0.535], [0.285, 0.485], [0.35, 0.44], [0.415, 0.445], [0.46, 0.495], [0.46, 0.555], [0.42, 0.61], [0.35, 0.665], [0.275, 0.735], [0.215, 0.81], [0.185, 0.865],
+  // the ear, pricked
+  [0.175, 0.92], [0.17, 1.05], [0.065, 0.93], [0.015, 0.905],
+  // the mane, clipped in scallops
+  [-0.05, 0.9], [-0.085, 0.855], [-0.145, 0.845], [-0.165, 0.79], [-0.22, 0.765], [-0.225, 0.7], [-0.27, 0.66], [-0.255, 0.59], [-0.285, 0.54], [-0.255, 0.475], [-0.265, 0.42], [-0.215, 0.36],
+  [-0.18, 0.27], [-0.185, 0.165], [-0.245, 0.13], [-0.245, 0.09], [-0.31, 0.06],
 ];
 
 /** How far in from its outline a clipped thing is at its full thickness (in its own heights). */
@@ -165,14 +180,19 @@ const EDGE = 0.042;
  * A flat outline clipped out of yew: rounded over its edge to `thick` metres (half its thickness). The mane is a second, thinner roll.
  */
 function emitOutline(f: Frame, line: [number, number][], H: number, thick: number, col: RGB): void {
-  // smooth the outline once (Chaikin), ears and foot and all: shears round things
+  // smooth the outline once (Chaikin), all but the tip of the ear: shears round things
   const pts: [number, number][] = [];
   const m0 = line.length;
+  const tip = (p: [number, number]): boolean => p[1] > 1;
   for (let i = 0; i < m0; i++) {
     const a = line[i];
     const b = line[(i + 1) % m0];
-    pts.push([a[0] * 0.78 + b[0] * 0.22, a[1] * 0.78 + b[1] * 0.22], [a[0] * 0.22 + b[0] * 0.78, a[1] * 0.22 + b[1] * 0.78]);
+    if (tip(a)) pts.push(a);
+    else pts.push([a[0] * 0.78 + b[0] * 0.22, a[1] * 0.78 + b[1] * 0.22]);
+    if (!tip(b)) pts.push([a[0] * 0.22 + b[0] * 0.78, a[1] * 0.22 + b[1] * 0.78]);
   }
+  // (an ear is thin: less of it is edge)
+  const inset = (p: [number, number]): number => (p[1] > 0.9 && p[0] > 0 ? 0.35 : 1);
   const m = pts.length;
   const nor = pts.map((_, i): [number, number] => {
     const a = pts[(i + m - 1) % m];
@@ -185,14 +205,14 @@ function emitOutline(f: Frame, line: [number, number][], H: number, thick: numbe
   // three rolls inward: the edge, the shoulder, the flat
   const rolls: [number, number, number][] = [[0, 0, 1], [0.018, 0.62, 0.75], [EDGE, 1, 0.3]];
   const rig = (sky: number): Rig => [KIND.leaf, 0.25, 0, sky];
-  const contour = pts.map((p, i) => new Vector2(p[0] - nor[i][0] * EDGE, p[1] - nor[i][1] * EDGE));
+  const contour = pts.map((p, i) => new Vector2(p[0] - nor[i][0] * EDGE * inset(p), p[1] - nor[i][1] * EDGE * inset(p)));
   const faces = ShapeUtils.triangulateShape(contour, []);
   for (const side of [1, -1]) {
     const ids: number[][] = rolls.map(([inn, z, out]) =>
       pts.map((p, i) => {
-        const y = (p[1] - nor[i][1] * inn) * H;
+        const y = (p[1] - nor[i][1] * inn * inset(p)) * H;
         const n = unit([nor[i][0] * out, nor[i][1] * out, side * Math.sqrt(Math.max(0.02, 1 - out * out))]);
-        return f.vert([(p[0] - nor[i][0] * inn) * H, y - 0.3, side * z * thick], n, col, rig(0.45 + 0.55 * Math.min(1, p[1] * 1.3)));
+        return f.vert([(p[0] - nor[i][0] * inn * inset(p)) * H, y - 0.3, side * z * thick], n, col, rig(0.45 + 0.55 * Math.min(1, p[1] * 1.3)));
       }),
     );
     for (let r = 0; r + 1 < rolls.length; r++) {
@@ -266,7 +286,7 @@ export function emitPiece(buf: CountryBuf, p: Piece, tier: number): void {
   const f = new Frame(buf, p.x, p.y, p.z, p.yaw);
   if (p.kind === 'knight') {
     emitOutline(f, KNIGHT, PIECE.knight, 0.8, YEW);
-    f.box(0, -0.6, 0, 2.3, 1.05, 1.1, scaled(YEW, 0.9), [KIND.leaf, 0.25, 0, 0.75]);
+    f.box(0, -0.6, 0, 2.6, 1.05, 1.15, scaled(YEW, 0.9), [KIND.leaf, 0.25, 0, 0.75]);
   } else emitCorkscrew(f, PIECE.bishop, YEW, tier);
 }
 

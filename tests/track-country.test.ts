@@ -413,7 +413,7 @@ describe("Alice Ring's country", () => {
       if (mark.getW(i) === 1) {
         dials++;
         expect(du).toBeGreaterThan(0);
-      } else if (Math.abs(g - 0.62) < 1e-3) {
+      } else if (Math.abs(g - 0.46) < 1e-3) {
         boards++;
         expect(du).toBeLessThan(0);
       }

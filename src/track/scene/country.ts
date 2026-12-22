@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import type { Ctx } from './ctx';
 import { buildWaterMesh, emitBanks, emitParapet } from './countryBrook';
 import { emitBale, emitFarm, emitScarecrow, emitStack } from './countryFarm';
-import { emitEgg, emitGate, emitHedge, emitPiece, planPieces } from './countryHedge';
+import { clearPieces, emitEgg, emitGate, emitHedge, emitPiece, planPieces } from './countryHedge';
 import { CountryBuf, Frame, hash, lin, makeCountryMaterial, makeShared } from './countryKit';
 import { buildSails, emitTower } from './countryMill';
 import { FARM_R, Land, MILL, WaterNear, boardAt, cutGates, planBrooks, planFarms, planFields, planHedges, planBridges, planMills, planTrees } from './countryPlan';
@@ -44,6 +44,7 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
   const water = new WaterNear(courses);
   const cut = cutGates(land, planHedges(land, water, farms, mills, tier), 260);
   const pieces = planPieces(land, cut.hedges, blocked);
+  const hedges = clearPieces(cut.hedges, pieces);
   const boards = planPoem(land);
   const clock = planClock(rt, land);
   const fields = planFields(land, water, farms, mills, (n) => hash(seed * 5 + n), [0.5, 0.75, 1, 1][tier]).filter((f) => !blocked(f.x, f.z, 1));
@@ -73,7 +74,7 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
     parts[name] = total() - before;
   };
   count('hedges', () => {
-    for (const h of cut.hedges) {
+    for (const h of hedges) {
       const mid = h.pts[h.pts.length >> 1];
       emitHedge(of(mid.x, mid.z), h, near, true, seed);
       emitHedge(far, h, near, false, seed);
@@ -162,7 +163,7 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
   triangles += print.idx.length / 3;
 
   // ── the trees it plants go into the one tree system; and nothing else is planted on it ──
-  const trees = planTrees(land, courses, cut.hedges, farms, mills, (n) => hash(seed * 11 + n));
+  const trees = planTrees(land, courses, hedges, farms, mills, (n) => hash(seed * 11 + n), pieces);
   const extra = (ctx.extraTrees ??= {});
   for (const t of trees) {
     (extra[t.species] ??= []).push({ x: t.x, y: land.y(t.x, t.z) - 0.2, z: t.z, yaw: hash(Math.round(t.x * 7 + t.z)) * Math.PI * 2, s: t.s, tint: t.tint, hue: t.hue, w: t.w });
@@ -176,8 +177,12 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
     ...fields.map((f): [number, number, number] => [f.x, f.z, 1.4]),
     ...boards.flatMap((p): [number, number, number][] => [-0.62, 0.62].map((s) => [p.x + (Math.cos(p.yaw) * s * BOARD.w) / 2, p.z - (Math.sin(p.yaw) * s * BOARD.w) / 2, 1.5])),
   ];
-  // (nobody plants a wood in front of a mill, or of a page of the poem)
-  const tall: [number, number, number][] = [...mills.map((m): [number, number, number] => [m.x, m.z, MILL.sail + 5]), ...boards.map((p): [number, number, number] => [p.x, p.z, BOARD.w * 0.75])];
+  // (nobody plants a wood in front of a mill, a clipped knight or a page of the poem)
+  const tall: [number, number, number][] = [
+    ...pieces.map((p): [number, number, number] => [p.x, p.z, 11]),
+    ...mills.map((m): [number, number, number] => [m.x, m.z, MILL.sail + 5]),
+    ...boards.map((p): [number, number, number] => [p.x, p.z, BOARD.w * 0.75]),
+  ];
   const within = (l: [number, number, number][], x: number, z: number, m: number): boolean => {
     for (const d of l) {
       const dx = x - d[0];
@@ -195,6 +200,6 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
   });
   ctx.viewReserved.push((x, z, m) => within(tall, x, z, m));
 
-  group.userData.xrCountry = { triangles, parts, trees: trees.length, mills, farms, courses: courses.length, hedges: cut.hedges.length, pieces, boards, clock, bridges, fields };
+  group.userData.xrCountry = { triangles, parts, trees: trees.length, mills, farms, courses: courses.length, hedges: hedges.length, pieces, boards, clock, bridges, fields };
   return group;
 }

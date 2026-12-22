@@ -34,6 +34,8 @@ export const TILE = {
 
 /** A board of the poem (m): its size, and how high its foot is over the ground. */
 export const BOARD = { w: 19, h: 7.7, foot: 7.2 } as const;
+/** How bright a board of the poem is after dark. */
+const BOARD_LIGHT = 0.46;
 const PAPER: RGB = lin(0xf3ecd9);
 
 class PrintBuf {
@@ -200,7 +202,7 @@ export function emitBoard(print: PrintBuf, buf: CountryBuf, b: Board, line: numb
   const w = BOARD.w / 2;
   const y0 = BOARD.foot;
   const y1 = BOARD.foot + BOARD.h;
-  print.panel(f, [-w, y0, 0.12], [w, y0, 0.12], [w, y1, 0.12], [-w, y1, 0.12], TILE.poem[line % 4], 0.62, true);
+  print.panel(f, [-w, y0, 0.12], [w, y0, 0.12], [w, y1, 0.12], [-w, y1, 0.12], TILE.poem[line % 4], BOARD_LIGHT, true);
   const rig = solid(0.3);
   f.box(0, y0, -0.1, w, BOARD.h, 0.14, scaled(PAPER, 0.5), rig);
   for (const s of [-1, 1]) f.box(s * (w + 0.15), y0 - 0.3, 0, 0.17, BOARD.h + 0.6, 0.24, FRAME, rig);

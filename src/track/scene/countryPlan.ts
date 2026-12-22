@@ -577,12 +577,12 @@ export interface Tree {
   w: number;
 }
 
-/** Poplars and willows along the brooks, a standard oak here and there in the hedges, an orchard behind every farm. */
-export function planTrees(land: Land, courses: Course[], hedges: Hedge[], farms: FarmPlace[], mills: MillPlace[], hash: (n: number) => number): Tree[] {
+/** Poplars and willows along the brooks, a standard oak here and there in the hedges, an orchard behind every farm; none close to `keepOff`. */
+export function planTrees(land: Land, courses: Course[], hedges: Hedge[], farms: FarmPlace[], mills: MillPlace[], hash: (n: number) => number, keepOff: { x: number; z: number }[] = []): Tree[] {
   const out: Tree[] = [];
   const half = land.def.brooks.width / 2;
   const clear = (x: number, z: number, m: number): boolean =>
-    land.free(x, z, m, 3) && !farms.some((q) => Math.hypot(q.x - x, q.z - z) < FARM_R + 3) && !mills.some((q) => Math.hypot(q.x - x, q.z - z) < MILL.sail + 6);
+    land.free(x, z, m, 3) && !keepOff.some((q) => Math.hypot(q.x - x, q.z - z) < 17) && !farms.some((q) => Math.hypot(q.x - x, q.z - z) < FARM_R + 3) && !mills.some((q) => Math.hypot(q.x - x, q.z - z) < MILL.sail + 6);
   courses.forEach((c, ci) => {
     let last = 0;
     for (let i = 1; i + 1 < c.pts.length; i++) {

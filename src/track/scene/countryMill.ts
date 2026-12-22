@@ -120,6 +120,9 @@ export function emitTower(f: Frame, white: boolean, seed: number): void {
 /** How far in front of the tower's axis the sails turn (m). */
 export const HUB_OUT = 7;
 
+/** A mill nearer the camera than this casts the shadow of its sails (m: as far as the sun's cascades reach, and a sail's length). */
+const CAST = 260;
+
 /** One mill's six sails, about the origin, looking to +z. */
 export function emitSails(f: Frame, tier: number): void {
   const R = MILL.sail;
@@ -204,7 +207,14 @@ export function buildSails(ctx: Ctx, mills: MillPlace[], mat: THREE.Material, sh
   });
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.computeBoundingSphere();
-  ctx.updaters.push((dt) => {
+  // (they cast while the camera is near a mill, and the warm-up frame knows their kind though it is not: see render/casters.ts)
+  mesh.userData.xrNearCaster = true;
+  ctx.updaters.push((dt, camera) => {
+    if (camera && !mesh.userData.xrWarming) {
+      let near = Infinity;
+      for (const w of mills) near = Math.min(near, Math.hypot(w.x - camera.position.x, w.z - camera.position.z));
+      mesh.castShadow = near < CAST;
+    }
     for (let i = 0; i < mills.length; i++) {
       // (harder in the rain: the wind is up)
       phase[i] = (phase[i] + dt * MILL_TURN * pace[i] * (0.4 + 0.6 * shared.wind.value)) % (Math.PI * 2);
