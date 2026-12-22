@@ -216,13 +216,14 @@ brassBench('brass horns-epic, 2 notes (8 players)', 'horns-epic', [57, 64]);
 brassBench('brass muted-trumpet, mono', 'muted-trumpet', [69]);
 brassBench('brass plunger-trumpet, mono with the wah', 'plunger-trumpet', [67]);
 
-// the flute: one line (the usual case), and four pipes holding a chord. Warmed up first, like the brass.
+// the flute: one line (the usual case), and four pipes holding a chord. Warmed up first, like the brass (with two seconds of one pipe the first
+// line still read twice the steady state): four seconds of four pipes with their breath.
 {
-  const w = new Flute({ ...ctx, transport: new Transport() }, 'concert-flute');
-  w.noteOn(72, 0.8, 0, 0);
+  const w = new Flute({ ...ctx, transport: new Transport() }, { preset: 'shakuhachi', voices: 4 });
+  for (const nt of [62, 66, 69, 74]) w.noteOn(nt, 0.8, 0, 0);
   const l = new Float64Array(SEG);
   const r = new Float64Array(SEG);
-  for (let i = 0; i < (2 * sr) / SEG; i++) w.process(l, r, SEG);
+  for (let i = 0; i < (4 * sr) / SEG; i++) w.process(l, r, SEG);
 }
 function fluteBench(label: string, preset: string | FluteOpts, notes: number[]): void {
   const f = new Flute({ ...ctx, transport: new Transport() }, preset);

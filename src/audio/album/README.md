@@ -432,7 +432,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
-guitars and bass guitars -18; the voice's choirs, soloists and shouts -20 and its chop -22; every brass preset -20 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
+guitars and bass guitars -18; the voice's choirs, soloists and shouts -20 and its chop -22; every brass preset -20; every flute preset -20 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
 on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
 3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
 the mix (section 8).
@@ -556,6 +556,44 @@ const pah = s.brass('trombone-section', { gain: -9, reverb: 0.15 });
 pah.play(s.notes(". . . . [A2,E3,A3]' . . . . . . . [A2,E3,A3]' . . ."), S.drop); // and the pah
 ```
 
+### Writing parts for the flute
+
+- **What it is.** `s.flute(...)` is a tone with shaped noise, not a pipe: eight harmonics that brighten with the breath pressure, breath noise
+  band-passed round the note (so it follows the pitch), and the chiff of a tongued note. It is closest to real on what a listener hears as
+  breath and articulation: tongued and slurred lines, a shakuhachi's burst, a bansuri's slide, a tin whistle's quick cuts. It is least real on a
+  long, quiet, exposed note: there the tone is steady but for its vibrato, where a real flute's tone wavers with the player's breath (give it
+  a delay and reverb, and move on).
+- **Registers.** `shakuhachi` D4-D6, `bansuri` A3-A5, `pan-flute` G4-G6, `ney` A3-A5, `tin-whistle` D5-D7, `concert-flute` C4-C7, `ocarina`
+  C5-C7. Outside them the instrument still plays, but a flute an octave under its register is a sine-like hum, not a low flute.
+- **A player breathes.** A flute line needs rests: two to four bars, then at least a beat of rest before the next phrase. A line with no rest for
+  eight bars sounds like a synth lead, however good its chiff. Let long notes be long: the vibrato arrives late (`vibDelay`: 0.6 s on the
+  shakuhachi) and is the life of a held note.
+- **Tonguing and slurs are the whole expression.** Every note is tongued (its chiff; its `scoop` on the shakuhachi and the ney; when it follows
+  a sounding note, a short dip of the air, so that repeated notes are heard as two) unless it carries `~` and follows the note before it
+  directly: then it is slurred, gliding to its pitch in `glide` s with no chiff and no new attack (`A4 - - - C5~ - - -`). Write slurs in
+  groups, the way a player phrases (`E5 - D5~ - C5~ - B4~ -`: one breath, one tongued note and three slurred), and tongue the notes that start
+  a phrase or carry a rhythm. The bansuri's and the ney's slides are long (0.25 and 0.3 s to come within a few percent of the interval:
+  a slow, singing glide), the tin whistle's a finger change (15 ms). `!` is a hard, breathy attack (the shakuhachi's burst, with a moment of the
+  overblown octave), `?` half breath (quiet, pure, airy), `'` short.
+- **Ornaments.** A cut (a very short higher note before the main one) or a tap (a lower one) is a grace note slurred into the main note: write
+  the line at `{ res: 8 }` (eight steps a beat: a step is a 32nd note) and put the grace note on one step, the main note slurred after it:
+  `G6 F#6~ - -` is a cut on F#6. A roll is a cut and a tap: `G6 F#6~ E6~ F#6~`.
+- **Where it carries.** `tin-whistle` and `concert-flute` carry over a dense mix: bright, little breath, their energy where the ear is
+  keenest. `shakuhachi`, `ney` and `pan-flute` belong in the quiet places (an intro, a breakdown, over a pad or a drone): much of their sound is
+  breath, 5 to 6 dB under the tone, which a dense mix covers, and what is left is a thin tone. `ocarina` is a toy, a child's tune over little.
+- **Chords and the mix.** `voices: 2` to `4` plays chords and duets (thirds and sixths sound best; every note is tongued and `~` is ignored);
+  two flutes a third apart can also be two channels, each with its own line and its own randomness. The flute is mono: place it with `pan`.
+  Give it a reverb send of 0.25-0.4 and, for the slow presets, a delay (0.1-0.15); `hp: 200` keeps the room under it clean.
+
+```ts run
+const shaku = s.flute('shakuhachi', { gain: -7, reverb: 0.4, delay: 0.1, pan: -0.15 });
+shaku.play(s.notes('D5! - - - - - - - F5 - - - E5~ - - - | D5 - - - - - - - - - - - . . . .'), S.verse); // a burst, a slur down, a long note, a breath
+const whistle = s.flute('tin-whistle', { gain: -8, reverb: 0.15 });
+whistle.play(s.notes('D6 - F#6 - A6 - F#6 - E6 - D6 - G6 F#6~ - - E6 - D6 - A5 - D6 - - - . . . . . .', { res: 8 }), S.drop); // G6 F#6~ is a cut
+const duet = s.flute({ preset: 'concert-flute', voices: 2 }, { name: 'duet', gain: -9, reverb: 0.3 });
+duet.play(s.notes('[C5,E5] - - - [D5,F5] - - - [E5,G5] - - - - - . .'), S.drop); // thirds on two pipes
+```
+
 The parameter tables and the presets of every instrument are in **Reference A** at the end of this guide; the presets are named for what they are for, so read the preset table of an instrument before you tweak parameters.
 
 ## 8. The mixer
@@ -607,6 +645,10 @@ check it in the probe's channel column.
 The brass is newer still and has not been balanced in a song either; start it by its role: a horn section or trumpet stabs like a lead (-6 to
 -8; in punk a little under the rhythm guitars, -6), the muted soloist like a lead (-7), french horns like a pad (-8 to -10), the tuba like a
 bass (-6), and check it in the probe's channel column.
+
+The flute is newer still: a lead (-6 to -8). `tin-whistle` and `concert-flute` over a dense mix about -7, `shakuhachi`, `ney` and
+`pan-flute` in a quiet place -6 to -8 (their breath counts in their loudness, so they read louder than they cut), `ocarina` -8; check it in the
+probe's channel column.
 
 Bright, busy parts (hats, shakers, tambourines, cymbals) are the usual cause of an overbright mix: the `high` and `air` columns of the probe
 show it (section 12).
@@ -1141,6 +1183,7 @@ second of audio.
 | voice: `vox-lead` / `throat` / `vocal-chop` in sixteenths at 150 BPM | 2 / 3.5 / 6 |
 | brass: `trumpet-section`, a 3-note chord (9 players) / `horn-section`, 3 notes with the octave (18 players) / `horns-epic`, 2 notes (8 players) | 5.5-6 / 10 / 5 |
 | brass: `muted-trumpet` / `plunger-trumpet` with its wah / any other soloist | 1.5-1.8 / 1.9 / 1.1-1.5 |
+| flute: one line, any preset / `voices: 4`, a 4-note chord | 1-1.5 / 4 |
 
 A mix of 12 busy channels costs 70-90 ms per second (11-14x real time); the sound check, which plays one instrument at a time, renders at
 about 33x. Idle channels cost nothing (instruments that are silent are skipped), so arrangements that bring instruments in and out are
@@ -1149,7 +1192,7 @@ stereo ladder filters (`filter: 'lp'`, the 12 dB state-variable filter, is cheap
 costs about 10 ms per second of audio whatever its `voices`: the cost is its two amps) and the acoustic kit's room (`room: 0.15` costs the same as
 `room: 0.8`; only 0 turns it off). On the voice a singer costs about 0.2 ms per second and a note about 1 ms (its source filters); a note with a
 vowel of its own (a `{ah}` articulation, `vowelEnv`, the legato soloists) has its own vocal tract, about 1 ms more, while the notes of a chord on the
-instrument's vowel share one. On the brass a player costs about 0.45 ms per second and a note about 0.4 ms more (its envelope and breath); the bell, the low-pass and the mute run once for the whole instrument, so a chord costs its players and little else. To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
+instrument's vowel share one. On the brass a player costs about 0.45 ms per second and a note about 0.4 ms more (its envelope and breath); the bell, the low-pass and the mute run once for the whole instrument, so a chord costs its players and little else. On the flute a pipe costs about 1 ms per second while it sounds (its tone about 0.7, its breath 0.3; the ocarina, with no breath, 0.8). To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
 of audio and as a multiple of real time): `node sandbox/album/run.mjs sandbox/album/lab/profile.ts src/audio/album/tracks/<id>.ts` (or a file in
 `sandbox/album/wip/`, or just the id of an album song).
 
@@ -1164,7 +1207,7 @@ octaves: 2 })` into a dotted-eighth delay; pads `supersaw-pad`; the hook on `sup
 for a half-time section put the snare only on beat 3 and use `dark-sustain` bass with long notes. Minor keys (E, F#, A, C#); the harmonic
 minor's raised seventh (`#7`, or the V chord `B7` in E minor) adds tension. Builds: section 10. Voices: `choir-ooh` low under the pads makes
 them darker and human; `robot` with a vowel per note (`A3{oo} C4{ah} E4{ee}`) is a machine motif that belongs to the genre; `vox-breathy` through
-a dotted-eighth delay for a melancholy hook; `monks` drones under a half-time section. Brass: the `muted-trumpet` is the noir city's soloist, slow and sparse over a pad with reverb 0.3 and a slap delay; `horns-epic` swells (long notes, `attack` 0.3) under a build; `trombone-section` low stabs doubled by the dark bass.
+a dotted-eighth delay for a melancholy hook; `monks` drones under a half-time section. Brass: the `muted-trumpet` is the noir city's soloist, slow and sparse over a pad with reverb 0.3 and a slap delay; `horns-epic` swells (long notes, `attack` 0.3) under a build; `trombone-section` low stabs doubled by the dark bass. Flute: the `shakuhachi` is the cry over the neon city, in the intro or a breakdown over a pad, slow, with long notes and reverb 0.4; a `concert-flute` hook doubled an octave over a synth lead cuts through a dense mix.
 
 **Goa trance (140-148 BPM).** Kick `psy-kick` four on the floor (`s.hits('X...X...X...X...')`). The rolling off-beat bass is
 `s.synth('psy-bass', { gain: -6, duck: 1 })` playing `prog.roots({ rhythm: '.xxx.xxx.xxx.xxx', len: 1, low: 28 })`, the three sixteenths after each
@@ -1181,7 +1224,7 @@ shows which of them to lower. Keys: `s.key('F#', 'phrygian')`, `'E', 'phrygian'`
 gives the exotic colour); a long build with a `riser` over the whole break (16 beats), a `reverse-crash` that ends on the drop, and a break without
 the kick for 4-16 bars. Voices: a `monks` or `throat` drone on the root in the break (`throat` with `overtone` stepped through 8 10 12 9 is a whistle tune over it, and the
 harmonic series is the genre's own scale), `chop-pad` with `vowelLfo: 1, vowelRate: 0.5` for pads that talk on the beat, `choir-high` in the
-euphoric breakdown. The brass has little place in Goa; a `french-horn` theme or a `horns-epic` swell can be the cinematic moment of a breakdown. A complete, balanced track: `sandbox/album/examples/goa.ts`.
+euphoric breakdown. The brass has little place in Goa; a `french-horn` theme or a `horns-epic` swell can be the cinematic moment of a breakdown. The flute has a place in Goa's world-music side: a `bansuri` or a `ney` line in `phrygian dominant` over the breakdown's pad (slurs, a delay 0.2), or a short `pan-flute` motif in the intro. A complete, balanced track: `sandbox/album/examples/goa.ts`.
 
 **Melodic dubstep (140-150 BPM, half time).** Kick `punchy-kick` or `808-kick` on beat 1 plus syncopations that stay off the snare
 (`X.........x.....`): in half time the snare owns beat 3, so a kick there would sit under it; `trap-snare` and `clap` only on beat 3 of each bar
@@ -1204,7 +1247,7 @@ The `yoi` preset is dark (almost nothing above 1.2 kHz): a talking growl that sh
 near 800 (`s.growl({ preset: 'yoi', vowel: 1, cutoff: 800 })`).
 The vocal chop is the genre's hook: `vocal-chop` in sixteenths and eighths from C4 to C6 with a syllable per note (`C5{ah} . E5{oh} G5{ee}`) and a
 delay, `chop-pad` for future-bass chords that pump (with `fx.pump`), `choir-aah` under the drop's supersaws, `vox-lead` for the breakdown's
-wordless hook. `horns-epic` states the theme in the intro or over the drop's chords (C3-F5, open fifths), and `trumpet-section` stabs with a fall (`{fall}`) are the hybrid-trap drop's brass hits. A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
+wordless hook. `horns-epic` states the theme in the intro or over the drop's chords (C3-F5, open fifths), and `trumpet-section` stabs with a fall (`{fall}`) are the hybrid-trap drop's brass hits. A `bansuri` or `shakuhachi` melody over the intro's chords, with a long delay, is the "eastern" colour of melodic dubstep; keep it out of the drop, where `concert-flute` (or `tin-whistle`) doubling the lead an octave up carries better. A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
 
 **Punk (170-200 BPM).** `acousticKit('punk-kit')`. A verse beat (the skate beat): kick `x.......x.x.....`, snare on 2 and 4 `....x.......x...`, closed
 hat eighths `x.x.x.x.x.x.x.x.`; a chorus beat: kick on every beat `x...x...x...x...`, snare on the off-beat eighths `..x...x...x...x.` (or on 2
@@ -1214,7 +1257,7 @@ bass: see "Writing guitar and bass guitar parts" in section 7. Keep the arrangem
 final chorus (a key change up a whole tone is a classic), stops and a ringing last chord. Starting gains that balance in the probe: kit -7,
 each guitar -4, bass guitar -5, lead -7 (a hard-panned single take reads 3 dB lower in the channel column than the same part centred, so compare
 the two guitars with each other). Loud and dense: `s.setMaster({ glue: 1, sat: 0.3 })`, trim with `AUTOTRIM=1`. Gang vocals: `gang-shout` "hey!" on beats 2 and 4
-of a chorus or at a stop (two takes, section 7), `whoa` for the "whoa-oh" singalong over the chorus chords (A3-E4, `~` between its notes). Ska punk's horns: `horn-section` (-6) on the off-beat stabs of the verse and in unison riffs with the guitars in the chorus, falls at the end of a phrase, and `trombone` slides (`~`) between them; for a Balkan brass-band bridge, `tuba` oom-pah under fast `trumpet-section` lines in `phrygian dominant` or `harmonic minor`.
+of a chorus or at a stop (two takes, section 7), `whoa` for the "whoa-oh" singalong over the chorus chords (A3-E4, `~` between its notes). Ska punk's horns: `horn-section` (-6) on the off-beat stabs of the verse and in unison riffs with the guitars in the chorus, falls at the end of a phrase, and `trombone` slides (`~`) between them; for a Balkan brass-band bridge, `tuba` oom-pah under fast `trumpet-section` lines in `phrygian dominant` or `harmonic minor`. Celtic punk: a `tin-whistle` reel in eighths, with cuts, in unison with the lead guitar in the chorus and alone at a stop (gain -7, a little reverb).
 
 ## 15. Honest notes on the instruments
 
@@ -1333,6 +1376,27 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   its vibrato and nothing else, so a long, quiet, exposed note is where it will sound synthetic first), the sections' beating on long held
   chords, the blat (a brassy bite, or a click?), and the `plunger-trumpet` (a talking trumpet, or a filter sweep?). There are no lip trills, no
   growls and no multiphonics, and the tone has no tonguing noise but the breath.
+- **Flute.** A tone with shaped noise, not a pipe: eight harmonics falling `a` dB each (28 dB at `tone` 0, 4 at 1; at `hollow` 1 every even
+  harmonic 20 dB under the odd one above it), breath pressure moving `a` (velocity 40 dB a harmonic per unit, the envelope 12, the tremolo 40,
+  the chiff 8), and noise through three band-passes (Q 5) at the fundamental and the next two harmonics plus a one-pole high-pass at 4 kHz. There
+  is no jet, no bore and no feedback between them, so nothing in it can overblow by itself, crack, or move from one register to another the way a
+  pipe does; the overblown octave of an accent is a bump on the second harmonic. Three things were added to the design for a measured reason: the
+  chiff grows with `breath` (x(1 + breath): without it the pan flute's and the ney's bursts measured 9 to 10 dB over their breathy sustains,
+  under the 10 the design asks) and lasts longer on a slow attack (a time constant of 8 ms plus 0.4 times the attack); from silence the tone
+  speaks after its chiff (up to 25 ms, 20 ms at `chiff` 1), as a flue pipe does; and a tongued note that follows a sounding one dips the air 9 dB
+  for 8 ms, so that repeated notes are heard as two. Measured (`sandbox/album/lab/flute-lab.ts`): the pitch is exact (0.21 cents at worst over
+  every preset's register); the first six harmonics of a held note at velocity 0.8 match the preset's table within 0.01 dB (the table is exact,
+  it is what the tone is made from), and `hollow` 1 puts the even ones 20 dB under their neighbours; the breath's strongest sixth-octave band
+  sits at the fundamental (within 0.05 octaves) for notes an octave apart, the breath 5 to 6 dB under the tone for the shakuhachi, the pan flute
+  and the ney, 13 for the bansuri, 17 for the concert flute, 25 for the tin whistle. A tongued note's noise-to-tone ratio in its first 60 ms is
+  11 to 22 dB over its sustain's (the ney's first note and the pan flute the least), a slurred note's within 1 dB of it, and a slur's level dips
+  at most 0.3 dB; a slur up a minor third comes within 20 cents in 10 ms (tin whistle) to 270 ms (ney). The shakuhachi's scoop starts a semitone
+  low and is on its note after 0.13 s. Velocity 1 against 0.3 raises the centroid 0.34 to 0.73 octaves on every preset but the ocarina, which
+  stays a sine at any velocity (0.00). An accent's second harmonic rises 10 dB in its first 70 ms. Every preset is calibrated to -20 LUFS; the
+  breathy presets peak 13-14 dB over their loudness (the chiff and the breath are noise), the others 9-10 (the ocarina, a sine, none). Where an
+  ear should check first: the shakuhachi (is its burst a muraiki or a puff of static? is its breath, 6 dB under the tone, a breathy flute or a
+  flute in a hiss?), the ney (the same question, and is its reedy tone a ney or an oboe?), the tongue's dip on fast repeated notes, and a long
+  exposed note on any preset, where the steady tone gives it away first.
 
 ## 16. Adding the track to the album
 
