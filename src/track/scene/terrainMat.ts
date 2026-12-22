@@ -398,7 +398,6 @@ const LOOKS: Record<string, TerrainLook> = {
     canopy: [0.9, 140, 800, 0.15],
     canopyCol: [0.045, 0.08, 0.04],
   },
-  // canyon country: rock wherever the ground tilts, and no forest on any far hill (the ground's own colours are XR_MESA's)
   // downland sown in squares (XR_BOARD paints the crops): no forest on any far hill, the board runs to the horizon
   alice: {
     tint: [1.0, 1.62, 2.5],
@@ -408,6 +407,7 @@ const LOOKS: Record<string, TerrainLook> = {
     canopy: [0, 260, 1100, 1],
     canopyCol: [0.05, 0.095, 0.035],
   },
+  // canyon country: rock wherever the ground tilts, and no forest on any far hill (the ground's own colours are XR_MESA's)
   solstice: {
     tint: [1.3, 1.2, 0.8],
     rockRange: [0.3, 0.62],

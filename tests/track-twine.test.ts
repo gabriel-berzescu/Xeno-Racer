@@ -10,6 +10,7 @@ import { ALICE_BOARD } from '../src/track/defs/alice';
 import { lampMasts, roadSide, type Blocked } from '../src/track/scene/giantsPlace';
 import { PROXY_HEIGHT, slideToSun } from '../src/track/scene/giantsShade';
 import { twineBarkPixels } from '../src/track/scene/twineMat';
+import { Land, planBrooks } from '../src/track/scene/countryPlan';
 import { cameraViews, COIL, placeFloor, placeTwins, twineInside } from '../src/track/scene/twinePlace';
 import { HAND, NO_PROBE, TwineShade, TwinShape } from '../src/track/scene/twineShade';
 import { emitArch, emitCarpet, emitSnail, emitTuft, emitTwin, PROBE_FROM, TILE, TILES, TWINE_LODS, TwineBuf } from '../src/track/scene/twineTree';
@@ -102,6 +103,22 @@ describe('the Twine: where it stands', () => {
     const shy = placeTwins(rt, def, { ground: open.ground, view });
     expect(shy.twins.filter((t) => t.kind !== 'young').length).toBeGreaterThan(old.length * 0.9);
     for (const t of shy.twins) expect(view(t.x, t.z, t.r * (COIL + 1))).toBe(false);
+  });
+
+  it('keeps off the brook that runs beside the leg after the Knight, trees, flowers and floor, with a bank on each side', () => {
+    const water = planBrooks(new Land(rt, rt.def.scenery!.country!)).flatMap((c) => c.pts).filter((p) => twineInside(def, p.x, p.z) > -10);
+    expect(water.length).toBeGreaterThan(5);
+    const half = rt.def.scenery!.country!.brooks.width / 2;
+    const wet: Blocked['ground'] = (x, z, m) => water.some((p) => Math.hypot(x - p.x, z - p.z) < half + 0.9 + 3 + m);
+    const dry = { ground: wet, view: open.view };
+    const w = placeTwins(rt, def, dry);
+    expect(w.arches.length).toBe(def.arches!.length);
+    const f = placeFloor(rt, def, w.twins, dry);
+    for (const p of water) {
+      for (const t of w.twins) expect(Math.hypot(t.x - p.x, t.z - p.z) - t.root).toBeGreaterThan(half + 2);
+      for (const c of f.carpet) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.s * 0.9).toBeGreaterThan(half + 3);
+      for (const c of [...f.bells, ...f.ferns]) expect(Math.hypot(c.x - p.x, c.z - p.z)).toBeGreaterThan(half + 3);
+    }
   });
 
   it('grows bluebells, ferns and nothing else inside the barriers, and thins out with the quality tier', () => {

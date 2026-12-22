@@ -57,7 +57,8 @@ export function buildTwine(ctx: Ctx, cams: TrackScene['tvCameras'] = []): THREE.
   group.name = 'twine';
   const tier = ctx.q.tier;
   const blocked: Blocked = {
-    ground: (x, z, m) => ctx.reserved.some((r) => r(x, z, m)),
+    // (three metres more than was asked: a brook has its bank, a hedge its headland)
+    ground: (x, z, m) => ctx.reserved.some((r) => r(x, z, m + 3)),
     view: cameraViews(rt, cams),
   };
   const { twins, arches } = placeTwins(rt, def, blocked, SHARE[tier]);

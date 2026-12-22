@@ -660,7 +660,7 @@ thousand years from now. The three rings before it were worlds, each ten times f
 of all is a hoop ninety metres across with a looking-glass in it, standing over the start straight (`TrackInfo.alice`: the section above
 says what it does to whoever drives through it). Light takes as long to cross that distance as the place is far ahead in time, so the
 galaxy in its sky is ours as it is on the evening the game is played. The land is the chessboard country of *Through the Looking-Glass*,
-the twelve corners are the book's twelve chapters in their order, and the race is a heritage event as on the rings before it. A circuit
+a lap is the book's twelve chapters in their order (the glass, ten chapters in twelve corners, the line), and the race is a heritage event as on the rings before it. A circuit
 that is not this one gets the objects, numbers and shader programs it had.
 
 - **The lap** (`src/track/defs/alice.ts`): clockwise, 5.11 km, twelve corners, twenty metres of relief. The start straight is 1.18 km: a
@@ -736,6 +736,39 @@ that is not this one gets the objects, numbers and shader programs it had.
     terrain's `XR_WOOD`, its discs `TwineDef.floor`, its colour `uWoodTint`.
   - **Cost** (High): 205 000 triangles, the stand-ins among them (about 250 000 drawn, since those go into three cascades), nine or ten
     draw calls, five materials; 129 000 on Low. A move of the sun costs some 0.15 to 0.3 s, at the start only.
+
+## What the farmers put on the board: Alice Ring
+
+What the farmers of Alice Ring put on their board (`SceneryDef.country`, `src/track/scene/country*.ts`, `src/track/defs/aliceCountry.ts`,
+`tests/track-country.test.ts`). A place is given as [file, rank] on the board; where a thing stands on the ground, and what is free, is
+worked out when the scene is built (`countryPlan.ts`: no three.js in it, and the tests read the same plan), so a change of the land moves
+what stands on it and no height is written down anywhere.
+
+- **One rule for the hand of everything**: on the first lap things go with the clock and climb to the right. The mills turn clockwise and
+  their stairs are right-handed screws, the bales are rolled outward with the clock, the clipped knights look to the driver's right, the
+  clock is an ordinary clock, the poem is in mirror writing. In the glass every one of them is the other way about.
+- **The mills** (`countryMill.ts`): thirteen, 49 m to the tip of a sail, never nearer a barrier than their height and half again
+  (`MILL_CLEAR`). A rotor seen from behind goes the other way, which would make a liar of it on both laps: so there is no common wind, and
+  each mill is turned to the stretch of road it is looked at from (`watchers`, `planMills`: the weighted sum of the ways to everyone who
+  has it within 35 degrees of straight ahead). One stands dead ahead of the grid. The sails are one instanced mesh, turned on the CPU
+  (thirteen matrices a frame); a band of the other colour along the leading edge says which way it goes, and so does the parapet of the stair,
+  a stripe that slants one way from wherever it is seen. After dark lamps stand up the stair and along the sails.
+- **The hedges** (`countryHedge.ts`) on every file and **the brooks** (`countryBrook.ts`) on every rank run 1.5 km out from the road and are
+  thinned with the distance (3 m to 42 m a step). A line stops at the road's own ground, the lake, a farm, and the ground named in
+  `keep` (the wood). Where the road lies on a brook's line the brook is moved over beside it (`brooks.beside`): along the Red Queen it lies on
+  the right, the side the sun goes down on. A hedge that stops at the road ends in a clipped piece, a chess knight or a corkscrew; a brook that
+  does ends in a head of stone with an arch. Gnat goes over a beck (`brooks.becks`) between two parapets. The water is the lake's program.
+- **The farms** (`countryFarm.ts`) are one drawing, built as drawn on white squares and as its mirror image, in red, on red ones: `Frame` in
+  `countryKit.ts` has a mirror. The first two face each other across the Red Queen and are each other's reflection in her.
+- **What is written** (`countryPrint.ts`): one 2048 px atlas and one mesh for the poem, the four dials, the finger-post and the faces of the
+  bales. The clock's hands are drawn in the fragment shader from the driver's own time of day.
+- **Trees** (poplars and willows by the water, standard oaks in the hedges, an orchard behind each farm) are handed to the tree system
+  (`ctx.extraTrees`): no draw call of their own.
+- **No shader after the start** holds: `renderer.info.programs` is 76 on the grid of a twelve-car race at dusk and 76 a lap later. Three of them
+  are the country's (`xr-country-v1` plain and instanced, `xr-country-print-v1`); the brooks run on the lake's program.
+- **Cost** (High, 1920x1080, that race): ten meshes, about 165 000 triangles in all; switching the block off at five places of the lap takes away
+  5 to 16 draw calls and 100 000 to 200 000 triangles, the sun's cascades included, and 0 to 0.7 ms of a frame.
+
 
 ## The Mammoth: all-wheel drive and the all-terrain tyre
 
