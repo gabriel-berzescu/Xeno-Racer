@@ -405,7 +405,7 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
   const canopyCol = new THREE.Vector3(...look.canopyCol);
   const neon = ctx.rt.def.scenery?.city?.style === 'neon';
   const shore = ctx.rt.def.terrain.ocean;
-  const groves = ctx.rt.def.scenery?.giants?.wood?.groves;
+  const groves = ctx.rt.def.scenery?.giants?.wood?.groves ?? ctx.rt.def.scenery?.twine?.floor;
   const mesa = !!ctx.rt.def.terrain.canyon;
   const uCityNight = { value: 0 };
   mat.onBeforeCompile = (shader) => {

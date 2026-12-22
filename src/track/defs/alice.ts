@@ -44,6 +44,7 @@ import type { LayoutReport, TStep } from '../layout';
 import { polyLayout, turtleVerts } from '../layout';
 import { DEG } from '../math';
 import type { Band, BarrierKind, Key, Pvi, SideStyle, TerrainParams, TrackDef, Zone } from '../types';
+import { aliceTwine } from './aliceTwine';
 import { band, m } from './dsl';
 
 const g = (w: number): Band => band('grass', w);
@@ -240,6 +241,7 @@ export const alice: TrackDef = {
       { corner: 'Shaking', dist: [100, 50] },
     ],
     // downland: a few oaks and birches in the folds, poplars where the brooks run; the wood on the eighth square is its own
+    twine: aliceTwine(ALICE_BOARD),
     vegetation: { species: [['oak', 0.5], ['poplar', 0.3], ['birch', 0.2]], density: 0.5, forestThreshold: 0.14, forestScale: 170, clearance: 9, ramp: 30, reach: 380, slopeMax: 0.5, scale: 12 },
   },
 };

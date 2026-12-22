@@ -27,6 +27,7 @@ import { buildGiants } from './giants';
 import { buildFleet } from './fleet';
 import { buildMesa } from './mesa';
 import { buildOasis } from './oasis';
+import { buildTwine } from './twine';
 import { loadTextures } from './textures';
 import { setupWet, tintScene } from './wet';
 
@@ -107,6 +108,9 @@ export async function buildTrackScene(rt: TrackRuntimeImpl, opts: TrackSceneOpti
   // a canyon circuit's birds, its people's shade and the night in its tunnel (before the trees: they keep off the masts)
   const oasis = buildOasis(ctx);
   if (oasis) root.add(oasis);
+  // a board circuit's wood of wound trees (before the trees: they keep out of it)
+  const twine = buildTwine(ctx);
+  if (twine) root.add(twine);
   await yieldFrame();
 
   ctx.progress(0.3, 'terrain');
