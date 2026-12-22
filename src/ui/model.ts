@@ -28,6 +28,7 @@ import type {
   TrackInfo,
   Weather,
 } from '../core/contracts';
+import { fitLaps } from '../core/alice';
 import { applyAssistPreset, ASSIST_PRESETS, assistsOfSeat, matchAssistPreset, type AssistPreset } from '../core/aids';
 import { forecastAllowed, sanitizeForecast } from '../core/forecast';
 import { DEFAULT_SETTINGS, QUALITY_PRESETS } from '../core/settings';
@@ -505,7 +506,7 @@ export function defaultSetup(mode: SetupMode, tracks: readonly TrackInfo[], cars
     trackIndex,
     carIndex,
     liveryIndex,
-    laps: prev?.laps ?? track?.defaultLaps ?? 3,
+    laps: setupLaps(prev?.laps ?? track?.defaultLaps ?? 3, track),
     // (what a one-player setup left behind may be more than a grid of two humans has room for)
     opponents: racing ? clamp(prev?.opponents ?? 7, 0, opponentLimit(players)) : 0,
     difficulty: prev?.difficulty ?? 'amateur',
@@ -521,9 +522,12 @@ export function defaultSetup(mode: SetupMode, tracks: readonly TrackInfo[], cars
   };
 }
 
+/** Laps a race on this circuit can have, from what was asked for: within the limits, and even where it has a looking-glass (src/core/alice.ts). */
+export const setupLaps = (laps: number, track: TrackInfo | undefined): number => fitLaps(track, clamp(Math.round(laps), LAPS_MIN, LAPS_MAX), LAPS_MAX);
+
 /** When the player picks another track, laps and time of day follow that track's defaults. */
 export function applyTrackDefaults(s: SetupState, track: TrackInfo): void {
-  s.laps = clamp(track.defaultLaps, LAPS_MIN, LAPS_MAX);
+  s.laps = setupLaps(track.defaultLaps, track);
   s.timeOfDay = track.defaultTimeOfDay;
 }
 
@@ -586,7 +590,7 @@ export function buildRaceConfig(
     trackId: track.id,
     carId: lone2 ? car2.id : car.id,
     livery: lone2 ? livery2 : liveryFor(preset, playerName),
-    laps: info.usesLaps ? clamp(Math.round(s.laps), LAPS_MIN, LAPS_MAX) : 0,
+    laps: info.usesLaps ? setupLaps(s.laps, track) : 0,
     // (what the setup's stepper allowed: ten beside two players, and no more when one of the two then sits out)
     opponents: info.usesOpponents ? clamp(Math.round(s.opponents), 0, opponentsMax(s)) : 0,
     difficulty: info.usesDifficulty ? s.difficulty : 'amateur',

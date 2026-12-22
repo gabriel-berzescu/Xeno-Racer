@@ -343,7 +343,8 @@ function buildPits(ctx: Ctx, bufs: Bufs, mats: PropMats, road: TrackMaterials): 
   const rows = standRowsPit(ctx, sgn, i0, i1, (k) => S.wall[k] + 0.4 + laneW + 0.8);
   const H = 7.6;
   const front: Parameters<typeof extrude>[2] = [{ q0: 0, y0: -0.4, q1: 0, y1: H, n: [-1, 0], v0: -0.4, v1: H }];
-  extrude(buf(bufs, 'facade'), rows, front, 1 / 12, 1 / 8, false);
+  // (the lettering over the garages is read from the road, as the sign on the tower is: against the lap where the pits are on the right)
+  extrude(buf(bufs, 'facade'), rows, front, sgn / 12, 1 / 8, false);
   const depth = 17;
   const roof: Parameters<typeof extrude>[2] = [
     { q0: -5.4, y0: H + 0.4, q1: depth, y1: H + 0.4, n: [0, 1], v0: 0, v1: 1 },
@@ -385,7 +386,9 @@ function buildPits(ctx: Ctx, bufs: Bufs, mats: PropMats, road: TrackMaterials): 
   // sign band on the tower
   const sb = buf(bufs, 'sign');
   const cs = new THREE.Vector3(rowT.x - rowT.ox * 0.08, rowT.y + 13.4, rowT.z - rowT.oz * 0.08);
-  panel(sb, cs, 9.5, 1.45, az, ay, ax.clone().negate());
+  // (it is read from the road: the writing runs to the right of whoever looks at it from there, which is along the lap where the pits are
+  // on the left and against it where they are on the right. It ran along the lap on both, and was mirror writing on three circuits.)
+  panel(sb, cs, 9.5, 1.45, new THREE.Vector3().crossVectors(ax, ay), ay, ax.clone().negate());
   // reserve ground behind the pits
   for (let k = 0; k < rows.length; k += 5) {
     const r = rows[k];

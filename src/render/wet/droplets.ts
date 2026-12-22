@@ -50,7 +50,15 @@ const float W_A1 = 2.45;             // far end of the sweep
 const float W_R0 = 0.16;             // blade from this far from the pivot ...
 const float W_R1 = 1.02;             // ... to this far (picture heights)
 
+#ifdef XR_ALICE
+// through a looking-glass this picture is shown turned over, and the driver's own car is as it always was: the wiper is drawn the other way round
+uniform float uHand;
+vec2 wiperPivot() { return vec2(uAspect * (0.5 - 0.03 * uHand), 0.2); }
+#define WIPER_HAND(d) d.x *= uHand;
+#else
 vec2 wiperPivot() { return vec2(uAspect * 0.47, 0.2); }
+#define WIPER_HAND(d)
+#endif
 // pause between sweeps: a few seconds in light rain, none in a storm
 float wiperDwell() { return mix(2.4, 0.12, smoothstep(0.6, 0.95, uRain)); }
 float wiperPeriod() { return 2.0 * W_OUT + wiperDwell(); }
@@ -66,6 +74,7 @@ float wiperAngle(float t) {
 float sinceWiped(vec2 p, float t) {
   if (uWiper < 0.5) return 1e4;
   vec2 d = p - wiperPivot();
+  WIPER_HAND(d)
   float r = length(d);
   if (r < W_R0 || r > W_R1) return 1e4;
   float a = atan(d.y, d.x);
@@ -94,6 +103,7 @@ vec4 wiperBlade(vec2 uv) {
   float a = wiperAngle(uTime);
   vec2 dir = vec2(cos(a), sin(a));
   vec2 d = uv - wiperPivot();
+  WIPER_HAND(d)
   float along = dot(d, dir);
   float across = abs(d.x * dir.y - d.y * dir.x);
   if (along < 0.0 || along > W_R1 + 0.01) return vec4(0.0);
@@ -448,13 +458,16 @@ export class DropletPass extends Pass {
   wiper = true;
   readonly sky = { r: 0.1, g: 0.1, b: 0.1 };
 
-  constructor() {
+  /** `alice`: the circuit has a looking-glass, and the wiper can be the other way round (`hand` -1). */
+  constructor(alice = false) {
     super('DropletPass');
     this.needsSwap = true;
     this.needsDepthTexture = true;
     this.material = new ShaderMaterial({
       name: 'xr.droplets',
+      ...(alice ? { defines: { XR_ALICE: '' } } : {}),
       uniforms: {
+        ...(alice ? { uHand: { value: 1 } } : {}),
         tScene: { value: null as Texture | null },
         tDepth: { value: null as Texture | null },
         uNearFar: { value: new Vector2(0.05, 4000) },
@@ -491,6 +504,12 @@ export class DropletPass extends Pass {
   override setDepthTexture(depthTexture: Texture | null): void {
     this.depthTexture = depthTexture;
     this.material.uniforms.tDepth.value = depthTexture;
+  }
+
+  /** Which way round the wiper is drawn (only with `alice`). */
+  set hand(v: 1 | -1) {
+    const u = this.material.uniforms.uHand;
+    if (u) u.value = v;
   }
 
   /** Advance the drop animation (call once per frame while enabled). */

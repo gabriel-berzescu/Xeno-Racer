@@ -178,6 +178,9 @@ vec3 xrGrade(vec3 scene) {
 `;
 
 const finalFragment = /* glsl */ `
+#ifdef XR_ALICE
+uniform float silver;
+#endif
 ${GRADE_GLSL}
 uniform float vignette;
 uniform float dither;
@@ -193,6 +196,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   c *= vig;
 
   c = srgbEncode(clamp(c, 0.0, 1.0));
+#ifdef XR_ALICE
+  // through the looking-glass: a blink of silver
+  c = mix(c, mix(vec3(0.70, 0.74, 0.78), vec3(0.36, 0.40, 0.47), night), silver);
+#endif
 
   // triangular-PDF dither (one LSB) to kill banding in the sky gradient
   float n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -206,10 +213,13 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 export type ToneMapMode = 'agx' | 'aces';
 
 export class FinalEffect extends Effect {
-  constructor() {
+  /** `alice`: the circuit has a looking-glass, and the picture its silver (a program of its own: no other circuit's changes). */
+  constructor(alice = false) {
     super('FinalEffect', finalFragment, {
       blendFunction: BlendFunction.SRC,
+      ...(alice ? { defines: new Map([['XR_ALICE', '']]) } : {}),
       uniforms: new Map<string, Uniform>([
+        ...(alice ? [['silver', new Uniform(0)] as [string, Uniform]] : []),
         ['exposure', new Uniform(1)],
         ['tmMode', new Uniform(0)],
         ['saturation', new Uniform(1.12)],
@@ -253,6 +263,11 @@ export class FinalEffect extends Effect {
   }
   set seed(v: number) {
     this.u('seed').value = v;
+  }
+  /** The blink of silver on the way through a looking-glass, 0..1 (only with `alice`). */
+  set silver(v: number) {
+    const u = this.uniforms.get('silver');
+    if (u) u.value = v;
   }
   /** Night (mesopic) colour shift of the dim parts of the scene, 0..1. */
   set night(v: number) {

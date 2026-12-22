@@ -42,6 +42,8 @@ const LIMITS: Record<string, Limits> = {
   halcyon: { minRadius: 40, maxGrade: 0.07, minCrestR: 600, minSagR: 500, maxBankDeg: 4.5, elev: [20, 26], length: [5200, 5550], maxFieldStep: 1.0 },
   // (canyon country: beyond the barrier the ground is a cliff, and is meant to be)
   solstice: { minRadius: 30, maxGrade: 0.08, minCrestR: 600, minSagR: 500, maxBankDeg: 4.5, elev: [58, 66], length: [4900, 5150], maxFieldStep: 6.0 },
+  // downland: 5.1 km, 20 m of relief, an R36 hairpin, a blind crest
+  alice: { minRadius: 30, maxGrade: 0.085, minCrestR: 600, minSagR: 500, maxBankDeg: 4.5, elev: [17, 23], length: [5000, 5250], maxFieldStep: 1.0 },
 };
 
 function newGround(): GroundSample {

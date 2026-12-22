@@ -447,21 +447,21 @@ describe('Solstice Ring in the menus', () => {
     expect(info.megacity).toBeUndefined();
     expect(info.defaultTimeOfDay).toBe('golden');
     expect(TRACKS.filter((t) => t.info.orbital?.shades).map((t) => t.info.id)).toEqual(['solstice']);
-    expect(TRACKS[TRACKS.length - 1].info.id).toBe('solstice');
+    expect(TRACKS[TRACKS.length - 2].info.id).toBe('solstice');
     expect(new Set(TRACKS.map((t) => t.info.color.toLowerCase())).size).toBe(TRACKS.length);
     expect(new Set(TRACKS.map((t) => trackCode(t.info.name))).size).toBe(TRACKS.length);
   });
 
-  it('is the last round of the Xeno Cup: once, at dusk, on a clear day, with nothing in the forecast (a season that began in a golden hour ends in the last light)', () => {
+  it('is the last round but one of the Xeno Cup (Alice Ring comes after it): once, at dusk, on a clear day, with nothing in the forecast (the last light of a season that ends in a night)', () => {
     const rounds = CALENDAR.map((c, i) => ({ ...c, i })).filter((c) => c.trackId === 'solstice');
-    expect(rounds.map((r) => [r.i, r.environment.timeOfDay, r.environment.weather, r.forecast ?? 'stable'])).toEqual([[CALENDAR.length - 1, 'dusk', 'clear', 'stable']]);
+    expect(rounds.map((r) => [r.i, r.environment.timeOfDay, r.environment.weather, r.forecast ?? 'stable'])).toEqual([[CALENDAR.length - 2, 'dusk', 'clear', 'stable']]);
     expect(CALENDAR[0].environment.timeOfDay).toBe('golden');
-    // one round at each circuit, and the three off the ground last, each further into the years to come
+    // one round at each circuit, and the four off the ground last, each further into the years to come
     expect(CALENDAR.length).toBe(TRACKS.length);
-    expect(CALENDAR.slice(-3).map((c) => c.trackId)).toEqual(['hyperion', 'halcyon', 'solstice']);
+    expect(CALENDAR.slice(-4).map((c) => c.trackId)).toEqual(['hyperion', 'halcyon', 'solstice', 'alice']);
     const tracks = TRACKS.map((t) => t.info);
     const def = championshipDef(tracks);
-    const last = def.rounds[def.rounds.length - 1];
+    const last = def.rounds[def.rounds.length - 2];
     expect(last.trackId).toBe('solstice');
     expect(last.laps.standard).toBe(lapsFor(info.defaultLaps, 'standard'));
     const car = CARS[0];
@@ -474,8 +474,8 @@ describe('Solstice Ring in the menus', () => {
       seed: 4242,
     });
     expect(isPlayable(state, TRACKS.map((t) => t.info.id), CARS.map((c) => c.id))).toBe(true);
-    const cfg = roundConfig(state, def.rounds.length - 1);
-    expect(cfg).toMatchObject({ mode: 'race', trackId: 'solstice', environment: { timeOfDay: 'dusk', weather: 'clear' }, championship: { round: 9, rounds: 9 } });
+    const cfg = roundConfig(state, def.rounds.length - 2);
+    expect(cfg).toMatchObject({ mode: 'race', trackId: 'solstice', environment: { timeOfDay: 'dusk', weather: 'clear' }, championship: { round: 9, rounds: 10 } });
     expect(cfg.forecast).toBeUndefined();
     // at dusk the foil's edge is across the sun: an ember of what noon has, and the floodlights are on
     const ember = shadeLight(shades, SHADE_PHASE.dusk);

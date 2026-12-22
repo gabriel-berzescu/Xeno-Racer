@@ -18,7 +18,7 @@ import { sunGlow } from './trees';
 // ── the bark ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Value noise that repeats after (px, py) cells: 0..1. */
-function pnoise(x: number, y: number, px: number, py: number, seed: number): number {
+export function pnoise(x: number, y: number, px: number, py: number, seed: number): number {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
   const fx = x - ix;
@@ -90,7 +90,7 @@ export function barkPixels(W = 256, H = 512): { color: Uint8Array; normal: Uint8
   return { color, normal, width: W, height: H };
 }
 
-function tiling(data: Uint8Array, w: number, h: number, srgb: boolean, aniso: number): THREE.DataTexture {
+export function tiling(data: Uint8Array, w: number, h: number, srgb: boolean, aniso: number): THREE.DataTexture {
   const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -313,7 +313,7 @@ function paintLitter(g: CanvasRenderingContext2D, ox: number, rnd: () => number)
  * chain turns grey at the cut-out edges) and whose levels keep the coverage of the alpha test (foliage.ts does the same for the
  * game's trees).
  */
-function atlasTexture(c: HTMLCanvasElement, tiles: number, aniso: number, cutoff: number): THREE.DataTexture {
+export function atlasTexture(c: HTMLCanvasElement, tiles: number, aniso: number, cutoff: number): THREE.DataTexture {
   const w = c.width;
   const h = c.height;
   const src = c.getContext('2d')!.getImageData(0, 0, w, h).data;

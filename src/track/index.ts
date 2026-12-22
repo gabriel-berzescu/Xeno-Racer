@@ -7,6 +7,7 @@ import type { TrackEntry, TrackScene, TrackSceneOptions } from '../core/systems'
 import { buildRuntime } from './build';
 import { aurelia } from './defs/aurelia';
 import { brennwald } from './defs/brennwald';
+import { alice } from './defs/alice';
 import { halcyon } from './defs/halcyon';
 import { solstice } from './defs/solstice';
 import { hyperion } from './defs/hyperion';
@@ -17,7 +18,7 @@ import { xenon } from './defs/xenon';
 import type { TrackRuntimeImpl } from './runtime';
 import type { TrackDef } from './types';
 
-const DEFS: Record<string, TrackDef> = { aurelia, kuroyama, brennwald, portovela, isvik, xenon, hyperion, halcyon, solstice };
+const DEFS: Record<string, TrackDef> = { aurelia, kuroyama, brennwald, portovela, isvik, xenon, hyperion, halcyon, solstice, alice };
 
 export const TRACKS: TrackEntry[] = Object.values(DEFS).map((d) => ({ info: d.info }));
 

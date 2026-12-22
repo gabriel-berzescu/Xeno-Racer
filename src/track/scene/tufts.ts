@@ -150,7 +150,7 @@ ${GRASS_MACRO_GLSL}`,
   // (no grass on the sand of an island's beaches)
   const beach = rt.def.terrain.ocean ? 2.3 : 0.5;
   // (and little grass under an old wood: one tuft in six, where the light gets in)
-  const groves = rt.def.scenery?.giants?.wood?.groves ?? [];
+  const groves = rt.def.scenery?.giants?.wood?.groves ?? rt.def.scenery?.twine?.floor ?? [];
   const inWood = (x: number, z: number): boolean => groves.some((g) => Math.hypot(x - g.x, z - g.z) < g.r * Math.sqrt(g.density ?? 1) - 14);
   const b = rt.bounds;
   const pad = 130 + rt.maxWall;

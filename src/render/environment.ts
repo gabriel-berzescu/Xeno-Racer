@@ -2,7 +2,7 @@
  * Environment solver (owner: render). Pure maths, no three.js: turns (TimeOfDay, Weather) into the
  * numbers the sky shader, light rig, fog and tone mapper consume. Cached per (tod, weather).
  */
-import { WEATHER_WATER, type EnvironmentSettings, type OrbitalRing } from '../core/contracts';
+import { WEATHER_WATER, type EnvironmentSettings, type HomeGalaxy, type OrbitalRing } from '../core/contracts';
 import { computeSkyModel, FOG_TABLE_SIZE, type RGB, type SkyModel } from './atmosphere';
 import { GREAT, GREAT_PHASE, greatHour, ORBITAL, ORBITAL_PHASE, orbitalHour, orbitalLight, orbitalLook, orbitalRingLight, orbitalSun, orbitalTurn, shadeHour, SHADE_PHASE, SOLAR, type OrbitalLook } from './orbital';
 import { directionFromAngles, TOD, TOD_WINTER, WEATHER, WEATHER_WINTER, type TodPreset, type WeatherPreset } from './presets';
@@ -68,6 +68,8 @@ export interface EnvSolution {
    * horizon. The fog table, the haze, the deck's colours and the sky's ambient already carry their share of it.
    */
   city: RGB;
+  /** How much of the galaxy shows over a circuit far outside it (`EnvironmentSettings.home`): 0 by day and under cloud, 1 in a clear night. */
+  home: number;
   /** The horizontal direction (x, z, unit) the bright side of the sky and of the haze is at: the sun's, or at night the moon's. */
   skyAz: [number, number];
   /** Inside an orbital ring: what the sky draws the ring with (null everywhere else). */
@@ -119,7 +121,7 @@ export function lightningStrength(distanceKm: number): number {
 }
 
 export function envKey(s: EnvironmentSettings): string {
-  return `${s.winter ? 'winter/' : s.megacity ? 'megacity/' : s.orbital ? `orbital${s.orbital.radius}/` : ''}${s.timeOfDay}/${s.weather}`;
+  return `${s.winter ? 'winter/' : s.megacity ? 'megacity/' : s.orbital ? `orbital${s.orbital.radius}/` : s.home ? `home${s.home.azDeg}:${s.home.elDeg}/` : ''}${s.timeOfDay}/${s.weather}`;
 }
 
 /**
@@ -128,6 +130,25 @@ export function envKey(s: EnvironmentSettings): string {
  * kilometre away stand in haze): by day a little, after dark a good deal more. Dials, like the presets.
  */
 export const MEGACITY = { glow: [0.03, 0.0105, 0.046] as RGB, fogDay: 1.3, fogNight: 2.3, stars: 0.9 };
+
+/**
+ * The night of a place far outside the galaxy (`EnvironmentSettings.home`). The galaxy's light is the colour of all its stars
+ * together, which is nearly white and a little warm (not the blue of moonlight, which is the sun's own light seen by dark-adapted
+ * eyes), and it is drawn far brighter than it would be: the whole of it is as bright as one bright star, and a full moon is a
+ * hundred and eighty thousand times that. The picture is exposed for it, as a camera would be, and the ground is lit to match.
+ */
+export const HOME = {
+  /** The light it casts, as a share of a moonlit night's. */
+  light: 0.8,
+  colour: [0.96, 0.9, 0.8] as RGB,
+  /** It comes out as the stars would, twice as early: it is the first thing in the dusk, and the only one. */
+  early: 2,
+};
+
+/** The hour of a place far outside the galaxy: the game's own, but the light of its night comes from the galaxy, where that stands. */
+function homeHour(home: HomeGalaxy, tod: TodPreset): TodPreset {
+  return tod.moon ? { ...tod, elDeg: home.elDeg, azDeg: home.azDeg, sunE: tod.sunE * HOME.light, lightRGB: HOME.colour } : tod;
+}
 
 /** The ring a circuit's settings put it in, if any (a winter or megacity circuit is not in one). */
 function ringOf(settings: EnvironmentSettings): OrbitalRing | null {
@@ -140,7 +161,7 @@ export async function solveEnvironment(settings: EnvironmentSettings, yieldFn?: 
   if (hit) return hit;
   const ring = ringOf(settings);
   const tod = ring ? (ring.shades ? shadeHour(ring, settings.timeOfDay) : ring.great ? greatHour(settings.timeOfDay) : orbitalHour(ring, ORBITAL_PHASE[settings.timeOfDay])) : (settings.winter === true ? TOD_WINTER : TOD)[settings.timeOfDay];
-  return solveLook(settings, tod, key, yieldFn);
+  return solveLook(settings, settings.home && !ring ? homeHour(settings.home, tod) : tod, key, yieldFn);
 }
 
 /**
@@ -163,6 +184,8 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
   const ring = ringOf(settings);
   // (a habitat ring's sky is its own: thin air under a canopy, the land for a horizon. A great ring's is an ordinary sky with an arch in it)
   const habitat = ring && !ring.great ? ring : null;
+  // (far outside the galaxy: no star, no moon, and home)
+  const home = !ring && settings.home ? settings.home : null;
   const weather = (winter ? WEATHER_WINTER : WEATHER)[settings.weather];
   const el = tod.elDeg * DEG;
 
@@ -336,7 +359,8 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
     envIntensity: tod.env,
     shadowIntensity: weather.shadow,
     warmth: tod.warmth,
-    stars: deck > 0 ? 0 : tod.stars * (1 - od) * (1 - MEGACITY.stars * cityK),
+    stars: deck > 0 || home ? 0 : tod.stars * (1 - od) * (1 - MEGACITY.stars * cityK),
+    home: home && deck <= 0 ? Math.min(1, tod.stars * HOME.early) * (1 - od) : 0,
     moonLight,
     deck,
     deckDark: weather.deckDark,
@@ -345,7 +369,7 @@ async function solveLook(settings: EnvironmentSettings, tod: TodPreset, key: str
     deckHi,
     glow,
     rainFog: weather.rainFog * (0.8 + 0.2 * tod.haze),
-    moonVis: tod.moon && !ring ? (deck > 0 ? 0.6 : 1 - weather.overcast * 0.85) : 0,
+    moonVis: tod.moon && !ring && !home ? (deck > 0 ? 0.6 : 1 - weather.overcast * 0.85) : 0,
     aurora: winter ? (tod.aurora ?? 0) * (1 - Math.min(1, weather.overcast * 1.1)) : 0,
     city,
     skyAz: horizontal(habitat ? ts : sd),
@@ -555,6 +579,7 @@ export function blendInto(out: EnvSolution, dry: EnvSolution, wet: EnvSolution, 
   mixRgb(dry.glow, wet.glow, c.amb, o.glow);
   o.rainFog = rainFogFor(rain, dry.settings.winter === true) * (0.8 + 0.2 * dry.tod.haze);
   o.aurora = mix(dry.aurora, wet.aurora, c.cloud);
+  o.home = mix(dry.home, wet.home, c.cloud);
   mixRgb(dry.city, wet.city, c.amb, o.city);
   o.skyAz[0] = dry.skyAz[0];
   o.skyAz[1] = dry.skyAz[1];

@@ -130,6 +130,44 @@ export interface TrackInfo {
    * sky between is space, see `OrbitalRing` and `EnvironmentSettings.orbital`.
    */
   orbital?: OrbitalRing;
+  /** A looking-glass stands across the road: whoever drives through it comes out the other way round (see `AliceGlass`). */
+  alice?: AliceGlass;
+  /**
+   * A circuit far outside the galaxy people came from: its night has no star in it and no moon, only that galaxy, face on, whose
+   * light is the night's, see `HomeGalaxy` and `EnvironmentSettings.home`.
+   */
+  home?: HomeGalaxy;
+}
+
+/**
+ * The sky of a place far outside the galaxy: by day an ordinary sky; after dark no star and no moon, and one spiral galaxy standing
+ * still in it. Its light is the night's light: whatever casts a shadow after dark casts it away from home.
+ */
+export interface HomeGalaxy {
+  /** Where it stands: its heading (degrees from +z toward +x, as a sun's azimuth is given) and its height above the horizon (degrees). */
+  azDeg: number;
+  elDeg: number;
+  /** How wide it is drawn, from edge to edge of its disc (degrees). */
+  spanDeg: number;
+  /** Which way its arms are wound, as drawn (the other way for whoever has been through a looking-glass). */
+  winding: 1 | -1;
+}
+
+/**
+ * A looking-glass across the road: an upright disc, square to it, cut off by the ground. A car goes through it once a lap, and its driver
+ * sees, steers and hears the next lap mirrored, until the lap after that puts it right again: so a race here has an even number of laps.
+ * Put it on a stretch that is straight, level and unbanked, with the same things on both sides. See src/core/alice.ts.
+ */
+export interface AliceGlass {
+  /**
+   * How far before the start/finish line it stands, along the centreline (m). At least 280: a time trial rolls out 250 m before the line,
+   * and the grid stands behind it, and both have to be past the glass.
+   */
+  before: number;
+  /** Radius of the disc (m). */
+  radius: number;
+  /** Height of its middle above the road (m); less than the radius, so that the ground cuts it off wider than the road is. */
+  centre: number;
 }
 
 /**
@@ -599,6 +637,11 @@ export interface EnvironmentSettings {
    */
   megacity?: boolean;
   /**
+   * A circuit far outside the galaxy (`TrackInfo.home`): after dark there is no star and no moon, the galaxy stands where the track
+   * says, and the night's light comes from it. By day it is an ordinary sky. Set by the game from the track.
+   */
+  home?: HomeGalaxy;
+  /**
    * A circuit inside an orbital ring (`TrackInfo.orbital`): the sun rolls round the eastern sky and is never high, the air is clear and
    * thin (it ends at the canopy and at the rims), and the sky draws the ring: the land climbing ahead and behind and closing overhead,
    * half of it in its day and half in its night, the glass of the rims, and beyond them the stars and the planet. Set by the game from the track.
@@ -867,6 +910,8 @@ export interface RaceResultEntry {
   fastestLap?: boolean;
   /** Split screen: which of the two humans this row is (absent for an opponent; absent for the one player of a single-player race). */
   seat?: Seat;
+  /** On a circuit with a looking-glass: classified on an odd number of laps, so this driver goes home the other way round. */
+  mirrored?: boolean;
 }
 
 /** The duel of a split-screen race: the two humans against each other (all of it in seat order). */
@@ -1064,6 +1109,8 @@ export interface HudState {
   throttle: number;
   brake: number;
   steer: number;
+  /** This view is the other way round (a circuit with a looking-glass): the map is drawn mirrored. Everything else here is already as the driver sees it. */
+  mirrored?: boolean;
   /** 0..1 shift light progression (1 = shift now). */
   shiftLight: number;
   absActive: boolean;
