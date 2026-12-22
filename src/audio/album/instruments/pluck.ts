@@ -164,12 +164,6 @@ class Body {
     this.lp[3] = s3 + 1e-24;
     this.level = Math.max(peak, this.level * 0.7);
   }
-  /** The body's frequency response at f (Hz) with `amount` 1 (resonances only, no tail): for the measurements. */
-  magnitude(f: number, sr: number): number {
-    let m = 1;
-    for (const q of this.eq) m *= q.magnitude(f, sr);
-    return m;
-  }
 }
 
 // ── the sympathetic strings ────────────────────────────────────────────────────────────────────────────────
@@ -423,11 +417,6 @@ export class Pluck extends ParamBase<typeof PLUCK_SPECS> implements Instrument {
   /** The tuning of the sympathetic strings (MIDI notes), for the guide and the tests. */
   get sympatheticTuning(): readonly number[] {
     return this.symp.notes;
-  }
-
-  /** The body's frequency response at f (resonances only), for the measurements. */
-  bodyMagnitude(f: number): number {
-    return this.body.magnitude(f, this.sr);
   }
 
   noteOn(note: number, vel: number, _dur: number, flags: number): void {
