@@ -33,7 +33,7 @@ export const TILE = {
 } as const;
 
 /** A board of the poem (m): its size, and how high its foot is over the ground. */
-export const BOARD = { w: 16.5, h: 6.7, foot: 3.2 } as const;
+export const BOARD = { w: 19, h: 7.7, foot: 7.2 } as const;
 const PAPER: RGB = lin(0xf3ecd9);
 
 class PrintBuf {
@@ -428,8 +428,8 @@ function drawBale(g: CanvasRenderingContext2D, tile: readonly number[]): void {
     }
     g.stroke();
   };
-  spiral(20, '#e8cc80', 1.2);
-  spiral(16, '#5d4318', 0);
+  spiral(22, '#dcc07a', 1.2);
+  spiral(12, '#6e5426', 0);
   g.restore();
 }
 

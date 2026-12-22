@@ -116,7 +116,7 @@ export interface Piece {
   side: 1 | -1;
 }
 /** The height of a clipped piece over the ground, and the ground it needs (m). */
-export const PIECE = { knight: 6.2, bishop: 6.6, r: 2.4 } as const;
+export const PIECE = { knight: 7, bishop: 7.2, r: 2.5 } as const;
 
 /** Which way a knight of the road's sample `i` looks: to the right of a driver who comes to it (rad: the frame's yaw). */
 export function lookRight(rt: TrackRuntimeImpl, i: number): number {
@@ -130,8 +130,9 @@ export function planPieces(land: Land, hedges: Hedge[], blocked: (x: number, z: 
   const out: Piece[] = [];
   for (const h of hedges) {
     for (const e of [0, 1] as const) {
-      if (h.ends[e] !== 'road') continue;
       const p = e === 0 ? h.pts[0] : h.pts[h.pts.length - 1];
+      // (or a brook that runs beside the road: the piece stands on its far bank)
+      if (h.ends[e] !== 'road' && !(h.ends[e] === 'water' && land.beyond(p.x, p.z) < 26)) continue;
       const q = e === 0 ? h.pts[1] : h.pts[h.pts.length - 2];
       const l = Math.hypot(q.x - p.x, q.z - p.z) || 1;
       // back along the hedge until it is clear of the cameras' lines and of whatever else stands there
@@ -158,6 +159,8 @@ const KNIGHT: [number, number][] = [
   [-0.26, 0.26], [-0.245, 0.16], [-0.25, 0.105], [-0.31, 0.07],
 ];
 
+/** How far in from its outline a clipped thing is at its full thickness (in its own heights). */
+const EDGE = 0.042;
 /**
  * A flat outline clipped out of yew: rounded over its edge to `thick` metres (half its thickness). The mane is a second, thinner roll.
  */
@@ -180,9 +183,9 @@ function emitOutline(f: Frame, line: [number, number][], H: number, thick: numbe
     return [dy / l, -dx / l];
   });
   // three rolls inward: the edge, the shoulder, the flat
-  const rolls: [number, number, number][] = [[0, 0, 1], [0.022, 0.62, 0.75], [0.062, 1, 0.3]];
+  const rolls: [number, number, number][] = [[0, 0, 1], [0.018, 0.62, 0.75], [EDGE, 1, 0.3]];
   const rig = (sky: number): Rig => [KIND.leaf, 0.25, 0, sky];
-  const contour = pts.map((p, i) => new Vector2(p[0] - nor[i][0] * 0.062, p[1] - nor[i][1] * 0.062));
+  const contour = pts.map((p, i) => new Vector2(p[0] - nor[i][0] * EDGE, p[1] - nor[i][1] * EDGE));
   const faces = ShapeUtils.triangulateShape(contour, []);
   for (const side of [1, -1]) {
     const ids: number[][] = rolls.map(([inn, z, out]) =>
@@ -263,7 +266,7 @@ export function emitPiece(buf: CountryBuf, p: Piece, tier: number): void {
   const f = new Frame(buf, p.x, p.y, p.z, p.yaw);
   if (p.kind === 'knight') {
     emitOutline(f, KNIGHT, PIECE.knight, 0.8, YEW);
-    f.box(0, -0.6, 0, 2.05, 1.0, 1.05, scaled(YEW, 0.9), [KIND.leaf, 0.25, 0, 0.75]);
+    f.box(0, -0.6, 0, 2.3, 1.05, 1.1, scaled(YEW, 0.9), [KIND.leaf, 0.25, 0, 0.75]);
   } else emitCorkscrew(f, PIECE.bishop, YEW, tier);
 }
 

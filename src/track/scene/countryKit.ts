@@ -206,8 +206,7 @@ export class Frame {
         const r0 = pt(lo[0], lo[1], k);
         const r1 = pt(hi[0], hi[1], k);
         const n = unit(cross([q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]], [r1[0] - r0[0], r1[1] - r0[1], r1[2] - r0[2]]));
-        const flip = n[0] * (p[0] - x) + n[2] * (p[2] - z) < 0 && Math.abs(n[1]) < 0.98 ? -1 : 1;
-        this.vert(p, [n[0] * flip, n[1] * flip, n[2] * flip], paint(j, k % sides), rig);
+        this.vert(p, n, paint(j, k % sides), rig);
       }
     }
     const row = sides + 1;
@@ -288,6 +287,10 @@ varying vec3 vCoNor;`,
       .replace(
         '#include <color_vertex>',
         /* glsl */ `#include <color_vertex>
+#ifdef USE_INSTANCING_COLOR
+	// a sail's leading band: the colour the rest of it is not
+	if (aRig.x > 2.5 && aRig.x < 3.5 && aRig.z > 0.5) vColor.rgb = color * (instanceColor.g > 0.5 ? vec3(0.5, 0.105, 0.075) : vec3(1.0));
+#endif
 	bool coLamp = aRig.x > 1.5 && aRig.x < 2.5;
 	vCoRig = aRig;
 	vCoGlow = vec3(0.0);
@@ -363,7 +366,7 @@ float gCoBump;`,
 			float coFine = 1.0 - smoothstep(0.05, 0.3, coPx);
 			float coH = coT.g * 0.45 + coT.b * 0.35 + mix(0.5, coT.a, coFine) * 0.2;
 			float coD = smoothstep(0.3, 0.62, coH);
-			diffuseColor.rgb *= mix(0.42, 1.3, coD) * (0.55 + 0.45 * vCoRig.w);
+			diffuseColor.rgb *= mix(0.5, 1.25, coD) * (0.55 + 0.45 * vCoRig.w);
 			diffuseColor.rgb *= mix(vec3(0.92, 0.98, 1.05), vec3(1.14, 1.05, 0.72), smoothstep(0.35, 0.75, coT.r));
 			if (vCoRig.z > 0.5) {
 				vec4 coF = texture2D(uCoNoise, coP.zy * 2.3 + 0.37) * coW.x + texture2D(uCoNoise, coP.xz * 2.3 + 0.37) * coW.y + texture2D(uCoNoise, coP.xy * 2.3 + 0.37) * coW.z;
@@ -380,7 +383,7 @@ float gCoBump;`,
 				float coC = vCoPos.y / vCoRig.w;
 				float coK = 1.0 - smoothstep(0.25, 0.7, fwidth(coC));
 				float coE = fract(coC + (coT.g - 0.5) * 0.5);
-				diffuseColor.rgb *= 1.0 - coK * 0.34 * smoothstep(0.62, 0.98, coE);
+				diffuseColor.rgb *= 1.0 - coK * 0.24 * smoothstep(0.62, 0.98, coE);
 				gCoH = coE * 0.12 + coT.a * 0.1;
 				gCoBump = 0.35 * coK;
 			}

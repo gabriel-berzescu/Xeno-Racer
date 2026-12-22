@@ -30,22 +30,23 @@ export const aliceCountry = (board: CountryDef['board']): CountryDef => ({
   },
   mills: [
     // straight ahead from the grid, beyond Lily, and one each side of it
-    [-1.45, -0.55],
+    [-0.95, -0.18],
     [-0.62, 0.72],
-    [-0.5, -1.6],
+    [0.12, -1.72],
     // ahead along the Red Queen, one each side of Gnat
     [5.45, 0.36],
     [4.55, -1.62],
     // over the lake, from the two Tweedles and on; and inside the lake's bend, ahead of Tweedledee
-    [9.3, -3.25],
+    [8.9, -3.3],
     [7.4, -0.55],
     // under Humpty's crest, right and left and far ahead
     [7.45, 0.95],
-    [9.55, 2.4],
+    [8.9, 2.4],
     [8.05, 5.4],
-    // beside the run out of the wood to the glass
+    // on the left of the run out of the wood to the glass, one on this side of it and one behind the grandstand
     [3.4, 3.5],
-    [3.45, 1.45],
+    [1.9, 3.12],
+    // over the climb from the lake
     [10.4, 0.5],
   ],
   farms: [
@@ -61,7 +62,7 @@ export const aliceCountry = (board: CountryDef['board']): CountryDef => ({
     { at: [8.3, -0.55], yaw: 0 },
     // under the crest, on the way down to the Knight
     { at: [9.4, 1.45], yaw: 200 },
-    { at: [8.75, 2.55], yaw: 180 },
+    { at: [9.25, 2.75], yaw: 180 },
     // on the left out of the wood
     { at: [4.45, 3.5], yaw: -60 },
   ],
@@ -79,5 +80,5 @@ export const aliceCountry = (board: CountryDef['board']): CountryDef => ({
   },
   clock: { stand: 0, at: m('main', 105) },
   posts: [{ at: m('Tweedledum', -45), side: 'R', gap: 7, hands: ['TWEEDLEDUM', 'TWEEDLEDEE'] }],
-  egg: { at: m('Humpty/m', -10), side: 'R', gap: 12 },
+  egg: { at: m('Humpty/m', 42), side: 'L', gap: 13 },
 });

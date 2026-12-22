@@ -12,12 +12,12 @@
  */
 import * as THREE from 'three';
 import type { Ctx } from './ctx';
-import { buildWaterMesh, emitBanks } from './countryBrook';
+import { buildWaterMesh, emitBanks, emitParapet } from './countryBrook';
 import { emitBale, emitFarm, emitScarecrow, emitStack } from './countryFarm';
 import { emitEgg, emitGate, emitHedge, emitPiece, planPieces } from './countryHedge';
 import { CountryBuf, Frame, hash, lin, makeCountryMaterial, makeShared } from './countryKit';
 import { buildSails, emitTower } from './countryMill';
-import { FARM_R, Land, MILL, WaterNear, boardAt, cutGates, planBrooks, planFarms, planFields, planHedges, planMills, planTrees } from './countryPlan';
+import { FARM_R, Land, MILL, WaterNear, boardAt, cutGates, planBrooks, planFarms, planFields, planHedges, planBridges, planMills, planTrees } from './countryPlan';
 import { BOARD, PrintBuf, TILE, buildPrint, emitBoard, emitClock, emitPost, planClock, planPoem } from './countryPrint';
 
 /** Hedges and banks are built round and whole this near the road (m), by quality. */
@@ -79,6 +79,10 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
       for (const p of c.pts) if (land.dist(p.x, p.z) < land.dist(best.x, best.z)) best = p;
       if (land.dist(best.x, best.z) < near) emitBanks(of(best.x, best.z), land, [c], def.brooks.width, near, tier, seed);
     }
+  });
+  const bridges = planBridges(land);
+  count('bridges', () => {
+    for (const p of bridges) emitParapet(new Frame(of(p.x, p.z), p.x, p.y, p.z, p.yaw), p.first);
   });
   count('mills', () => {
     mills.forEach((m, i) => emitTower(new Frame(of(m.x, m.z), m.x, m.y, m.z, m.yaw), m.white, seed + i));
@@ -185,6 +189,6 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
   });
   ctx.viewReserved.push((x, z, m) => within(tall, x, z, m));
 
-  group.userData.xrCountry = { triangles, parts, trees: trees.length, mills, farms, courses: courses.length, hedges: cut.hedges.length, pieces, boards, clock };
+  group.userData.xrCountry = { triangles, parts, trees: trees.length, mills, farms, courses: courses.length, hedges: cut.hedges.length, pieces, boards, clock, bridges, fields };
   return group;
 }

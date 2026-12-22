@@ -164,18 +164,18 @@ export function planBrooks(land: Land): Course[] {
   const out: Course[] = [];
   const S = b.square;
   /** A line on the board as places a step apart, cut where it may not run, each run a course. */
-  const lay = (place: (t: number) => [number, number], t0: number, t1: number, id: { rank?: number; file?: number }, inKept: (t: number) => boolean = () => false): void => {
-    const n = Math.floor((t1 - t0) / WATER_STEP);
+  const lay = (place: (t: number) => [number, number], t0: number, t1: number, id: { rank?: number; file?: number }, inKept: (t: number) => boolean = () => false, clear = BROOK_CLEAR, step = WATER_STEP): void => {
+    const n = Math.floor((t1 - t0) / step);
     let run: { x: number; z: number; d: number }[] = [];
     let head0 = false;
     const flush = (head1: boolean): void => {
-      if (run.length > 6) out.push({ ...course(land, run, half), heads: [head0, head1], ...id });
+      if ((run.length - 1) * step > (id.rank === undefined ? 1.5 : 30)) out.push({ ...course(land, run, half), heads: [head0, head1], ...id });
       run = [];
     };
     for (let i = 0; i <= n; i++) {
-      const [x, z] = place(t0 + i * WATER_STEP);
+      const [x, z] = place(t0 + i * step);
       const d = land.dist(x, z);
-      const ok = d < def.reach && land.free(x, z, half, BROOK_CLEAR, inKept(t0 + i * WATER_STEP));
+      const ok = d < def.reach && land.free(x, z, half, clear, inKept(t0 + i * step));
       if (ok) {
         if (!run.length) head0 = i > 0 && d < 400;
         run.push({ x, z, d });
@@ -240,7 +240,7 @@ export function planBrooks(land: Land): Course[] {
     };
     const a = end(bk.ranks[0]) * S;
     const z = end(bk.ranks[1]) * S;
-    lay((t) => boardXZ(b, bk.file + (1.2 * Math.sin(t * 0.05)) / S, t / S), a + half * 0.8, z - half * 0.8, { file: bk.file });
+    lay((t) => boardXZ(b, bk.file + (1.2 * Math.sin(t * 0.05)) / S, t / S), a + half * 0.8, z - half * 0.8, { file: bk.file }, undefined, -half + 0.4, 2);
   }
   return out;
 }
@@ -275,15 +275,13 @@ function course(land: Land, run: { x: number; z: number; d: number }[], half: nu
     // (far off the ground is drawn in cells of thirty metres: the water stands a little clear of it)
     lev[i] = top + WATER_LIFT + Math.min(0.5, Math.max(0, run[i].d - 200) * 0.0012);
   }
-  // level across a few paces, never under the ground
+  // level across a few paces, never under the ground (and where the ground falls it falls with it)
   const w = 3;
   const pts: Water[] = [];
   let s = 0;
   let next = 0;
   for (let i = 0; i < n; i++) {
     if (i) s += Math.hypot(run[i].x - run[i - 1].x, run[i].z - run[i - 1].z);
-    let y = -Infinity;
-    for (let k = Math.max(0, i - 1); k <= Math.min(n - 1, i + 1); k++) y = Math.max(y, lev[k]);
     let sum = 0;
     let m = 0;
     for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) {
@@ -291,8 +289,8 @@ function course(land: Land, run: { x: number; z: number; d: number }[], half: nu
       m++;
     }
     if (i < next && i !== n - 1) continue;
-    pts.push({ x: run[i].x, z: run[i].z, y: Math.max(sum / m, y - 0.03), s });
-    next = i + (run[i].d < 260 ? 1 : run[i].d < 520 ? 2 : Math.round(WATER_FAR / WATER_STEP));
+    pts.push({ x: run[i].x, z: run[i].z, y: Math.min(Math.max(sum / m, lev[i]), lev[i] + 0.3), s });
+    next = i + (run[i].d < 150 ? 1 : run[i].d < 400 ? 3 : Math.round(WATER_FAR / WATER_STEP));
   }
   return { pts };
 }
@@ -338,7 +336,7 @@ export class WaterNear {
 // ── the mills ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The tallest thing on the board: the hub over the ground, a sail's length, the radius of the foot (m). */
-export const MILL = { hub: 27, sail: 17, foot: 5.6 } as const;
+export const MILL = { hub: 30, sail: 19, foot: 6 } as const;
 /** From the road's barrier to a mill's foot: its whole height and half as much again (m). */
 export const MILL_CLEAR = (MILL.hub + MILL.sail) * 1.5;
 
@@ -636,5 +634,47 @@ export function planTrees(land: Land, courses: Course[], hedges: Hedge[], farms:
       }
     }
   });
+  return out;
+}
+
+/** One side of the bridge by which the road goes over a beck: its middle, on the ground, and the way it faces (the road's own side). */
+export interface Parapet {
+  x: number;
+  z: number;
+  y: number;
+  yaw: number;
+  /** The end of it (its frame's x) that a driver comes to first. */
+  first: 1 | -1;
+}
+/** Metres from the barrier's face to the middle of the parapet's wall. */
+const PARAPET_GAP = 2.4;
+export function planBridges(land: Land): Parapet[] {
+  const { rt, def, board: b } = land;
+  const out: Parapet[] = [];
+  for (const bk of def.brooks.becks ?? []) {
+    let last: number | null = null;
+    // where the beck's line meets the centre line
+    for (let i = 0; i <= rt.count; i++) {
+      const [f, r] = boardAt(b, rt.X[i], rt.Z[i]);
+      if (r < bk.ranks[0] || r > bk.ranks[1]) {
+        last = null;
+        continue;
+      }
+      const d = f - bk.file;
+      if (last !== null && last < 0 !== d < 0) {
+        const k = i % rt.count;
+        for (const sgn of [1, -1] as const) {
+          const w = (sgn > 0 ? rt.L : rt.R).wall[k] + PARAPET_GAP;
+          const x = rt.X[k] + rt.HLX[k] * sgn * w;
+          const z = rt.Z[k] + rt.HLZ[k] * sgn * w;
+          // (it faces the road; its x is then along the road one way or the other)
+          const yaw = Math.atan2(-rt.HLX[k] * sgn, -rt.HLZ[k] * sgn);
+          const along = Math.cos(yaw) * rt.HTX[k] - Math.sin(yaw) * rt.HTZ[k];
+          out.push({ x, z, y: land.y(x, z), yaw, first: along > 0 ? -1 : 1 });
+        }
+      }
+      last = d;
+    }
+  }
   return out;
 }

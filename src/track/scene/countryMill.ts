@@ -17,27 +17,31 @@ import { MILL, type MillPlace } from './countryPlan';
 export const MILL_SAILS = 6;
 /** How fast a mill goes (rad/s, on a dry day); below 0: with the clock, seen from in front. */
 export const MILL_TURN = -1.15;
+/** How far a sail's tip lags behind its root (rad). */
+const SWEEP = 0.98;
 /** Turns the stair makes on its way up; above 0: it climbs to the right (a right-handed screw). */
 export const STAIR_TURNS = 2.35;
 
 const LIME: RGB = lin(0xe9e4d6);
-const RED: RGB = lin(0xa4362b);
+const RED: RGB = lin(0x9a4234);
 const STONE: RGB = lin(0x8d877b);
 const WOOD: RGB = lin(0x6b5238);
 const DARK: RGB = lin(0x1a1c20);
 const LAMP: RGB = lin(0xffc070);
 
+/** The height of the tower under its cap (m). */
+const TOP = MILL.hub - 3;
 /** The tower's radius at a height. */
 function girth(y: number): number {
-  const t = Math.min(1, Math.max(0, y / 24));
-  return 4.9 - 2.1 * t + 0.35 * (1 - t) * (1 - t) * (1 - t);
+  const t = Math.min(1, Math.max(0, y / TOP));
+  return 5.2 - 2.3 * t + 0.35 * (1 - t) * (1 - t) * (1 - t);
 }
 
 /** The tower, its stair and its cap, looking to its own +z. */
 export function emitTower(f: Frame, white: boolean, seed: number): void {
   const wall = white ? LIME : RED;
   const trim = white ? RED : LIME;
-  const top = 24;
+  const top = TOP;
   // the foot stands in the ground
   const rings: [number, number][] = [[girth(0) + 0.5, -2.5], [girth(0) + 0.45, 0.7], [girth(0.7), 0.75]];
   for (let y = 4; y < top; y += 4) rings.push([girth(y), y]);
@@ -114,17 +118,19 @@ export function emitTower(f: Frame, white: boolean, seed: number): void {
   f.box(0, MILL.hub - 1.1, 2.6, 1.15, 2.2, 0.9, scaled(cap, 1.15), solid(0.4));
 }
 /** How far in front of the tower's axis the sails turn (m). */
-export const HUB_OUT = 6.6;
+export const HUB_OUT = 7;
 
 /** One mill's six sails, about the origin, looking to +z. */
 export function emitSails(f: Frame, tier: number): void {
   const R = MILL.sail;
   const N = tier === 0 ? 5 : 8;
   // the spar runs out and bends back against the way it goes; the cloth is behind it, broadest two thirds of the way out, and twisted
-  const spar = (t: number, k: number): { a: number; r: number } => ({ r: 1 + (R - 1) * t, a: (k / MILL_SAILS) * Math.PI * 2 + 0.72 * t ** 1.5 });
+  const spar = (t: number, k: number): { a: number; r: number } => ({ r: 1 + (R - 1) * t, a: (k / MILL_SAILS) * Math.PI * 2 + SWEEP * t ** 1.4 });
   const at = (r: number, a: number, z: number): V3 => [Math.cos(a) * r, Math.sin(a) * r, z];
-  const chord = (t: number): number => 5.1 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9) ** 1.25) ** 0.75;
+  const chord = (t: number): number => 6.2 * Math.sin(Math.PI * Math.min(1, 0.08 + t * 0.92) ** 1.35) ** 0.8;
   const cloth: Rig = [KIND.cloth, 0.1, 0, 0];
+  // (the cloth next the spar is of the other colour: it says which edge goes first)
+  const band: Rig = [KIND.cloth, 0.1, 1, 0];
   const clothCol: RGB = [0.86, 0.84, 0.78];
   const edge: RGB = [0.34, 0.3, 0.25];
   const lee = (t: number, k: number, q: number): V3 => {
@@ -137,14 +143,14 @@ export function emitSails(f: Frame, tier: number): void {
     for (let i = 0; i < N; i++) {
       const t0 = i / N;
       const t1 = (i + 1) / N;
-      for (const [q0, q1] of [[0, 0.5], [0.5, 1]]) {
+      for (const [q0, q1] of [[0, 0.24], [0.24, 0.62], [0.62, 1]]) {
         const a = lee(t0, k, q0);
         const b = lee(t1, k, q0);
         const c = lee(t1, k, q1);
         const d = lee(t0, k, q1);
         // (a batten of shade at every second cell: the cloth is laced to its bars)
         const col = i % 2 ? scaled(clothCol, 0.9) : clothCol;
-        f.sheet(a, b, c, d, col, cloth);
+        f.sheet(a, b, c, d, col, q0 === 0 ? band : cloth);
       }
       const s0 = spar(t0, k);
       const s1 = spar(t1, k);
@@ -189,7 +195,7 @@ export function buildSails(ctx: Ctx, mills: MillPlace[], mat: THREE.Material, sh
     b.setPosition(w.x + Math.sin(w.yaw) * HUB_OUT, w.y + MILL.hub, w.z + Math.cos(w.yaw) * HUB_OUT);
     base.push(b);
     if (w.white) col.setRGB(1, 1, 1);
-    else col.setRGB(0.62, 0.075, 0.06);
+    else col.setRGB(0.5, 0.105, 0.075);
     mesh.setColorAt(i, col);
     mesh.setMatrixAt(i, m.copy(b).multiply(r.makeRotationZ(phase[i])));
   });

@@ -194,8 +194,8 @@ function along(c: Course, i: number, s: number, out: Water): void {
 
 /** A clump at the water: blades that lean over, and by its luck a few flags (yellow) or a spike of loosestrife among them. */
 function emitClump(buf: CountryBuf, x: number, y: number, z: number, h: (n: number) => number, tier: number): void {
-  const n = tier === 0 ? 4 : 7;
-  const tall = 0.8 + 0.9 * h(4);
+  const n = tier === 0 ? 5 : 11;
+  const tall = 0.65 + 0.75 * h(4);
   const col = mixed(REED, REED_DRY, h(5) * 0.6);
   const blade = (px: number, pz: number, a: number, H: number, w: number, lean: number, c0: RGB, c1: RGB): void => {
     const tx = Math.cos(a) * w;
@@ -216,7 +216,7 @@ function emitClump(buf: CountryBuf, x: number, y: number, z: number, h: (n: numb
   for (let k = 0; k < n; k++) {
     const a = h(10 + k) * Math.PI * 2;
     const r = 0.45 * h(20 + k);
-    blade(x + Math.cos(a) * r, z + Math.sin(a) * r, a, tall * (0.6 + 0.5 * h(30 + k)), 0.055 + 0.03 * h(40 + k), 0.45 * h(50 + k), col, col);
+    blade(x + Math.cos(a) * r, z + Math.sin(a) * r, a, tall * (0.6 + 0.5 * h(30 + k)), 0.028 + 0.018 * h(40 + k), 0.4 * h(50 + k), col, col);
   }
   const luck = h(6);
   if (tier > 0 && luck < 0.42) {
@@ -226,7 +226,7 @@ function emitClump(buf: CountryBuf, x: number, y: number, z: number, h: (n: numb
       const px = x + Math.cos(a) * 0.3;
       const pz = z + Math.sin(a) * 0.3;
       const y0 = tall * (0.72 + 0.2 * h(63 + k));
-      const w = luck < 0.24 ? 0.13 : 0.07;
+      const w = luck < 0.24 ? 0.1 : 0.06;
       const top = luck < 0.24 ? 0.2 : 0.55;
       for (const s of [1, -1]) {
         const i = buf.v(px - w * s, y + y0, pz, 0, 0.8, 0.6 * s, flower, [KIND.blade, 0.03, 0, 0]);
@@ -262,4 +262,37 @@ function emitHead(f: Frame, half: number, h: number): void {
   f.box(0, h, -0.32, W + 0.14, 0.17, 0.44, scaled(STONE, 1.22), solid(0.7));
   f.quad([W, -1, -0.66], [-W, -1, -0.66], [-W, h, -0.66], [W, h, -0.66], STONE, rig);
   for (const s of [1, -1]) f.box(s * (W + 0.1), -1, -0.25, 0.34, h + 1.42, 0.42, scaled(STONE, 1.08), rig);
+}
+
+/** Half the length of a bridge's parapet beside the road (m). */
+const PARAPET = 6.5;
+/**
+ * The parapet of the bridge a road goes over a beck by, one on each side, close behind the barrier: a low wall with a coping that rises
+ * to the middle, a pier at each end, and on the pier a driver comes to first a lamp.
+ */
+export function emitParapet(f: Frame, first: 1 | -1): void {
+  const rig = solid(1, 0.36);
+  const N = 8;
+  const top = (k: number): number => 0.75 + 0.5 * Math.sin((k / N) * Math.PI);
+  for (let k = 0; k < N; k++) {
+    const x0 = -PARAPET + (2 * PARAPET * k) / N;
+    const x1 = -PARAPET + (2 * PARAPET * (k + 1)) / N;
+    const a = top(k);
+    const b = top(k + 1);
+    f.quad([x0, -1, 0.24], [x1, -1, 0.24], [x1, b, 0.24], [x0, a, 0.24], STONE, rig);
+    f.quad([x1, -1, -0.24], [x0, -1, -0.24], [x0, a, -0.24], [x1, b, -0.24], STONE, rig);
+    const c = scaled(STONE, 1.25);
+    f.quad([x0, a, 0.34], [x1, b, 0.34], [x1, b + 0.16, 0.34], [x0, a + 0.16, 0.34], c, solid(0.6));
+    f.quad([x1, b, -0.34], [x0, a, -0.34], [x0, a + 0.16, -0.34], [x1, b + 0.16, -0.34], c, solid(0.6));
+    f.quad([x0, a + 0.16, 0.34], [x1, b + 0.16, 0.34], [x1, b + 0.16, -0.34], [x0, a + 0.16, -0.34], c, solid(0.6));
+  }
+  for (const s of [1, -1]) {
+    f.box(s * PARAPET, -1, 0, 0.42, 2.35, 0.42, STONE, rig);
+    f.box(s * PARAPET, 1.35, 0, 0.55, 0.16, 0.55, scaled(STONE, 1.25), solid(0.6));
+    if (s !== first) f.lathe(s * PARAPET, 0, [[0.05, 1.5], [0.32, 1.66], [0.36, 1.86], [0.24, 2.08], [0.01, 2.16]], 9, scaled(STONE, 1.1), solid(0.6));
+    else {
+      f.box(s * PARAPET, 1.5, 0, 0.16, 0.55, 0.16, lin(0x2b2f33), solid(0.2));
+      f.lamp([s * PARAPET, 2.2, 0], 0.26, lin(0xffc070));
+    }
+  }
 }

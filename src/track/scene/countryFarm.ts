@@ -18,7 +18,7 @@ interface Livery {
 }
 const LIVERY: Record<'white' | 'red', Livery> = {
   white: { wall: lin(0xe6e0d0), roof: lin(0x7b6a4a), trim: lin(0x3d4a44), wood: lin(0x5a4532) },
-  red: { wall: lin(0x9c3f30), roof: lin(0xa8a08c), trim: lin(0xe6e0d0), wood: lin(0x4a3a30) },
+  red: { wall: lin(0x8f4838), roof: lin(0xa8a08c), trim: lin(0xe6e0d0), wood: lin(0x4a3a30) },
 };
 const STONE: RGB = lin(0x8f887a);
 const GLASS: RGB = lin(0x191d22);
