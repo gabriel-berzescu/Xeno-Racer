@@ -256,7 +256,8 @@ describe('the recipes, measured', () => {
     expect(tail(te.m)).toBeLessThan(tail(tun.m) / 100);
   });
 
-  it('stays within its CPU budget: a busy bar of every kit under 8 ms per second of audio here (5 on a quiet machine)', () => {
+  // A timing test: it holds on a quiet machine and says nothing on a shared one, so the build server skips it (the lab's bench.ts is where CPU is measured).
+  it.skipIf(!!process.env.CI)('stays within its CPU budget: a busy bar of every kit under 8 ms per second of audio here (5 on a quiet machine)', () => {
     for (const kit of KITS) expect(cpu(kit), kit).toBeLessThan(8);
   }, 60000);
 });

@@ -319,7 +319,8 @@ describe('the brass: the acoustic facts of the design', () => {
     expect(rmsDb(l, Math.round(0.3 * SR), Math.round(0.35 * SR)) - rmsDb(l, Math.round(0.03 * SR), Math.round(0.08 * SR))).toBeLessThan(-60);
   });
 
-  it('costs at most 6 ms per second of audio for a trumpet-section chord and 2 for muted-trumpet (or stays in proportion to the synth on a slow machine)', () => {
+  // A timing test: it holds on a quiet machine and says nothing on a shared one, so the build server skips it (the lab's bench.ts is where CPU is measured).
+  it.skipIf(!!process.env.CI)('costs at most 6 ms per second of audio for a trumpet-section chord and 2 for muted-trumpet (or stays in proportion to the synth on a slow machine)', () => {
     const bench = (make: () => { noteOn(n: number, v: number, d: number, f: number): void; process(l: Float64Array, r: Float64Array, n: number): void }, notes: number[]): number => {
       let best = Infinity;
       for (let k = 0; k < 3; k++) {
