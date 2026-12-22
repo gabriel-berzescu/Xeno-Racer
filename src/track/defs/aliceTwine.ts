@@ -35,7 +35,7 @@ export function aliceTwine(board: BoardDef): TwineDef {
     height: [84, 116],
     girth: [3.9, 5.6],
     rowSpacing: [25, 38],
-    young: 46,
+    young: 42,
     snails: 14,
   };
 }

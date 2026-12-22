@@ -413,7 +413,7 @@ function casts(i: number): boolean {
   return (i / 6) % 5 < 2;
 }
 
-/** Points along a trunk's stand-in: a fifth of a turn apart near the road, a quarter of one deep in the wood. */
+/** Points along a trunk's stand-in: an eleventh of a turn apart near the road, a fifth of one or so deep in the wood. */
 function ribbonNodes(s: TwinShape): number {
-  return Math.max(4, Math.ceil((s.top + 1) / (s.t.pitch / (s.t.road < 70 ? 8 : 6))) + 1);
+  return Math.max(4, Math.ceil((s.top + 1) / (s.t.pitch / (s.t.road < 60 ? 11 : 4.6))) + 1);
 }

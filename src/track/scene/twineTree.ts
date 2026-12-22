@@ -65,7 +65,7 @@ export interface TwineLod {
 export const TWINE_LODS: TwineLod[] = [
   { sides: 8, rings: 12, boughs: 10, bSegs: 3, bSides: 4, pads: 3, cards: 5, core: 5, inner: 7, blooms: 1.7, bloomTop: 48 },
   { sides: 6, rings: 9, boughs: 8, bSegs: 2, bSides: 3, pads: 3, cards: 4, core: 4, inner: 5, blooms: 2.8, bloomTop: 42 },
-  { sides: 4, rings: 7, boughs: 6, bSegs: 2, bSides: 3, pads: 2, cards: 3, core: 4, inner: 4, blooms: 0, bloomTop: 0 },
+  { sides: 4, rings: 6, boughs: 6, bSegs: 2, bSides: 3, pads: 2, cards: 3, core: 4, inner: 4, blooms: 0, bloomTop: 0 },
 ];
 const PAD_GROW = [1, 1.16, 1.55];
 
