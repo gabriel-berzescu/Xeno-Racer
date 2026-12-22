@@ -1255,6 +1255,11 @@ export class WorldKit extends ParamBase<ParamSpecs> implements Instrument {
   private ring(st: PartState, at: number, vel: number, flags: number): void {
     const ring = st.def.ring as Ring;
     if (!st.buffer) st.buffer = gongBuffer(st.name, ring, st.f, this.sr);
+    // a muted stroke is a hand on the gong: what was ringing dies away at the muted rate too
+    if (flags & FLAG.MUTE) {
+      const k = Math.exp(-LN100 / (MUTE * ring.t40 * this.sr));
+      for (const o of st.bufs) if (o.on) o.fadeK = Math.min(o.fadeK, k);
+    }
     const live = st.bufs.filter((b) => b.on && b.choke >= 1);
     if (live.length >= 3) {
       let old = live[0];
