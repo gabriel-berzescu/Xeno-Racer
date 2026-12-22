@@ -245,10 +245,10 @@ export function normalOf(a: V3, b: V3, c: V3): V3 {
 // ── the material ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Radiance of a lamp at night per unit of its colour, and the least a lamp is drawn at (radians of the view: about a pixel). */
-const LAMP = 6;
+const LAMP = 8;
 const LAMP_MIN_ANGLE = 0.0013;
 /** The light of a window, and of a sail after dark. */
-const WINDOW_GLOW = 1.1;
+const WINDOW_GLOW = 2.4;
 
 /** What the country's materials read: the lamps' level (0 by day .. 1), the clock (s), how hard it blows (1 on a dry day). */
 export interface CountryShared {
@@ -367,7 +367,7 @@ float gCoBump;`,
 			float coH = coT.g * 0.45 + coT.b * 0.35 + mix(0.5, coT.a, coFine) * 0.2;
 			float coD = smoothstep(0.3, 0.62, coH);
 			diffuseColor.rgb *= mix(0.5, 1.25, coD) * (0.55 + 0.45 * vCoRig.w);
-			diffuseColor.rgb *= mix(vec3(0.92, 0.98, 1.05), vec3(1.14, 1.05, 0.72), smoothstep(0.35, 0.75, coT.r));
+			diffuseColor.rgb *= mix(vec3(0.92, 0.98, 1.05), vec3(1.08, 1.03, 0.8), smoothstep(0.35, 0.75, coT.r));
 			if (vCoRig.z > 0.5) {
 				vec4 coF = texture2D(uCoNoise, coP.zy * 2.3 + 0.37) * coW.x + texture2D(uCoNoise, coP.xz * 2.3 + 0.37) * coW.y + texture2D(uCoNoise, coP.xy * 2.3 + 0.37) * coW.z;
 				float coOn = smoothstep(0.7, 0.76, coF.b) * smoothstep(0.45, 0.6, coT.r);

@@ -290,7 +290,7 @@ function course(land: Land, run: { x: number; z: number; d: number }[], half: nu
     }
     if (i < next && i !== n - 1) continue;
     pts.push({ x: run[i].x, z: run[i].z, y: Math.min(Math.max(sum / m, lev[i]), lev[i] + 0.3), s });
-    next = i + (run[i].d < 150 ? 1 : run[i].d < 400 ? 3 : Math.round(WATER_FAR / WATER_STEP));
+    next = i + (run[i].d < 60 ? 1 : run[i].d < 150 ? 2 : run[i].d < 400 ? 4 : Math.round(WATER_FAR / WATER_STEP));
   }
   return { pts };
 }
@@ -469,7 +469,7 @@ export function planHedges(land: Land, water: WaterNear, farms: FarmPlace[], mil
       if (t >= next) {
         run.push(p);
         const far = tier === 0 ? 0.6 : 1;
-        next = t + (d < 150 * far ? HEDGE_STEP : d < 330 * far ? 9 : d < 700 ? 24 : 42) - 0.01;
+        next = t + (d < 70 * far ? HEDGE_STEP : d < 150 * far ? 6 : d < 330 * far ? 12 : d < 700 ? 24 : 42) - 0.01;
       }
       why = 'open';
     }
@@ -539,7 +539,7 @@ export function planFields(land: Land, water: WaterNear, farms: FarmPlace[], mil
   const place = (kind: FieldThing['kind'], f: number, r: number, seed: number, spin: number): void => {
     const [x, z] = boardXZ(b, f, r);
     const size = kind === 'stack' ? 3 : 1.6;
-    if (land.dist(x, z) > 230 || !land.free(x, z, size, 5) || water.dist(x, z) < 8) return;
+    if (land.dist(x, z) > 200 || !land.free(x, z, size, 5) || water.dist(x, z) < 8) return;
     if (farms.some((q) => Math.hypot(q.x - x, q.z - z) < FARM_R + 6) || mills.some((q) => Math.hypot(q.x - x, q.z - z) < 16)) return;
     const i = rt.nearestSample(x, z);
     // (a little toward where the drivers come from)
@@ -553,7 +553,7 @@ export function planFields(land: Land, water: WaterNear, farms: FarmPlace[], mil
       const id = (f + 40) * 101 + (r + 40);
       const h = (n: number): number => hash(id * 37 + n);
       if (isWhite(f, r)) {
-        const n = Math.round((7 + 7 * h(1)) * share);
+        const n = Math.round((6 + 6 * h(1)) * share);
         for (let k = 0; k < n; k++) place('bale', f + 0.12 + 0.76 * ((k * 0.382 + h(2)) % 1), r + 0.14 + 0.72 * h(10 + k), id * 64 + k, (h(40 + k) - 0.5) * 0.5);
       } else {
         for (let k = 0; k < 2; k++) place('scarecrow', f + 0.25 + 0.5 * h(3 + k), r + 0.2 + 0.6 * h(5 + k), id * 64 + k, (h(7 + k) - 0.5) * 0.5);

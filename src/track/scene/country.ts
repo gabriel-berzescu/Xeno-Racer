@@ -21,7 +21,9 @@ import { FARM_R, Land, MILL, WaterNear, boardAt, cutGates, planBrooks, planFarms
 import { BOARD, PrintBuf, TILE, buildPrint, emitBoard, emitClock, emitPost, planClock, planPoem } from './countryPrint';
 
 /** Hedges and banks are built round and whole this near the road (m), by quality. */
-const NEAR = [70, 100, 140, 170];
+const NEAR = [70, 90, 120, 160];
+/** What stands near the road is merged in cells of the map, about this large (m): they are culled one by one, and cast. */
+const CELL = 640;
 
 export function buildCountry(ctx: Ctx): THREE.Group | null {
   const def = ctx.rt.def.scenery?.country;
@@ -46,20 +48,29 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
   const clock = planClock(rt, land);
   const fields = planFields(land, water, farms, mills, (n) => hash(seed * 5 + n), [0.5, 0.75, 1, 1][tier]).filter((f) => !blocked(f.x, f.z, 1));
 
-  // ── what stands still: the near country in quarters (they are culled, and cast), the far hedges in one ──
+  // ── what stands still: the near country in cells, and one mesh that casts nothing: the far hedges, the banks and their reeds ──
   const b = rt.bounds;
-  const quarters = [0, 1, 2, 3].map(() => new CountryBuf());
-  const cx = (b.minX + b.maxX) / 2;
-  const cz = (b.minZ + b.maxZ) / 2;
-  const of = (x: number, z: number): CountryBuf => quarters[(x > cx ? 1 : 0) + (z > cz ? 2 : 0)];
+  const cells = new Map<string, CountryBuf>();
+  // (the circuit's own rectangle cut up; what lies beyond it belongs to the cell at the edge)
+  const cut1 = (v: number, lo: number, hi: number): number => {
+    const n = Math.max(1, Math.round((hi - lo) / CELL));
+    return Math.min(n - 1, Math.max(0, Math.floor(((v - lo) / (hi - lo)) * n)));
+  };
+  const of = (x: number, z: number): CountryBuf => {
+    const key = `${cut1(x, b.minX, b.maxX)}_${cut1(z, b.minZ, b.maxZ)}`;
+    let q = cells.get(key);
+    if (!q) cells.set(key, (q = new CountryBuf()));
+    return q;
+  };
   const far = new CountryBuf();
+  const total = (): number => [...cells.values()].reduce((a, q) => a + q.triangles, far.triangles);
   const print = new PrintBuf();
   const near = NEAR[tier];
   const parts: Record<string, number> = {};
   const count = (name: string, make: () => void): void => {
-    const before = quarters.reduce((a, q) => a + q.triangles, far.triangles);
+    const before = total();
     make();
-    parts[name] = quarters.reduce((a, q) => a + q.triangles, far.triangles) - before;
+    parts[name] = total() - before;
   };
   count('hedges', () => {
     for (const h of cut.hedges) {
@@ -73,12 +84,7 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
     for (const p of pieces) emitPiece(of(p.x, p.z), p, tier);
   });
   count('brooks', () => {
-    // (a course at a time: a brook is long, and goes to the quarter its nearest stretch to the road lies in)
-    for (const c of courses) {
-      let best = c.pts[0];
-      for (const p of c.pts) if (land.dist(p.x, p.z) < land.dist(best.x, best.z)) best = p;
-      if (land.dist(best.x, best.z) < near) emitBanks(of(best.x, best.z), land, [c], def.brooks.width, near, tier, seed);
-    }
+    emitBanks(far, land, courses, def.brooks.width, near, tier, seed);
   });
   const bridges = planBridges(land);
   count('bridges', () => {
@@ -111,7 +117,7 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
       const d = (sgn > 0 ? rt.L : rt.R).wall[k] + p.gap;
       const x = rt.X[k] + rt.HLX[k] * sgn * d;
       const z = rt.Z[k] + rt.HLZ[k] * sgn * d;
-      emitPost(print, of(x, z), new Frame(of(x, z), x, land.y(x, z), z, Math.atan2(-rt.HTX[k], -rt.HTZ[k]) + 0.12 * sgn), 1);
+      emitPost(print, of(x, z), new Frame(of(x, z), x, land.y(x, z), z, Math.atan2(-rt.HTX[k], -rt.HTZ[k]) + 0.12 * sgn, false, 1.3), 1);
     }
     if (def.egg) {
       const k = Math.round(rt.wrapS(land.mark(def.egg.at)) / rt.spacing) % rt.count;
@@ -139,8 +145,8 @@ export function buildCountry(ctx: Ctx): THREE.Group | null {
     ctx.disposables.push(geo);
     triangles += buf.triangles;
   };
-  quarters.forEach((q, i) => add(q, `country_${i}`, true));
-  add(far, 'country_far', false);
+  for (const [key, q] of cells) add(q, `country_${key}`, true);
+  add(far, 'country_low', false);
 
   // ── what moves ──
   const sails = buildSails(ctx, mills, mat, shared, seed);

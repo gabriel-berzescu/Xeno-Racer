@@ -11,8 +11,8 @@ import type { TrackRuntimeImpl } from '../runtime';
 import { type CountryBuf, Frame, KIND, type RGB, type Rig, type V3, hash, lin, mixed, scaled, solid, unit } from './countryKit';
 import type { Hedge, HedgePoint, Land } from './countryPlan';
 
-const HAWTHORN: RGB = lin(0x4f6b2c);
-const BEECH: RGB = lin(0x5f7034);
+const HAWTHORN: RGB = lin(0x44602a);
+const BEECH: RGB = lin(0x536a30);
 const YEW: RGB = lin(0x31502a);
 const GATE: RGB = lin(0xe6e2d6);
 
@@ -299,7 +299,7 @@ export function emitEgg(buf: CountryBuf, x: number, y: number, z: number, yaw: n
       const py = yy * 2.25 + 2.2;
       const n = unit([Math.sin(a) * Math.sin(t) * 1.3, yy + 0.05, Math.cos(a) * Math.sin(t) * 1.3]);
       const belt = j === 5 || j === 6;
-      f.vert([px * c - py * s + 2.2, 3.3 + px * s + py * c, pz], [n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2]], belt ? lin(0x8a2f2a) : col, [KIND.leaf, 0.2, belt ? 1 : 0, 0.5 + 0.5 * (yy * 0.5 + 0.5)]);
+      f.vert([px * c - py * s + 2.2, 3.3 + px * s + py * c, pz], [n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2]], belt ? lin(0xd9d2bb) : col, [KIND.leaf, 0.2, belt ? 2 : 0, 0.5 + 0.5 * (yy * 0.5 + 0.5)]);
     }
   }
   const row = M + 1;

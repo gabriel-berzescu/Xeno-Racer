@@ -239,7 +239,7 @@ export function emitScarecrow(f: Frame, coat: RGB, seed: number): void {
 
 /** A round bale lying on its side, its axis along z: the rim is here, the two faces (where the roll shows) are printed (countryPrint.ts). */
 export function emitBale(f: Frame, r: number, w: number): void {
-  const N = 14;
+  const N = 10;
   const rig = solid(0.9);
   const base = f.buf.count;
   for (let k = 0; k <= N; k++) {

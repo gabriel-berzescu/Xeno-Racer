@@ -4,7 +4,7 @@
  *   - a stair that climbs round the tower to the right, its parapet painted against the wall: a stripe that slants one way wherever one
  *     stands (a rotor seen edge-on says nothing; the stripe does);
  *   - a cap that curls over to one side, like a nightcap.
- * After dark lamps stand all the way up the stair and three along every sail, so the hand can be read when nothing else can.
+ * After dark lamps stand all the way up the stair and five along every sail, so the hand can be read when nothing else can.
  *
  * On white squares a tower is limewashed with a red stair and carries white sails; on red squares it is the other way about. They all
  * turn alike: the hand of the land is one.
@@ -46,7 +46,7 @@ export function emitTower(f: Frame, white: boolean, seed: number): void {
   const rings: [number, number][] = [[girth(0) + 0.5, -2.5], [girth(0) + 0.45, 0.7], [girth(0.7), 0.75]];
   for (let y = 4; y < top; y += 4) rings.push([girth(y), y]);
   rings.push([girth(top), top], [girth(top) + 0.5, top + 0.35], [girth(top) + 0.5, top + 0.75]);
-  f.lathe(0, 0, rings, 18, (j) => (j < 2 ? STONE : j >= rings.length - 3 ? trim : wall), solid(0.6, 0.62));
+  f.lathe(0, 0, rings, 16, (j) => (j < 2 ? STONE : j >= rings.length - 3 ? trim : wall), solid(0.6, 0.62));
 
   // the stair: treads from the tower's wall outward, a parapet that is the stripe, and a lamp at every fifth of a turn
   const N = 56;
@@ -74,7 +74,7 @@ export function emitTower(f: Frame, white: boolean, seed: number): void {
   const lamps = 13;
   for (let i = 0; i <= lamps; i++) {
     const q = at(i / lamps);
-    f.lamp(p(q.r + W + 0.05, q.a, q.y + PAR + 0.3), 0.3, LAMP);
+    f.lamp(p(q.r + W + 0.05, q.a, q.y + PAR + 0.35), 0.46, LAMP);
   }
   // doors and windows: beside the stair, a storey up from it
   const pane = (a: number, y: number, w: number, h: number, rig: Rig, col: RGB): void => {
@@ -113,7 +113,7 @@ export function emitTower(f: Frame, white: boolean, seed: number): void {
     }
   }
   const tip = ring(K).c;
-  f.lamp([tip[0], tip[1] + 0.2, tip[2]], 0.45, LAMP);
+  f.lamp([tip[0], tip[1] + 0.2, tip[2]], 0.6, LAMP);
   f.beam([0, MILL.hub, 1.5], [0, MILL.hub, HUB_OUT - 0.2], 0.42, WOOD, solid(0.4));
   f.box(0, MILL.hub - 1.1, 2.6, 1.15, 2.2, 0.9, scaled(cap, 1.15), solid(0.4));
 }
@@ -123,7 +123,7 @@ export const HUB_OUT = 7;
 /** One mill's six sails, about the origin, looking to +z. */
 export function emitSails(f: Frame, tier: number): void {
   const R = MILL.sail;
-  const N = tier === 0 ? 5 : 8;
+  const N = tier === 0 ? 5 : 7;
   // the spar runs out and bends back against the way it goes; the cloth is behind it, broadest two thirds of the way out, and twisted
   const spar = (t: number, k: number): { a: number; r: number } => ({ r: 1 + (R - 1) * t, a: (k / MILL_SAILS) * Math.PI * 2 + SWEEP * t ** 1.4 });
   const at = (r: number, a: number, z: number): V3 => [Math.cos(a) * r, Math.sin(a) * r, z];
@@ -143,7 +143,7 @@ export function emitSails(f: Frame, tier: number): void {
     for (let i = 0; i < N; i++) {
       const t0 = i / N;
       const t1 = (i + 1) / N;
-      for (const [q0, q1] of [[0, 0.24], [0.24, 0.62], [0.62, 1]]) {
+      for (const [q0, q1] of [[0, 0.24], [0.24, 1]]) {
         const a = lee(t0, k, q0);
         const b = lee(t1, k, q0);
         const c = lee(t1, k, q1);
@@ -154,11 +154,14 @@ export function emitSails(f: Frame, tier: number): void {
       }
       const s0 = spar(t0, k);
       const s1 = spar(t1, k);
-      f.beam(at(s0.r, s0.a, 0.06), at(s1.r, s1.a, 0.06), 0.24 - 0.13 * t0, edge, solid(0.2), 0.24 - 0.13 * t1);
+      // (the spar: a flat one, seen from no nearer than a hundred paces)
+      const w0 = 0.26 - 0.13 * t0;
+      const w1 = 0.26 - 0.13 * t1;
+      f.sheet(at(s0.r, s0.a - w0 / s0.r, 0.08), at(s1.r, s1.a - w1 / s1.r, 0.08), at(s1.r, s1.a + w1 / s1.r, 0.08), at(s0.r, s0.a + w0 / s0.r, 0.08), edge, solid(0.2));
     }
-    for (const t of [0.36, 0.68, 1]) {
+    for (const t of [0.24, 0.43, 0.62, 0.81, 1]) {
       const s = spar(t, k);
-      f.lamp(at(s.r, s.a, 0.3), 0.24, LAMP, 0.9);
+      f.lamp(at(s.r, s.a, 0.3), 0.34 + 0.16 * t, LAMP, 0.9);
     }
   }
   f.lathe(0, 0, [[0.9, -0.5], [0.95, 0.2]], 8, edge, solid(0.2));

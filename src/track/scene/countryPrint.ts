@@ -76,7 +76,7 @@ class PrintBuf {
   }
   /** A printed disc about a point of the frame, looking along +z (or -z). */
   disc(f: Frame, c: V3, r: number, side: 1 | -1, tile: readonly number[]): void {
-    const N = 14;
+    const N = 10;
     const [tx, ty, tw, th] = tile;
     const n = f.dir([0, 0, side]);
     const base = this.count;

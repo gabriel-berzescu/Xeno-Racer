@@ -163,9 +163,9 @@ describe("Alice Ring's country", () => {
       emitSails(new Frame(b, 0, 0, 0, 0), 2);
       const lamps: [number, number][] = [];
       for (let i = 0; i < b.count; i += 1) if (b.rig[i * 4] === KIND.lamp && b.rig[i * 4 + 1] === 0 && b.rig[i * 4 + 2] === 0) lamps.push([Math.hypot(b.pos[i * 3], b.pos[i * 3 + 1]), Math.atan2(b.pos[i * 3 + 1], b.pos[i * 3])]);
-      expect(lamps.length).toBe(3 * MILL_SAILS);
+      expect(lamps.length).toBe(5 * MILL_SAILS);
       for (let k = 0; k < MILL_SAILS; k++) {
-        const [a, m, z] = lamps.slice(k * 3, k * 3 + 3);
+        const [a, , m, , z] = lamps.slice(k * 5, k * 5 + 5);
         const lag = (p: number, q: number): number => ((((q - p) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
         expect(m[0]).toBeGreaterThan(a[0]);
         expect(lag(a[1], m[1])).toBeGreaterThan(0.15);
@@ -460,7 +460,7 @@ describe("Alice Ring's country", () => {
     expect(taken(x, z, 1)).toBe(false);
   });
 
-  it('costs eight draw calls or so and well under the budget of triangles, and is lighter on Low', () => {
+  it('costs a handful of meshes, three materials and less than the budget of triangles, and is lighter on Low', () => {
     let last = 0;
     for (const tier of [0, 1, 2]) {
       const { group, stats } = tier === 2 ? high : build(tier);
@@ -478,7 +478,7 @@ describe("Alice Ring's country", () => {
       expect(meshes).toBeLessThanOrEqual(10);
       expect(materials.size).toBeLessThanOrEqual(3);
       expect(tris).toBe(stats.triangles);
-      expect(tris).toBeLessThan(250_000);
+      expect(tris).toBeLessThan(180_000);
       expect(tris).toBeGreaterThan(last);
       last = tris;
     }
@@ -486,8 +486,8 @@ describe("Alice Ring's country", () => {
 
   it('is the same country every time', () => {
     const again = build(2);
-    const a = high.group.getObjectByName('country_1') as THREE.Mesh;
-    const b = again.group.getObjectByName('country_1') as THREE.Mesh;
+    const a = high.group.getObjectByName('country_low') as THREE.Mesh;
+    const b = again.group.getObjectByName('country_low') as THREE.Mesh;
     expect(b.geometry.getAttribute('position').array).toEqual(a.geometry.getAttribute('position').array);
     expect(again.stats.pieces).toEqual(high.stats.pieces);
     expect(hash(5)).toBe(hash(5));

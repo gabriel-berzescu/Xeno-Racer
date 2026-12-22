@@ -9,7 +9,7 @@ import { type CountryBuf, Frame, KIND, type RGB, type Rig, type V3, hash, lin, m
 import type { Course, Land, Water } from './countryPlan';
 import { makeWaterMaterial } from './water';
 
-const EARTH: RGB = lin(0x4a4030);
+const EARTH: RGB = lin(0x75664a);
 const TURF: RGB = lin(0x55682c);
 const STONE: RGB = lin(0x9a9384);
 const REED: RGB = lin(0x6f8a3a);
@@ -33,14 +33,15 @@ export interface WaterBuilt {
   triangles: number;
 }
 
-/** The water's own mesh: a strip of four cells across, deep in the middle, clear at the edges. */
+/** The water's own mesh: a strip of three cells across, deep in the middle, clear at the edges. */
 export function waterGeometry(courses: Course[], width: number): THREE.BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const uv: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
-  const cols = [-1, -0.62, 0, 0.62, 1];
+  const cols = [-1, -0.8, 0.8, 1];
+  const m = cols.length;
   let n = 0;
   courses.forEach((c, ci) => {
     for (let i = 0; i < c.pts.length; i++) {
@@ -53,18 +54,18 @@ export function waterGeometry(courses: Course[], width: number): THREE.BufferGeo
         // (along the water: its waves go the way it goes, whatever the compass says)
         uv.push(p.s, half * k + ci * 7);
         const d = 1 - Math.abs(k);
-        const t = Math.sqrt(d);
-        col.push(0.06 - 0.045 * t, 0.105 - 0.055 * t, 0.075 - 0.025 * t, k === -1 || k === 1 ? 0.12 : 0.97);
+        const t = d > 0 ? 0.9 : 0;
+        col.push(0.06 - 0.045 * t, 0.105 - 0.055 * t, 0.075 - 0.025 * t, k === -1 || k === 1 ? 0.35 : 0.97);
       }
       if (i) {
-        for (let k = 0; k < 4; k++) {
-          const a = n - 5 + k;
+        for (let k = 0; k + 1 < m; k++) {
+          const a = n - m + k;
           const b = n + k;
           // up-facing
           idx.push(a, b, b + 1, a, b + 1, a + 1);
         }
       }
-      n += 5;
+      n += m;
     }
   });
   const g = new THREE.BufferGeometry();
@@ -194,7 +195,7 @@ function along(c: Course, i: number, s: number, out: Water): void {
 
 /** A clump at the water: blades that lean over, and by its luck a few flags (yellow) or a spike of loosestrife among them. */
 function emitClump(buf: CountryBuf, x: number, y: number, z: number, h: (n: number) => number, tier: number): void {
-  const n = tier === 0 ? 5 : 11;
+  const n = tier === 0 ? 5 : 8;
   const tall = 0.65 + 0.75 * h(4);
   const col = mixed(REED, REED_DRY, h(5) * 0.6);
   const blade = (px: number, pz: number, a: number, H: number, w: number, lean: number, c0: RGB, c1: RGB): void => {
@@ -216,7 +217,7 @@ function emitClump(buf: CountryBuf, x: number, y: number, z: number, h: (n: numb
   for (let k = 0; k < n; k++) {
     const a = h(10 + k) * Math.PI * 2;
     const r = 0.45 * h(20 + k);
-    blade(x + Math.cos(a) * r, z + Math.sin(a) * r, a, tall * (0.6 + 0.5 * h(30 + k)), 0.028 + 0.018 * h(40 + k), 0.4 * h(50 + k), col, col);
+    blade(x + Math.cos(a) * r, z + Math.sin(a) * r, a, tall * (0.6 + 0.5 * h(30 + k)), 0.032 + 0.02 * h(40 + k), 0.4 * h(50 + k), col, col);
   }
   const luck = h(6);
   if (tier > 0 && luck < 0.42) {
