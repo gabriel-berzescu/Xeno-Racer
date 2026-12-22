@@ -81,6 +81,9 @@ const ART: Record<string, number> = {
   eh: 4 << 10,
   ee: 5 << 10,
   mm: 6 << 10,
+  // the brass: the note falls away (or rises away) at its end
+  fall: FLAG.FALL,
+  doit: FLAG.DOIT,
 };
 
 /** Articulation names accepted in `{...}` and in the `art` option, as flag bits. */
@@ -570,6 +573,8 @@ export class Pattern {
       [FLAG.RIM, 'rim'],
       [FLAG.FLAM, 'flam'],
       [FLAG.OPEN, 'open'],
+      [FLAG.FALL, 'fall'],
+      [FLAG.DOIT, 'doit'],
     ];
     const num = (x: number): string => String(Math.round(x * 100) / 100);
     const span = (v: number[]): string => {

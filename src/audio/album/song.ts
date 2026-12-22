@@ -39,6 +39,7 @@ import { Impact, Riser, RiserOpts, Zap } from './instruments/sfx';
 import { AcousticKit, AcousticKitOpts } from './instruments/acoustic-kit';
 import { BassGuitar, BassGuitarOpts, Guitar, GuitarOpts, guitarChord } from './instruments/guitar';
 import { Voice, VoiceOpts } from './instruments/voice';
+import { Brass, BrassOpts } from './instruments/brass';
 
 export type { LaneCurve, LfoWave } from './engine';
 export { Pattern, PatternBuilder, euclid, articulation, FLAG };
@@ -56,6 +57,7 @@ export { RISER_PRESETS, IMPACT_PRESETS, ZAP_PRESETS } from './instruments/sfx';
 export { AKIT_PRESETS } from './instruments/acoustic-kit';
 export { GUITAR_PRESETS, BASSG_PRESETS } from './instruments/guitar';
 export { VOICE_PRESETS } from './instruments/voice';
+export { BRASS_PRESETS } from './instruments/brass';
 export type { SynthOpts } from './instruments/synth';
 export type { DrumOpts, KitPartSpec } from './instruments/drums';
 export type { GrowlOpts } from './instruments/bass';
@@ -63,6 +65,7 @@ export type { RiserOpts } from './instruments/sfx';
 export type { AcousticKitOpts } from './instruments/acoustic-kit';
 export type { GuitarOpts, BassGuitarOpts } from './instruments/guitar';
 export type { VoiceOpts } from './instruments/voice';
+export type { BrassOpts } from './instruments/brass';
 
 // ── track definition ─────────────────────────────────────────────────────────
 
@@ -667,6 +670,14 @@ export class Song {
   voice(opts?: VoiceOpts | string, mix: MixOpts = {}): ChannelHandle<Voice> {
     return this.add('voice', (c) => new Voice(c, opts), { name: nameOf(opts), ...mix });
   }
+  /**
+   * The brass: trumpets, trombones, french horns and a tuba, alone and in sections (FM brass, the index following the loudness). Mutes (cup,
+   * harmon, plunger with `wah`), `{fall}` and `{doit}` at the end of a note, `~` slurs in mono and legato modes. Presets: trumpet,
+   * trumpet-section, muted-trumpet, trombone, trombone-section, horn-section, french-horn, horns-epic, tuba, plunger-trumpet.
+   */
+  brass(opts?: BrassOpts | string, mix: MixOpts = {}): ChannelHandle<Brass> {
+    return this.add('brass', (c) => new Brass(c, opts), { name: nameOf(opts), ...mix });
+  }
 
   /** A bus (group) channel: route channels to it with `bus: 'name'` in their mix options. */
   bus(name: string, mix: MixOpts = {}): BusHandle {
@@ -1064,6 +1075,8 @@ export class Song {
       [FLAG.RIM, 'rim'],
       [FLAG.FLAM, 'flam'],
       [FLAG.STACCATO, 'stac'],
+      [FLAG.FALL, 'fall'],
+      [FLAG.DOIT, 'doit'],
     ];
     const { tied } = this.tieSlides();
     const lost = new Map<number, number>(); // channel -> slide marks that do nothing

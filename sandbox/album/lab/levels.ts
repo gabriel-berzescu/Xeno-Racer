@@ -14,6 +14,8 @@ import { AKIT_PRESETS } from '../../../src/audio/album/instruments/acoustic-kit'
 import { BASSG_PRESETS, GUITAR_PRESETS } from '../../../src/audio/album/instruments/guitar';
 import { VOICE_PRESETS } from '../../../src/audio/album/instruments/voice';
 import { VOICE_PHRASE } from './voice-lab';
+import { BRASS_PRESETS } from '../../../src/audio/album/instruments/brass';
+import { BRASS_PHRASE } from './brass-lab';
 import { measure } from '../../../src/audio/album/measure';
 import { renderAll } from './tools';
 import { writeFileSync } from 'node:fs';
@@ -84,6 +86,11 @@ for (const name of Object.keys(BASSG_PRESETS)) noteCase('bassguitar', 'bassGuita
 for (const name of Object.keys(VOICE_PRESETS)) {
   const [phrase, target] = VOICE_PHRASE[name] ?? ['A3 - - - C4 - - - E4 - - - D4 - - -', -20];
   noteCase('voice', 'voice', name, phrase, target);
+}
+// the brass: every preset on a line in its own register (the sections that play chords a held chord and a bar of rest)
+for (const name of Object.keys(BRASS_PRESETS)) {
+  const [phrase, target] = BRASS_PHRASE[name] ?? ['G4 - - - C5 - - - E5 - - - D5 - - -', -20];
+  noteCase('brass', 'brass', name, phrase, target);
 }
 
 const results: Record<string, number> = {};
