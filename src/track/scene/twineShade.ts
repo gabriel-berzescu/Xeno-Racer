@@ -35,6 +35,9 @@ export function sprayPixels(noise: (x: number, y: number, px: number, py: number
 /** Light lost per metre of the way through a pad of foliage (as an optical depth). */
 const PAD_DENSITY = 0.05;
 const CELL = 24;
+/** The sun's half width in the sky (radians), and how high over the road an arch is, more or less (m). */
+const SUN_RADIUS = 0.00465;
+const ARCH_UP = 28;
 
 /** Where the two trunks of a tree are, metre by metre, and how thick. */
 export class TwinShape {
@@ -341,6 +344,10 @@ export class TwineShade {
   /** Where the stand-ins are for a sun (unit vector toward it), before they are slid down its ray: ribbons broadside to it, and a crooked square for each pad. */
   casterPositions(sx: number, sy: number, sz: number, out: Float32Array): void {
     let o = 0;
+    // the sun is a disc: a shadow has no dark middle left where it is thrown further than its caster is wide by a couple of hundred times,
+    // so what is `up` metres over the ground is taken to be that much thinner (under a low sun the tops of the trees cast nothing half a mile off)
+    const thin = SUN_RADIUS / Math.max(0.05, sy);
+    const umbra = (r: number, up: number): number => Math.max(0, r - thin * Math.max(0, up));
     const edge = (x: number, y: number, z: number, tx: number, ty: number, tz: number, r: number): void => {
       // square to the way of the ribbon and to the sun's ray
       let ex = ty * sz - tz * sy;
@@ -372,7 +379,7 @@ export class TwineShade {
           const h = -1 + dh * i;
           s.at(k, h - 0.5, p);
           s.at(k, h + 0.5, q);
-          edge(s.t.x + (p.x + q.x) / 2, s.t.y + h, s.t.z + (p.z + q.z) / 2, q.x - p.x, 1, q.z - p.z, p.r);
+          edge(s.t.x + (p.x + q.x) / 2, s.t.y + h, s.t.z + (p.z + q.z) / 2, q.x - p.x, 1, q.z - p.z, umbra(p.r, h));
         }
       }
     }
@@ -381,7 +388,7 @@ export class TwineShade {
       for (let i = 0; i < n; i++) {
         const a = Math.max(0, i - 1) * 4;
         const b = Math.min(n - 1, i + 1) * 4;
-        edge(s.pts[i * 4], s.pts[i * 4 + 1], s.pts[i * 4 + 2], s.pts[b] - s.pts[a], s.pts[b + 1] - s.pts[a + 1], s.pts[b + 2] - s.pts[a + 2], s.pts[i * 4 + 3]);
+        edge(s.pts[i * 4], s.pts[i * 4 + 1], s.pts[i * 4 + 2], s.pts[b] - s.pts[a], s.pts[b + 1] - s.pts[a + 1], s.pts[b + 2] - s.pts[a + 2], umbra(s.pts[i * 4 + 3], ARCH_UP));
       }
     }
     const P = this.pads;
@@ -389,7 +396,7 @@ export class TwineShade {
       if (!casts(i)) continue;
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + i;
-        const rh = P[i + 3] * (0.95 + 0.4 * (((i + k * 7) * 0.7548777) % 1));
+        const rh = umbra(P[i + 3], P[i + 5] < 0 ? ARCH_UP : P[i + 1] - this.shapes[P[i + 5]].t.y) * (0.95 + 0.4 * (((i + k * 7) * 0.7548777) % 1));
         out[o++] = P[i] + Math.cos(a) * rh;
         out[o++] = P[i + 1] + P[i + 4] * (k % 2 ? 0.25 : -0.25);
         out[o++] = P[i + 2] + Math.sin(a) * rh;
@@ -408,5 +415,5 @@ function casts(i: number): boolean {
 
 /** Points along a trunk's stand-in: a fifth of a turn apart near the road, a quarter of one deep in the wood. */
 function ribbonNodes(s: TwinShape): number {
-  return Math.max(4, Math.ceil((s.top + 1) / (s.t.pitch / (s.t.road < 70 ? 8 : 5))) + 1);
+  return Math.max(4, Math.ceil((s.top + 1) / (s.t.pitch / (s.t.road < 70 ? 8 : 6))) + 1);
 }

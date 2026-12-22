@@ -497,7 +497,8 @@ export function makeTwineMaterials(ctx: Ctx): TwineMaterials {
     float to = clamp(dot(eye / max(far, 1e-3), uTwSunDir), 0.0, 1.0);
     vBeam = vec2(aBeam.x, aBeam.y);
     // (seen end on it has no side to show)
-    vBeamK = uTwDay * aBeam.w * 0.72 * mix(0.2 + 0.8 * to * to, 1.0, 0.7 * uTwSunDir.y * uTwSunDir.y) * smoothstep(9.0, 34.0, sl) * smoothstep(6.0, 30.0, far) * (0.82 + 0.18 * sin(uTwTime * 0.23 + position.x));
+    // (under a low sun they lie across the whole wood, and one looks through a great many at once: each is the fainter)
+    vBeamK = uTwDay * aBeam.w * (uTwSunDir.y / (uTwSunDir.y + 0.3)) * mix(0.2 + 0.8 * to * to, 1.0, 0.7 * uTwSunDir.y * uTwSunDir.y) * smoothstep(9.0, 34.0, sl) * smoothstep(6.0, 30.0, far) * (0.82 + 0.18 * sin(uTwTime * 0.23 + position.x));
   }`,
       );
     shader.fragmentShader = shader.fragmentShader

@@ -216,7 +216,8 @@ export function buildTwine(ctx: Ctx, cams: TrackScene['tvCameras'] = []): THREE.
     const qx = -s.z / sh;
     const qz = s.x / sh;
     const len = Math.min(95, 62 / Math.max(0.05, s.y));
-    for (let i = 0; i < land.length && n < nBeams; i++) {
+    const most = Math.round(nBeams * Math.min(1, 0.25 + 1.8 * Math.max(0, s.y)));
+    for (let i = 0; i < land.length && n < most; i++) {
       const l = land[i];
       const v = shade.seen(l.x, l.y + 0.5, l.z, s.x, s.y, s.z);
       // (and its way down is through the wood, not past the side of it)
