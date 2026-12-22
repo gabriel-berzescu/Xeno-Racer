@@ -38,6 +38,9 @@ import { AcidBass, DarkBass, GrowlBass, GrowlOpts, ReeseBass, SubBass } from './
 import { Impact, Riser, RiserOpts, Zap } from './instruments/sfx';
 import { AcousticKit, AcousticKitOpts } from './instruments/acoustic-kit';
 import { BassGuitar, BassGuitarOpts, Guitar, GuitarOpts, guitarChord } from './instruments/guitar';
+import { Voice, VoiceOpts } from './instruments/voice';
+import { Brass, BrassOpts } from './instruments/brass';
+import { Flute, FluteOpts } from './instruments/flute';
 import { Pluck, PluckOpts } from './instruments/pluck';
 import { Piano, PianoOpts } from './instruments/piano';
 import { WorldKit, WorldKitOpts } from './instruments/world-kit';
@@ -57,12 +60,18 @@ export { DARK_PRESETS, REESE_PRESETS, GROWL_PRESETS, ACID_PRESETS, SUB_PRESETS }
 export { RISER_PRESETS, IMPACT_PRESETS, ZAP_PRESETS } from './instruments/sfx';
 export { AKIT_PRESETS } from './instruments/acoustic-kit';
 export { GUITAR_PRESETS, BASSG_PRESETS } from './instruments/guitar';
+export { VOICE_PRESETS } from './instruments/voice';
+export { BRASS_PRESETS } from './instruments/brass';
+export { FLUTE_PRESETS } from './instruments/flute';
 export type { SynthOpts } from './instruments/synth';
 export type { DrumOpts, KitPartSpec } from './instruments/drums';
 export type { GrowlOpts } from './instruments/bass';
 export type { RiserOpts } from './instruments/sfx';
 export type { AcousticKitOpts } from './instruments/acoustic-kit';
 export type { GuitarOpts, BassGuitarOpts } from './instruments/guitar';
+export type { VoiceOpts } from './instruments/voice';
+export type { BrassOpts } from './instruments/brass';
+export type { FluteOpts } from './instruments/flute';
 export { PLUCK_PRESETS } from './instruments/pluck';
 export type { PluckOpts } from './instruments/pluck';
 export { PIANO_PRESETS } from './instruments/piano';
@@ -666,6 +675,30 @@ export class Song {
     return this.add('bass', (c) => new BassGuitar(c, opts), { name: nameOf(opts), ...mix }, false, 'bassGuitar');
   }
   /**
+   * The voice: wordless singers (vowels, not words). Choirs, a soloist, vocal chops, gang shouts, a robot. A vowel per note with
+   * {oo} {oh} {ah} {eh} {ee} {mm}. Presets: choir-aah, choir-ooh, choir-high, monks, vox-lead, vox-breathy, vocal-chop, chop-pad, gang-shout,
+   * whoa, robot, throat.
+   */
+  voice(opts?: VoiceOpts | string, mix: MixOpts = {}): ChannelHandle<Voice> {
+    return this.add('voice', (c) => new Voice(c, opts), { name: nameOf(opts), ...mix });
+  }
+  /**
+   * The brass: trumpets, trombones, french horns and a tuba, alone and in sections (FM brass, the index following the loudness). Mutes (cup,
+   * harmon, plunger with `wah`), `{fall}` and `{doit}` at the end of a note, `~` slurs in mono and legato modes. Presets: trumpet,
+   * trumpet-section, muted-trumpet, trombone, trombone-section, horn-section, french-horn, horns-epic, tuba, plunger-trumpet.
+   */
+  brass(opts?: BrassOpts | string, mix: MixOpts = {}): ChannelHandle<Brass> {
+    return this.add('brass', (c) => new Brass(c, opts), { name: nameOf(opts), ...mix });
+  }
+  /**
+   * The flute: a shakuhachi, a bansuri, a pan flute, a ney, a tin whistle, a concert flute, an ocarina (a tone of eight harmonics that
+   * brighten with the breath, breath noise that follows the pitch, the chiff of a tongued note). One line; `~` slurs without a new attack,
+   * `voices` 2-4 for chords. Presets: shakuhachi, bansuri, pan-flute, ney, tin-whistle, concert-flute, ocarina.
+   */
+  flute(opts?: FluteOpts | string, mix: MixOpts = {}): ChannelHandle<Flute> {
+    return this.add('flute', (c) => new Flute(c, opts), { name: nameOf(opts), ...mix });
+  }
+  /**
    * The plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon, steel-acoustic, pizzicato,
    * santoor, cimbalom. Notes and chords (strummed); the mono presets (sitar, oud) glide along the string on a `~`.
    */
@@ -1083,6 +1116,8 @@ export class Song {
       [FLAG.RIM, 'rim'],
       [FLAG.FLAM, 'flam'],
       [FLAG.STACCATO, 'stac'],
+      [FLAG.FALL, 'fall'],
+      [FLAG.DOIT, 'doit'],
     ];
     const { tied } = this.tieSlides();
     const lost = new Map<number, number>(); // channel -> slide marks that do nothing
@@ -1090,13 +1125,13 @@ export class Song {
     for (const s of secs) {
       const b0 = s.bar * this.barBeats;
       const b1 = s.end * this.barBeats;
-      const counts = new Map<number, { n: number; flags: number[]; lost: number }>();
+      const counts = new Map<number, { n: number; flags: number[]; lost: number; vowels: number }>();
       for (const e of this.events) {
         if (e.kind === 'off' || !listed(e.ch)) continue;
         const at = this.writtenAt.get(e) ?? e.beat; // counted where it was written: a humanised note a few ms early still belongs to its section
         if (at < b0 - 1e-9 || at >= b1 - 1e-9) continue;
         let c = counts.get(e.ch);
-        if (!c) counts.set(e.ch, (c = { n: 0, flags: FLAG_NAMES.map(() => 0), lost: 0 }));
+        if (!c) counts.set(e.ch, (c = { n: 0, flags: FLAG_NAMES.map(() => 0), lost: 0, vowels: 0 }));
         c.n++;
         const kind = this.channels[e.ch].inst.slides;
         const slideLost = e.kind === 'on' && (e.flags & FLAG.SLIDE) !== 0 && (kind === 'none' || (kind === 'tie' && !tied.has(e)));
@@ -1108,12 +1143,14 @@ export class Song {
           if ((e.flags & bit) === 0 || (bit === FLAG.SLIDE && slideLost)) return;
           c!.flags[i]++;
         });
+        if (e.kind === 'on' && e.flags & FLAG.VOWEL) c.vowels++; // the voice's vowel articulations ({ah} ...)
       }
       const text = [...counts.keys()]
         .sort((x, y) => x - y)
         .map((ch) => {
           const c = counts.get(ch)!;
           const fl = FLAG_NAMES.map(([, name], i) => (c.flags[i] ? `${c.flags[i]} ${name}` : '')).filter(Boolean);
+          if (c.vowels) fl.push(`${c.vowels} vowel`);
           if (c.lost) fl.push(`${c.lost} slide(${this.channels[ch].inst.slides === 'none' ? 'ignored' : 'not tied'})`);
           return `${this.channels[ch].name}(${c.n}${fl.length ? `: ${fl.join(', ')}` : ''})${this.audible(ch) ? '' : ' [muted]'}`;
         })

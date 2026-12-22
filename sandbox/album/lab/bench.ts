@@ -14,6 +14,10 @@ import { Chorus, Drive } from '../../../src/audio/album/fx';
 import { GuitarAmp } from '../../../src/audio/album/dsp/amp';
 import { DarkBass, GrowlBass, AcidBass, ReeseBass } from '../../../src/audio/album/instruments/bass';
 import { MasterBus } from '../../../src/audio/album/mixer';
+import { Voice } from '../../../src/audio/album/instruments/voice';
+import { Brass } from '../../../src/audio/album/instruments/brass';
+import { Flute } from '../../../src/audio/album/instruments/flute';
+import type { FluteOpts } from '../../../src/audio/album/instruments/flute';
 import { Pluck } from '../../../src/audio/album/instruments/pluck';
 import { Piano } from '../../../src/audio/album/instruments/piano';
 import { WORLD_PRESETS, WorldKit } from '../../../src/audio/album/instruments/world-kit';
@@ -231,3 +235,62 @@ time('drive insert (2x oversampled), mono', 8, (l, _r, n) => {
   for (let i = 0; i < n; i++) l[i] = noiseL[i];
   dr.processMono(l, n);
 });
+
+// the voice: a choir chord held, a soloist, chops in sixteenths at 150 BPM (the transport moves, for the vowel LFO)
+function voiceBench(label: string, preset: string, notes: number[]): void {
+  const v = new Voice({ ...ctx, transport: new Transport() }, preset);
+  for (const nt of notes) v.noteOn(nt, 0.8, 0, 0);
+  time(label, 8, (l, r, n) => v.process(l, r, n));
+}
+voiceBench('voice choir-aah, 4 notes (16 singers)', 'choir-aah', [48, 55, 60, 64]);
+voiceBench('voice monks, 3 notes (18 singers)', 'monks', [40, 47, 52]);
+voiceBench('voice gang-shout, 2 notes (12 singers, drive)', 'gang-shout', [57, 64]);
+voiceBench('voice vox-lead, mono', 'vox-lead', [69]);
+voiceBench('voice throat, drone with the whistle', 'throat', [45]);
+const chop = new Voice(ctx, 'vocal-chop');
+const sixteenth150 = Math.round((sr * 60) / 150 / 4 / SEG);
+time('voice vocal-chop, sixteenths at 150 BPM', 8, (l, r, n, i) => {
+  if (i % sixteenth150 === 0) chop.noteOn([72, 76, 79, 84][Math.floor(i / sixteenth150) % 4], 0.8, 0, (1 + (Math.floor(i / sixteenth150) % 5)) << 10);
+  if (i % sixteenth150 === Math.floor(sixteenth150 * 0.9)) chop.noteOff([72, 76, 79, 84][Math.floor(i / sixteenth150) % 4]);
+  chop.process(l, r, n);
+});
+
+// the brass: a trumpet-section chord (nine players), the horn section with its octave (eighteen), the muted soloist, the plunger with its LFO.
+// The brass's render loop is large and the JIT takes longer than the usual warm-up to finish with it (the first brass line read 8 ms, 6 once warm):
+// two seconds of a throwaway instance first, so that every line is the steady state a song sees.
+{
+  const w = new Brass({ ...ctx, transport: new Transport() }, 'horn-section');
+  for (const nt of [67, 71, 74]) w.noteOn(nt, 0.8, 0, 0);
+  const l = new Float64Array(SEG);
+  const r = new Float64Array(SEG);
+  for (let i = 0; i < (2 * sr) / SEG; i++) w.process(l, r, SEG);
+}
+function brassBench(label: string, preset: string, notes: number[]): void {
+  const b = new Brass({ ...ctx, transport: new Transport() }, preset);
+  for (const nt of notes) b.noteOn(nt, 0.8, 0, 0);
+  time(label, 8, (l, r, n) => b.process(l, r, n));
+}
+brassBench('brass trumpet-section, 3-note chord (9 players)', 'trumpet-section', [67, 71, 74]);
+brassBench('brass horn-section, 3-note chord (18 players)', 'horn-section', [67, 71, 74]);
+brassBench('brass horns-epic, 2 notes (8 players)', 'horns-epic', [57, 64]);
+brassBench('brass muted-trumpet, mono', 'muted-trumpet', [69]);
+brassBench('brass plunger-trumpet, mono with the wah', 'plunger-trumpet', [67]);
+
+// the flute: one line (the usual case), and four pipes holding a chord. Warmed up first, like the brass (with two seconds of one pipe the first
+// line still read twice the steady state): four seconds of four pipes with their breath.
+{
+  const w = new Flute({ ...ctx, transport: new Transport() }, { preset: 'shakuhachi', voices: 4 });
+  for (const nt of [62, 66, 69, 74]) w.noteOn(nt, 0.8, 0, 0);
+  const l = new Float64Array(SEG);
+  const r = new Float64Array(SEG);
+  for (let i = 0; i < (4 * sr) / SEG; i++) w.process(l, r, SEG);
+}
+function fluteBench(label: string, preset: string | FluteOpts, notes: number[]): void {
+  const f = new Flute({ ...ctx, transport: new Transport() }, preset);
+  for (const nt of notes) f.noteOn(nt, 0.8, 0, 0);
+  time(label, 8, (l, r, n) => f.process(l, r, n));
+}
+fluteBench('flute concert-flute, one note', 'concert-flute', [72]);
+fluteBench('flute shakuhachi, one note', 'shakuhachi', [74]);
+fluteBench('flute ocarina, one note (no breath)', 'ocarina', [84]);
+fluteBench('flute concert-flute with voices 4, a 4-note chord', { preset: 'concert-flute', voices: 4 }, [60, 64, 67, 72]);

@@ -172,7 +172,7 @@ Code blocks marked `ts run` in this guide are executed by the test-suite, so the
 | `'` | staccato (40 % of the step) |
 | `:N` | length in steps: `A2:4` is the same as `A2 - - -` (the note occupies N steps; `A2:0.5` is half a step) |
 | `@N` | velocity: `@80` is MIDI velocity 80 of 127; values up to 1 are fractions (`@0.6`) |
-| `{name}` | articulation(s), comma separated: `pm` (palm mute), `ring` (let ring), `up` (up-stroke), `open`, `rim`, `flam`, `ghost`, `accent`, `slide`, `stac` |
+| `{name}` | articulation(s), comma separated: `pm` (palm mute), `ring` (let ring), `up` (up-stroke), `open`, `rim`, `flam`, `ghost`, `accent`, `slide`, `stac`; for the voice a vowel, `oo` `oh` `ah` `eh` `ee` or `mm` (a hum), one per note: `C5{ah}` (a vowel added to a note that has one, with `art` or `.art()`, replaces it); for the brass `fall` and `doit`: the note falls (or rises) away at its end, in the rest after it (`C5{fall} - . .`) |
 
 Modifiers can come in any order: `A2!~:2@100{pm}`. Options: `vel` (default 0.8), `gate` (default 0.9: a note sounds 90 % of its
 steps so that consecutive notes re-articulate), `art` (articulation(s) for every note), `res`, `free: true` (allow odd lengths and bars
@@ -424,6 +424,9 @@ automation paths and reports; otherwise it is called after the factory and a sec
 | `s.zap(...)` | `zap` | one hit | Falling lasers, FM zaps, long pitch falls and sirens. |
 | `s.guitar(...)` | `guitar` | notes and chords (power chords, open chords) | Plucked-string waveguides (extended Karplus-Strong with pick position, a pickup comb, damping and palm muting), strummed chords, into an amp (noise gate, tight filter, screamer boost, three asymmetric gain stages at 2x oversampling, tone stack, sagging power amp) and a cabinet. |
 | `s.bassGuitar(...)` | `bass` | notes (mono) | A plucked-string model (picked or fingered) through a bass amp with compression, overdrive and an 8x10 cabinet. |
+| `s.voice(...)` | `voice` | notes and chords; a vowel per note with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}` `{mm}` | Wordless singers: a formant singing synthesiser (vowels, not words). |
+| `s.brass(...)` | `brass` | notes and chords; `{fall}` and `{doit}` at the end of a note | Trumpets, trombones, french horns and a tuba, alone and in sections: FM brass in the classic way, a carrier and a modulator at the same frequency (the modulator with a little feedback of its own), the index following the loudness of every note so that a note is brighter exactly when it is louder, with an overshoot at the attack (the "blat"). |
+| `s.flute(...)` | `flute` | one line (`voices` 2-4: chords); `~` slurs, every other note is tongued | Flutes of several countries: a shakuhachi, a bansuri, a pan flute, a ney, a tin whistle, a concert flute, an ocarina. |
 | `s.pluck(...)` | `pluck` | notes and chords (strummed); the mono presets (sitar, oud) single lines with `~` glides | Plucked and hammered strings: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon and steel-string acoustic guitars, pizzicato strings, santoor and cimbalom. |
 | `s.piano(...)` | `piano` | notes and chords, 16 keys at once; the sustain pedal as automation of `pedal` | A piano with strings and a hammer: a concert grand, an upright, a felt piano, a saloon piano and an electric grand. |
 | `s.worldKit(...)` | `world` | drum lanes (`s.drums`); the preset is the kit and names the parts | Drums and struck things from outside the drum kit, seven kits chosen by the preset: taiko, tabla, darbuka, orchestral (kettledrums, bass drum, tam-tam, crash cymbals, snare), crowd (clapping, stomping, snapping), temple (singing bowl, bell, gong, wooden fish, finger cymbals) and metal (scrap). |
@@ -432,7 +435,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
-guitars and bass guitars -18; the plucked strings -22 (the strummed `steel-acoustic` -20); the piano -20; a world percussion kit -16, playing a typical bar (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
+guitars and bass guitars -18; the voice's choirs, soloists and shouts -20 and its chop -22; every brass preset -20; every flute preset -20; the plucked strings -22 (the strummed `steel-acoustic` -20); the piano -20; a world percussion kit -16, playing a typical bar (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
 on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
 3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
 the mix (section 8).
@@ -471,6 +474,128 @@ the mix (section 8).
   (Reference A); there are no hammer-ons, pull-offs or harmonics. The probe's arrangement listing counts the articulation marks of the patterns
   (`gtrL(177: 156 pm, 3 slide, 12 ghost, 3 accent)`); on the basses and the mono synths a slide mark with nothing to glide from is counted apart as
   `slide(not tied)` and explained in a warning line, and a muted channel is marked `[muted]`.
+
+### Writing parts for the voice
+
+- **What it is.** Wordless singers: vowels, not words. `s.voice(...)` is a formant synthesiser (a glottal pulse per singer through the
+  resonances of a vocal tract), so it sings "ah", "oo", "ee", hums and shouts "hey", and it cannot say a word. It is closest to real on pads
+  (a choir under the music, where nobody listens to one singer) and on short chops (the ear expects a processed voice there), and least on an
+  exposed, slow solo, where a listener knows exactly what a human voice does between two notes: give `vox-lead` a delay and reverb, keep it in
+  the mix rather than alone on top, and let a hook be short.
+- **Registers.** `voiceType` is the size of the singers: `'soprano'` sings C4-C6, `'alto'` F3-F5, `'tenor'` C3-A4, `'bass'` E2-E4. Each
+  preset's register is in its row in Reference A (`choir-aah` C3-C5, `choir-high` C4-C6, `monks` E2-E3, `vox-lead` A3-E5, `vocal-chop` C4-C6,
+  `gang-shout` A3-E4). Outside it a voice still sounds, but less like a singer of that size; `formantShift` (semitones) changes the size of the
+  head without the pitch (+3 to +5 is the pitched-up vocal of a chop, -3 a bigger, darker singer).
+- **Chords and choirs.** The presets in `mode: 'poly'` play chords: `s.chords('Am | F', { octave: 3, lead: true })` on `choir-aah` or
+  `choir-ooh`, the same an octave up on `choir-high`, roots and fifths on `monks`. `singers` (1-8) is the size of the section for each note;
+  `ensemble` (cents), `spread` and `scatter` (ms) make it a section rather than one voice copied. A chord whose notes sing the instrument's own
+  vowel shares one vocal tract, so four notes of four singers cost about 8 ms per second of audio (section 13).
+- **Vowels.** `vowel` (0..4: oo, oh, ah, eh, ee) is the instrument's vowel; automate it for a choir that opens up (`choir.auto('vowel', ...)`
+  from 0 to 2 over a build: "oo" to "ah"). A note can carry its own: `{oo}` `{oh}` `{ah}` `{eh}` `{ee}`, and `{mm}` hums with the mouth
+  closed (44 dB less above 1 kHz than "ah"). `C5{ah} . E5{oh} G5{ee}` is how a syllable per note is written, and it is what makes `vocal-chop` and
+  `robot` talk. `vowelEnv` and `vowelTime` move the vowel at the start of every note (the chop's "ee" to "ah" in 40 ms), `vowelLfo` and
+  `vowelRate` (cycles per beat) make a held chord talk on the beat.
+- **Onsets, accents, slides.** `onset: 'soft'` fades the voice in (choirs), `'h'` puts 40-80 ms of breath before it (`vox-lead`), `'hard'` a
+  short burst through the formants, a "t" or "d" that makes a short note a syllable (`vocal-chop`, `gang-shout`, `robot`). `!` sings louder and
+  more pressed, `?` quiet and breathy. `vox-lead`, `vox-breathy` and `whoa` are `mode: 'legato'`: `~` on a note that follows another directly
+  glides into it with no new breath and no scoop (`A4 - - - C5~ - - -`); every other new note scoops up from `scoop` semitones below in 60-120 ms.
+  `human: 0` is a machine (`robot`); the presets' `human` of 0.3 to 1 is what makes a section of singers out of the same pulse.
+- **Effects and the mix.** A choir wants reverb (a send of 0.3-0.4 on a long hall: `s.setReverb({ time: 3 })`), a chop wants a delay (`delay`
+  0.2-0.3 with an eighth or a dotted eighth), a shout wants a room (a short reverb send, 0.1-0.2) and a second take a few cents apart: two
+  channels with their own names (each has its own seeded randomness), one with `bend: 0.08` (8 cents), panned apart. Every voice preset is
+  stereo except those with one singer (the soloists, `robot`, `throat`), which stand in the centre.
+- **Overtone singing.** `throat` is a bass drone with one very narrow resonance on harmonic `overtone` of the note: hold a low note (C2-A2) and
+  automate `overtone` in steps (`th.auto('overtone', [[bar, 8, 'step'], [bar + 0.5, 9, 'step'], ...])`): 8, 10 and 12 are the root, the major
+  third and the fifth three octaves above the drone, 9 the second between them, 7 and 11 the "blue" harmonics (a flat seventh, a sharp fourth).
+  Between whole numbers the whistle sits between two harmonics and fades.
+
+```ts run
+const choir = s.voice('choir-aah', { gain: -10, reverb: 0.35 });
+choir.play(s.chords('Am | F | C | G', { octave: 3, lead: true }), S.verse);
+choir.auto('vowel', [[S.verse.bar, 0], [S.verse.end, 2]]); // the choir opens from "oo" to "ah" over the verse
+const chop = s.voice('vocal-chop', { gain: -7, delay: 0.25 });
+chop.play(s.notes('C5{ah} . E5{oh} G5{ee} . . C5{ah} . A4{eh} . . . E5{oh} . G5{ee} .'), S.drop); // a syllable per note
+const shoutL = s.voice('gang-shout', { name: 'shoutL', gain: -6, pan: -0.5, reverb: 0.15 });
+const shoutR = s.voice({ preset: 'gang-shout', bend: 0.08 }, { name: 'shoutR', gain: -6, pan: 0.5, reverb: 0.15 }); // a second take, 8 cents apart
+for (const take of [shoutL, shoutR]) take.play(s.notes('. . . . A3! . . . . . . . A3! . . .'), S.drop); // "hey!" on 2 and 4
+```
+
+### Writing parts for the brass
+
+- **What it is.** `s.brass(...)` is FM brass: per player a carrier and a modulator at the same frequency whose index follows the loudness of the
+  note, so that every note is darker when soft and brighter when loud, with a "blat" at its attack, then a bell, the register's low-pass and a
+  mute. It is closest to real in sections, stabs and loud notes, where the ear hears the blat and the brightness that comes with loudness; least
+  on a quiet, exposed solo held for a long time (a held note is steady but for its vibrato: give it a phrase that moves, reverb, and a breath).
+- **Registers.** Trumpets G3-C6 (sweetest C4-G5), trombones E2-C5, the french horn C3-F5, the tuba F1-F3; each preset's register is in its row
+  in Reference A. Above 1.1 kHz (about C#6) the index shrinks with the pitch, so the top notes get rounder, as real ones do.
+- **Writing for a horn section.** Unison riffs and octaves more than close chords: `horn-section` is three trumpets with trombones an octave
+  under them, one line of notes (`octaves: [0, -12]` layers every note; the harmony check sees both layers). Stabs on the off-beats
+  (`. . A4! . . . A4 .`), short notes (`'` or `{stac}`: at most 0.1 s), a fall at the end of a phrase (`C5{fall} - . .`: the fall sounds after the
+  note's written end, so leave the rest after it), and rests to breathe: a horn line with no rest for bars sounds like a synth. Chords go to the
+  `-section` presets (poly): triads for stabs, roots and fifths for `trombone-section` held under the music, open fifths and octaves for
+  `horns-epic`. An oom-pah is the `tuba` short on beats 1 and 3 and a short chord on 2 and 4.
+- **Articulations.** `!` a sforzando (louder, much brighter, a harder attack), `?` a ghost (soft and dull), `{stac}` short, `{fall}` and
+  `{doit}` (the note falls, or rises, `fallDepth` semitones over `fallTime` s after its end, fading as it goes: 7 and 0.25 by default; a long,
+  lazy fall is `fallDepth: 12, fallTime: 0.6`). Velocity changes the colour as much as the level: `@0.4` is soft and dark, `@1` loud and brassy.
+  Every new note scoops up into its pitch from `scoop` semitones below in 40-80 ms. The soloists (`trumpet`, `muted-trumpet`, `trombone`,
+  `french-horn`, `plunger-trumpet`) are `mode: 'legato'`: `~` on a note that follows another directly slurs into it, with no new attack, blat
+  or scoop (`A4 - - - C5~ - - -`; the trombone's slide takes 0.18 s); in the sections (poly) every note is tongued.
+- **Mutes.** `mute: 'cup'` is soft and dull (16 dB less above 3 kHz than open), `'harmon'` the thin, nasal, close noir trumpet (90 % of its
+  energy between 1.2 and 3 kHz), `'plunger'` a trumpet that says "wah": `wah` 0 is closed and dark, 1 open, and `plunger-trumpet` moves it
+  with an LFO (a wah every two beats). To shape every wah by hand set `wahLfo: 0` and automate `wah`.
+- **Effects and the mix.** Brass wants a little room and no chorus: a reverb send of 0.15-0.25 on sections, 0.3 and a short delay (0.15) on the
+  muted soloist, more (0.35) on the french horns, which sound far away. The section presets already have their players detuned, scattered in time
+  and spread in stereo (their mono sum is within about 1 dB of the stereo level), so a chorus on top only makes them a synth. A tuba sits with
+  the bass (keep the bass guitar or a sub out of its way, or let the tuba be the bass).
+
+```ts run
+const horns = s.brass('horn-section', { gain: -6, reverb: 0.15 });
+horns.play(s.notes('. . A4! . . . A4 . . . C5 . A4{fall} - . . | . . E5! . . . D5 . C5 . A4 . G4{doit} - . .'), S.verse); // stabs, a fall, a doit
+const noir = s.brass('muted-trumpet', { gain: -7, reverb: 0.3, delay: 0.15 });
+noir.play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - - - | C5 - - - - - - - . . . . . . . .'), S.drop); // C5~ slurs from A4
+const tuba = s.brass('tuba', { gain: -6 });
+tuba.play(s.notes("A1' . . . E2' . . . A1' . . . E2' . . ."), S.drop); // the oom of an oom-pah
+const pah = s.brass('trombone-section', { gain: -9, reverb: 0.15 });
+pah.play(s.notes(". . . . [A2,E3,A3]' . . . . . . . [A2,E3,A3]' . . ."), S.drop); // and the pah
+```
+
+### Writing parts for the flute
+
+- **What it is.** `s.flute(...)` is a tone with shaped noise, not a pipe: eight harmonics that brighten with the breath pressure, breath noise
+  band-passed round the note (so it follows the pitch), and the chiff of a tongued note. It is closest to real on what a listener hears as
+  breath and articulation: tongued and slurred lines, a shakuhachi's burst, a bansuri's slide, a tin whistle's quick cuts. It is least real on a
+  long, quiet, exposed note: there the tone is steady but for its vibrato, where a real flute's tone wavers with the player's breath (give it
+  a delay and reverb, and move on).
+- **Registers.** `shakuhachi` D4-D6, `bansuri` A3-A5, `pan-flute` G4-G6, `ney` A3-A5, `tin-whistle` D5-D7, `concert-flute` C4-C7, `ocarina`
+  C5-C7. Outside them the instrument still plays, but a flute an octave under its register is a sine-like hum, not a low flute.
+- **A player breathes.** A flute line needs rests: two to four bars, then at least a beat of rest before the next phrase. A line with no rest for
+  eight bars sounds like a synth lead, however good its chiff. Let long notes be long: the vibrato arrives late (`vibDelay`: 0.6 s on the
+  shakuhachi) and is the life of a held note.
+- **Tonguing and slurs are the whole expression.** Every note is tongued (its chiff; its `scoop` on the shakuhachi and the ney; when it follows
+  a sounding note, a short dip of the air, so that repeated notes are heard as two) unless it carries `~` and follows the note before it
+  directly: then it is slurred, gliding to its pitch in `glide` s with no chiff and no new attack (`A4 - - - C5~ - - -`). Write slurs in
+  groups, the way a player phrases (`E5 - D5~ - C5~ - B4~ -`: one breath, one tongued note and three slurred), and tongue the notes that start
+  a phrase or carry a rhythm. The bansuri's and the ney's slides are long (0.25 and 0.3 s to come within a few percent of the interval:
+  a slow, singing glide), the tin whistle's a finger change (15 ms). `!` is a hard, breathy attack (the shakuhachi's burst, with a moment of the
+  overblown octave), `?` half breath (quiet, pure, airy), `'` short.
+- **Ornaments.** A cut (a very short higher note before the main one) or a tap (a lower one) is a grace note slurred into the main note: write
+  the line at `{ res: 8 }` (eight steps a beat: a step is a 32nd note) and put the grace note on one step, the main note slurred after it:
+  `G6 F#6~ - -` is a cut on F#6. A roll is a cut and a tap: `G6 F#6~ E6~ F#6~`.
+- **Where it carries.** `tin-whistle` and `concert-flute` carry over a dense mix: bright, little breath, their energy where the ear is
+  keenest. `shakuhachi`, `ney` and `pan-flute` belong in the quiet places (an intro, a breakdown, over a pad or a drone): much of their sound is
+  breath, 5 to 6 dB under the tone, which a dense mix covers, and what is left is a thin tone. `ocarina` is a toy, a child's tune over little.
+- **Chords and the mix.** `voices: 2` to `4` plays chords and duets (thirds and sixths sound best; every note is tongued and `~` is ignored);
+  two flutes a third apart can also be two channels, each with its own line and its own randomness. The flute is mono: place it with `pan`.
+  Give it a reverb send of 0.25-0.4 and, for the slow presets, a delay (0.1-0.15); `hp: 200` keeps the room under it clean.
+
+```ts run
+const shaku = s.flute('shakuhachi', { gain: -7, reverb: 0.4, delay: 0.1, pan: -0.15 });
+shaku.play(s.notes('D5! - - - - - - - F5 - - - E5~ - - - | D5 - - - - - - - - - - - . . . .'), S.verse); // a burst, a slur down, a long note, a breath
+const whistle = s.flute('tin-whistle', { gain: -8, reverb: 0.15 });
+whistle.play(s.notes('D6 - F#6 - A6 - F#6 - E6 - D6 - G6 F#6~ - - E6 - D6 - A5 - D6 - - - . . . . . .', { res: 8 }), S.drop); // G6 F#6~ is a cut
+const duet = s.flute({ preset: 'concert-flute', voices: 2 }, { name: 'duet', gain: -9, reverb: 0.3 });
+duet.play(s.notes('[C5,E5] - - - [D5,F5] - - - [E5,G5] - - - - - . .'), S.drop); // thirds on two pipes
+```
 
 ### Writing parts for the plucked and hammered strings
 
@@ -641,6 +766,18 @@ mix for the same roles (then adjust with the probe's channel column and set the 
 | plucked strings, a lead (sitar, oud, koto) | -5 to -7 | plucked strings under the mix (harp, nylon, santoor, strums) | -8 to -11 |
 | piano, the lead or the only harmony (a ballad) | -4 to -6 | piano chords under a lead or with pads | -8 to -11 |
 | world percussion as the beat (taiko, tabla, darbuka, crowd) | -7 (as the acoustic kit) | world percussion as colour over another kit (temple, metal, an orchestral hit) | -10 to -14 |
+
+The voice is newer than these tracks and has not been balanced in a song yet; start it by its role: a choir like a pad (-10 to -12, under the
+music), a soloist like a lead (-6 to -8), `vocal-chop` like a pluck (-7), each take of a gang shout a little under the rhythm guitars (-6), and
+check it in the probe's channel column.
+
+The brass is newer still and has not been balanced in a song either; start it by its role: a horn section or trumpet stabs like a lead (-6 to
+-8; in punk a little under the rhythm guitars, -6), the muted soloist like a lead (-7), french horns like a pad (-8 to -10), the tuba like a
+bass (-6), and check it in the probe's channel column.
+
+The flute is newer still: a lead (-6 to -8). `tin-whistle` and `concert-flute` over a dense mix about -7, `shakuhachi`, `ney` and
+`pan-flute` in a quiet place -6 to -8 (their breath counts in their loudness, so they read louder than they cut), `ocarina` -8; check it in the
+probe's channel column.
 
 Bright, busy parts (hats, shakers, tambourines, cymbals) are the usual cause of an overbright mix: the `high` and `air` columns of the probe
 show it (section 12).
@@ -1171,6 +1308,11 @@ second of audio.
 | chorus / drive insert | 1.6 / 1.5 |
 | pump insert (`curve` 1 / a bent `curve`, ducking half of the time) | 0.3 / 1.0 |
 | growl with a `width` (the stereo side, on top of the 8) | +0.6 |
+| voice: `choir-aah`, 4 notes held (16 singers) / `monks`, 3 notes (18 singers) / `gang-shout`, 2 notes (12 singers) | 7.5-8.5 / 7 / 5.5 |
+| voice: `vox-lead` / `throat` / `vocal-chop` in sixteenths at 150 BPM | 2 / 3.5 / 6 |
+| brass: `trumpet-section`, a 3-note chord (9 players) / `horn-section`, 3 notes with the octave (18 players) / `horns-epic`, 2 notes (8 players) | 5.5-6 / 10 / 5 |
+| brass: `muted-trumpet` / `plunger-trumpet` with its wah / any other soloist | 1.5-1.8 / 1.9 / 1.1-1.5 |
+| flute: one line, any preset / `voices: 4`, a 4-note chord | 1-1.5 / 4 |
 | plucked strings: a harp arpeggio of eight ringing notes / the sitar with its sympathetic strings | 4.2 / 3.9 (a ringing string 0.3, a body 1.3, the eight sympathetic strings 1.3) |
 | piano: a four-note chord held / ten notes with the pedal down | 5.9 / 11.2 (a sounding key about 1, the soundboard 1.9, the pedal's undamped strings 1.9) |
 | world percussion, a busy bar of a kit (its typical bar, every part struck at least once a bar) | 1.3 to 2.5 (the orchestral kit with its tam-tam and cymbals struck every bar 5; the taiko with four players 6); the buffers of the long metal are built once per track, for the parts the track uses (the tam-tam 0.3 s, the others 20 to 100 ms) |
@@ -1180,7 +1322,9 @@ about 33x. Idle channels cost nothing (instruments that are silent are skipped),
 cheap. The costly levers: unison voices (`unison`), polyphony (`voices`, long `release` on chords), arpeggios of overlapping plucks,
 stereo ladder filters (`filter: 'lp'`, the 12 dB state-variable filter, is cheaper for pads), guitar takes (`takes: 1`; a double-tracked guitar
 costs about 10 ms per second of audio whatever its `voices`: the cost is its two amps) and the acoustic kit's room (`room: 0.15` costs the same as
-`room: 0.8`; only 0 turns it off). To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
+`room: 0.8`; only 0 turns it off). On the voice a singer costs about 0.2 ms per second and a note about 1 ms (its source filters); a note with a
+vowel of its own (a `{ah}` articulation, `vowelEnv`, the legato soloists) has its own vocal tract, about 1 ms more, while the notes of a chord on the
+instrument's vowel share one. On the brass a player costs about 0.45 ms per second and a note about 0.4 ms more (its envelope and breath); the bell, the low-pass and the mute run once for the whole instrument, so a chord costs its players and little else. On the flute a pipe costs about 1 ms per second while it sounds (its tone about 0.7, its breath 0.3; the ocarina, with no breath, 0.8). To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
 of audio and as a multiple of real time): `node sandbox/album/run.mjs sandbox/album/lab/profile.ts src/audio/album/tracks/<id>.ts` (or a file in
 `sandbox/album/wip/`, or just the id of an album song).
 
@@ -1193,7 +1337,9 @@ snare), layered with `big-clap`; `closed-hat` on sixteenths with `o` on the last
 and `~` slides, plus a `sub` doubling the roots, both with `duck: 0.8`. Arps: `synth('dark-pluck')` over `s.arp(chords, { order: 'updown',
 octaves: 2 })` into a dotted-eighth delay; pads `supersaw-pad`; the hook on `supersaw-lead` (delay 0.3, reverb 0.25); `brass-stab` hits;
 for a half-time section put the snare only on beat 3 and use `dark-sustain` bass with long notes. Minor keys (E, F#, A, C#); the harmonic
-minor's raised seventh (`#7`, or the V chord `B7` in E minor) adds tension. Builds: section 10.
+minor's raised seventh (`#7`, or the V chord `B7` in E minor) adds tension. Builds: section 10. Voices: `choir-ooh` low under the pads makes
+them darker and human; `robot` with a vowel per note (`A3{oo} C4{ah} E4{ee}`) is a machine motif that belongs to the genre; `vox-breathy` through
+a dotted-eighth delay for a melancholy hook; `monks` drones under a half-time section. Brass: the `muted-trumpet` is the noir city's soloist, slow and sparse over a pad with reverb 0.3 and a slap delay; `horns-epic` swells (long notes, `attack` 0.3) under a build; `trombone-section` low stabs doubled by the dark bass. Flute: the `shakuhachi` is the cry over the neon city, in the intro or a breakdown over a pad, slow, with long notes and reverb 0.4; a `concert-flute` hook doubled an octave over a synth lead cuts through a dense mix.
 
 **Goa trance (140-148 BPM).** Kick `psy-kick` four on the floor (`s.hits('X...X...X...X...')`). The rolling off-beat bass is
 `s.synth('psy-bass', { gain: -6, duck: 1 })` playing `prog.roots({ rhythm: '.xxx.xxx.xxx.xxx', len: 1, low: 28 })`, the three sixteenths after each
@@ -1208,7 +1354,9 @@ sixteenths, a `crash` on the first bar of a section; pads (-12) through `fx.gate
 the break and 1 in the drop. Hats, shakers and tambourines are what makes a Goa mix bright: if `high` and `air` stand out in the probe, `BANDS=1`
 shows which of them to lower. Keys: `s.key('F#', 'phrygian')`, `'E', 'phrygian'`, `'harmonic minor'` or `'phrygian dominant'` (the lowered second
 gives the exotic colour); a long build with a `riser` over the whole break (16 beats), a `reverse-crash` that ends on the drop, and a break without
-the kick for 4-16 bars. A complete, balanced track: `sandbox/album/examples/goa.ts`.
+the kick for 4-16 bars. Voices: a `monks` or `throat` drone on the root in the break (`throat` with `overtone` stepped through 8 10 12 9 is a whistle tune over it, and the
+harmonic series is the genre's own scale), `chop-pad` with `vowelLfo: 1, vowelRate: 0.5` for pads that talk on the beat, `choir-high` in the
+euphoric breakdown. The brass has little place in Goa; a `french-horn` theme or a `horns-epic` swell can be the cinematic moment of a breakdown. The flute has a place in Goa's world-music side: a `bansuri` or a `ney` line in `phrygian dominant` over the breakdown's pad (slurs, a delay 0.2), or a short `pan-flute` motif in the intro. A complete, balanced track: `sandbox/album/examples/goa.ts`.
 
 **Melodic dubstep (140-150 BPM, half time).** Kick `punchy-kick` or `808-kick` on beat 1 plus syncopations that stay off the snare
 (`X.........x.....`): in half time the snare owns beat 3, so a kick there would sit under it; `trap-snare` and `clap` only on beat 3 of each bar
@@ -1229,7 +1377,9 @@ the pump. A melodic growl is wide above its lows: `s.growl({ preset: 'screech', 
 puts a decorrelated copy of the rest to the sides (the mono sum is the same growl), and `pEnv: 12, pEnvTime: 0.08` dives into every note from an octave up.
 The `yoi` preset is dark (almost nothing above 1.2 kHz): a talking growl that should be heard in the upper mids wants `vowel` near 1 and `cutoff`
 near 800 (`s.growl({ preset: 'yoi', vowel: 1, cutoff: 800 })`).
-A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
+The vocal chop is the genre's hook: `vocal-chop` in sixteenths and eighths from C4 to C6 with a syllable per note (`C5{ah} . E5{oh} G5{ee}`) and a
+delay, `chop-pad` for future-bass chords that pump (with `fx.pump`), `choir-aah` under the drop's supersaws, `vox-lead` for the breakdown's
+wordless hook. `horns-epic` states the theme in the intro or over the drop's chords (C3-F5, open fifths), and `trumpet-section` stabs with a fall (`{fall}`) are the hybrid-trap drop's brass hits. A `bansuri` or `shakuhachi` melody over the intro's chords, with a long delay, is the "eastern" colour of melodic dubstep; keep it out of the drop, where `concert-flute` (or `tin-whistle`) doubling the lead an octave up carries better. A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
 
 **Punk (170-200 BPM).** `acousticKit('punk-kit')`. A verse beat (the skate beat): kick `x.......x.x.....`, snare on 2 and 4 `....x.......x...`, closed
 hat eighths `x.x.x.x.x.x.x.x.`; a chorus beat: kick on every beat `x...x...x...x...`, snare on the off-beat eighths `..x...x...x...x.` (or on 2
@@ -1238,7 +1388,8 @@ and 4), ride or hat eighths, a `crash` on the first beat of each chorus; a fill:
 bass: see "Writing guitar and bass guitar parts" in section 7. Keep the arrangement short and fast: intro, verse, chorus, verse, chorus, bridge,
 final chorus (a key change up a whole tone is a classic), stops and a ringing last chord. Starting gains that balance in the probe: kit -7,
 each guitar -4, bass guitar -5, lead -7 (a hard-panned single take reads 3 dB lower in the channel column than the same part centred, so compare
-the two guitars with each other). Loud and dense: `s.setMaster({ glue: 1, sat: 0.3 })`, trim with `AUTOTRIM=1`.
+the two guitars with each other). Loud and dense: `s.setMaster({ glue: 1, sat: 0.3 })`, trim with `AUTOTRIM=1`. Gang vocals: `gang-shout` "hey!" on beats 2 and 4
+of a chorus or at a stop (two takes, section 7), `whoa` for the "whoa-oh" singalong over the chorus chords (A3-E4, `~` between its notes). Ska punk's horns: `horn-section` (-6) on the off-beat stabs of the verse and in unison riffs with the guitars in the chorus, falls at the end of a phrase, and `trombone` slides (`~`) between them; for a Balkan brass-band bridge, `tuba` oom-pah under fast `trumpet-section` lines in `phrygian dominant` or `harmonic minor`. Celtic punk: a `tin-whistle` reel in eighths, with cuts, in unison with the lead guitar in the chorus and alone at a stop (gain -7, a little reverb).
 
 **The plucked and hammered strings in the four genres.** *Cyberpunk:* a `koto` or `shamisen` line over the darksynth bass gives the neon-city
 colour (short notes, `bend` on the long ones, a delay send); a `harp` arpeggio through the delay is the calm before a drop. *Goa trance:* the
@@ -1323,6 +1474,85 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   open one), held notes take a finger vibrato (`vibrato`, `vibratoRate`, `vibratoDelay`; `lead-guitar` swings 5-39 cents at 5.6 Hz), `bend` bends
   every sounding string (automate it), `pickVar` varies the pick from note to note, a new chord damps one left ringing, and the 4x12 cabinet
   sits within about 2 dB of the reference curve from 125 Hz to 8 kHz. Still missing: hammer-ons, pull-offs and harmonics.
+- **Bass guitar.** The same string model through a bass amp that keeps the lows under 220 Hz clean and drives the band above with a mid push
+  (`punk-bass` has 9 dB more energy above 400 Hz than before: the growl that cuts through guitars); picked punk tones are better than
+  fingerstyle, which stays clean.
+- **Acoustic kit, since Flat Out.** A beater click on the kick (3-6 kHz in its first 8 ms up 10 dB), a stick crack on the snare with far
+  less hiss above 12 kHz, a stick attack on the toms. Every guitar and bass preset is calibrated to -18 LUFS, every kit to -16.
+- **Risers, impacts, zaps.** Simple and effective; the impact's character depends heavily on the reverb send.
+- **Mastering.** Real BS.1770 loudness and inter-sample peak detection, but a single simple limiter: dense, heavily limited material can
+  pump. Lower the trim and the master saturation rather than pushing.
+- **Limits of the engine.** One tempo and one time signature per track; mono basses cannot play chords (last note wins); drum hits have no
+  sample-style velocity layers (velocity changes level and some brightness; the acoustic kit changes the most); only 44100 and 48000 Hz are tested.
+- **Voice.** A formant synthesiser in the CHANT tradition: per singer a band-limited glottal pulse train with a spectral tilt (not a glottal
+  flow model), aspiration noise gated by the glottal cycle, and five parallel resonators from the standard singing-voice table (Peterson and
+  Barney, Sundberg; the table of the Csound manual) for four voice types and five vowels, plus a hum of my own (a low first formant, everything
+  above it 45 dB or more down). Three things differ from the textbook, each for a measured reason: the formants are summed with one sign, as
+  in FOF synthesis (alternating signs, Klatt's choice, put false peaks between the formants: the tenor's "oo" measured its F2 at 2.7 kHz); the
+  first formant is a resonant low-pass, flat below its peak as a real tract is (as a band-pass it left the fundamental of a bass 30 dB under
+  the formants); and the tract is tuned as singers tune it, the first formant kept at least 10 % above a fundamental that rises past it and the
+  bandwidths widened by a quarter of f0 (without it a soprano's high "ee" lost its first formant and 15 dB, and loudness swung 8 dB from note
+  to note). Measured (`sandbox/album/lab/voice-lab.ts`): the first three peaks of a held note's spectral envelope sit within 7.1 % of the
+  table for every voice type and vowel (within 4 % but for the soprano's and the bass's "ee", whose low F1 the source's tilt pulls down at the
+  41 Hz the envelope is measured at); a vowel articulation puts F1 and F2 within 3 % of its row; `{mm}` has 44 dB less above 1 kHz than `{ah}`;
+  the pitch is exact (0.01 cents, C2 to C6, every voice type) and the detuned singers of a choir centre on the note within 5 cents; the
+  loudness stays within about 3 dB from C2 to C6 and across the vowels (and rises about 1.5 dB per octave, as singers do). `vowel` automated
+  from 0 to 4 inside one note keeps its sample steps within 1.13 times those of the vowels it passes and adds no highs (the resonators'
+  coefficients ramp sample by sample while they move: stepped every 16 samples, a quick vowel change put a zipper 14 dB above any held vowel
+  over 8 kHz); `vowelEnv` reaches its vowel exactly at `vowelTime`. A `choir-aah` chord has a side-to-mid ratio of -5.3 dB (the choirs -5 to
+  -7.5) and its mono sum is 1.1 dB under its stereo level (at most 1.3 for every preset); `vocal-chop` sixteenths at 150 BPM fall 24-31 dB
+  before the next note; a legato slide dips 1.9 dB and reaches the new pitch within 20 cents in 50 ms, with no breath; the `throat` whistle
+  stands 11-18 dB over its neighbouring harmonics and 7.7 dB or more over anything else above 300 Hz, about 20 dB over the drone's
+  fundamental. The hard onset's burst is as loud as the vowel after it and 6-10 dB brighter above 3 kHz; the `h` onset adds 19 dB above 3 kHz
+  in a note's first 30 ms. Where an ear should check first: the soloist (`vox-lead`: its vibrato and scoop are regular curves and its source is
+  a pulse train, so a slow exposed line is where it will sound synthetic first), the hard onset (a "t" or a click?), the `throat` whistle
+  against a real sygyt, and the drive of `gang-shout`. There are no consonants but the onsets, no sibilants and no words.
+- **Brass.** FM brass in the classic way (Chowning's: a carrier and a modulator at the same frequency, the index following the amplitude
+  envelope, an overshoot of the index at the attack), a fixed bell resonance, a low-pass per horn and three mutes as filters. Two things
+  differ from the textbook, each for a measured reason: plain 1:1 FM is not monotonic (its fundamental cancels near an index of 2: the
+  centroid goes 1.4, 2.2, 1.9, 2.3 harmonics at an index of 1, 2, 3, 4), so the modulator has feedback of its own, the DX way, read from a
+  table (the solution of m = sin(t + 0.75 m)), which brightens steadily from 1.1 to 4 harmonics over an index of 0.5 to 2.3 with a smooth,
+  falling spectrum; and the index bends softly towards 2.4, where this FM is at its brightest (above it, it darkens again). Three players of
+  equal loudness on one pitch beat hard (with a symmetric detune the fundamental alone swings 7 to 9.5 dB), so every player's modulator has
+  a phase of its own against its carrier: the same spectrum within about 1 dB a harmonic, but harmonics that no longer peak together.
+  Measured (`sandbox/album/lab/brass-lab.ts`): the pitch is exact (0.06 cents at worst over every preset's register) and a detuned section
+  centres on the note within 5 cents; brightness follows loudness, the centroid of a held note at velocity 1 against 0.3 is x1.9 for the
+  trumpet and the trombone, x1.6 for the french horn and the tuba (x1.4 for the trumpet section, whose bright 1.1 is already near the top);
+  the blat puts a trumpet's centroid at 1.5 times its settled value 31 ms into the note (a trombone's at 56 ms, a french horn's at 90); an
+  accent is 3 dB louder and 1.5 times brighter, a ghost 5 dB quieter and darker. The harmon mute keeps 90 % of a trumpet's energy between
+  1.2 and 3 kHz, the cup 16 dB less above 3 kHz than open, and the plunger's centroid moves 1.35 octaves from closed to open. A `{fall}` drops
+  5.4 semitones and 21-24 dB over the last 0.2 s of the sounding note and is silent 0.25 s after the note's end; a `{doit}` rises the same. A
+  legato slur dips 0.2 dB and has no blat (its centroid after the join stays at the settled value, against 1.5 times for the same note tongued);
+  a slurred trumpet note is within 20 cents of its pitch in 60 ms, the trombone's slide in 190 ms. A section on a held unison beats as several players: its typical swing
+  (the 10th to the 90th percentile of the level in 40 ms windows) is 3.3-3.9 dB, the median over 12 seeds (1.2 to 7 for single seeds), but its
+  peak to trough is 5.2-6.3 dB at the median and up to 11.6 dB for an unlucky seed: two or three times in a long held chord the players line up
+  and the level dips. Its mono sum is 0.5-1 dB under its stereo level. With `octaves: [0, -12]` each layer sounds 3 to 4.5 dB under itself alone
+  (the layers share the note's loudness). Every preset is calibrated to -20 LUFS. Where an ear should check first: the `muted-trumpet` (a
+  steady pulse through a narrow resonance: velocity changes its brightness by only 6 % and its level by 7 dB, its held note moves 1.2 dB with
+  its vibrato and nothing else, so a long, quiet, exposed note is where it will sound synthetic first), the sections' beating on long held
+  chords, the blat (a brassy bite, or a click?), and the `plunger-trumpet` (a talking trumpet, or a filter sweep?). There are no lip trills, no
+  growls and no multiphonics, and the tone has no tonguing noise but the breath.
+- **Flute.** A tone with shaped noise, not a pipe: eight harmonics falling `a` dB each (28 dB at `tone` 0, 4 at 1; at `hollow` 1 every even
+  harmonic 20 dB under the odd one above it), breath pressure moving `a` (velocity 40 dB a harmonic per unit, the envelope 12, the tremolo 40,
+  the chiff 8), and noise through three band-passes (Q 5) at the fundamental and the next two harmonics plus a one-pole high-pass at 4 kHz. There
+  is no jet, no bore and no feedback between them, so nothing in it can overblow by itself, crack, or move from one register to another the way a
+  pipe does; the overblown octave of an accent is a bump on the second harmonic. Three things were added to the design for a measured reason: the
+  chiff grows with `breath` (x(1 + breath): without it the pan flute's and the ney's bursts measured 9 to 10 dB over their breathy sustains,
+  under the 10 the design asks) and lasts longer on a slow attack (a time constant of 8 ms plus 0.4 times the attack); from silence the tone
+  speaks after its chiff (up to 25 ms, 20 ms at `chiff` 1), as a flue pipe does; and a tongued note that follows a sounding one dips the air 9 dB
+  for 8 ms, so that repeated notes are heard as two. Measured (`sandbox/album/lab/flute-lab.ts`): the pitch is exact (0.21 cents at worst over
+  every preset's register); the first six harmonics of a held note at velocity 0.8 match the preset's table within 0.01 dB (the table is exact,
+  it is what the tone is made from), and `hollow` 1 puts the even ones 20 dB under their neighbours; the breath's strongest sixth-octave band
+  sits at the fundamental (within 0.05 octaves) for notes an octave apart, the breath 5 to 6 dB under the tone for the shakuhachi, the pan flute
+  and the ney, 13 for the bansuri, 17 for the concert flute, 25 for the tin whistle. A tongued note's noise-to-tone ratio in its first 60 ms is
+  11 to 22 dB over its sustain's (the ney's first note and the pan flute the least), a slurred note's within 1 dB of it, and a slur's level dips
+  at most 0.3 dB; a slur up a minor third comes within 20 cents in 10 ms (tin whistle) to 270 ms (ney). The shakuhachi's scoop starts a semitone
+  low and is on its note after 0.13 s. Velocity 1 against 0.3 raises the centroid 0.34 to 0.73 octaves on every preset but the ocarina, which
+  stays a sine at any velocity (0.00). An accent's second harmonic rises 10 dB in its first 70 ms. Every preset is calibrated to -20 LUFS; the
+  breathy presets peak 13-14 dB over their loudness (the chiff and the breath are noise), the others 9-10 (the ocarina, a sine, none). Where an
+  ear should check first: the shakuhachi (is its burst a muraiki or a puff of static? is its breath, 6 dB under the tone, a breathy flute or a
+  flute in a hiss?), the ney (the same question, and is its reedy tone a ney or an oboe?), the tongue's dip on fast repeated notes, and a long
+  exposed note on any preset, where the steady tone gives it away first.
 - **Plucked and hammered strings.** Each string is the guitar's waveguide (KsString), with four changes, each found by measuring
   (`sandbox/album/lab/pluck-lab.ts` prints every number here). The string is read as the force on the bridge (the difference of its
   displacement, scaled so that the fundamental keeps its level): the displacement's spectrum falls 12 dB per octave, so its centroid sat on the
@@ -1408,16 +1638,6 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   of one?); the tabla's `na` and `ge` (the harmonic dayan and the heel's bend are the tabla's soul and the hardest to fake); the chain (26
   clicks of one link). The brightness of a stroke changes with velocity by design: whether the softest strokes are too dull is also for an
   ear.
-- **Bass guitar.** The same string model through a bass amp that keeps the lows under 220 Hz clean and drives the band above with a mid push
-  (`punk-bass` has 9 dB more energy above 400 Hz than before: the growl that cuts through guitars); picked punk tones are better than
-  fingerstyle, which stays clean.
-- **Acoustic kit, since Flat Out.** A beater click on the kick (3-6 kHz in its first 8 ms up 10 dB), a stick crack on the snare with far
-  less hiss above 12 kHz, a stick attack on the toms. Every guitar and bass preset is calibrated to -18 LUFS, every kit to -16.
-- **Risers, impacts, zaps.** Simple and effective; the impact's character depends heavily on the reverb send.
-- **Mastering.** Real BS.1770 loudness and inter-sample peak detection, but a single simple limiter: dense, heavily limited material can
-  pump. Lower the trim and the master saturation rather than pushing.
-- **Limits of the engine.** One tempo and one time signature per track; mono basses cannot play chords (last note wins); drum hits have no
-  sample-style velocity layers (velocity changes level and some brightness; the acoustic kit changes the most); only 44100 and 48000 Hz are tested.
 
 ## 16. Adding the track to the album
 
@@ -2378,6 +2598,205 @@ Presets:
 | `rock-bass` | Round, growly rock bass with a little drive. | bright 0.5, pickHard 0.5, drive 0.28, comp 0.4, mid 1.5 |
 | `finger-bass` | Warm fingerstyle bass, clean and round. | bright 0.3, pickHard 0.2, pickPos 0.3, drive 0.05, comp 0.35, bass 3, treble 0, decay 3 |
 | `dirty-bass` | Fuzzy, overdriven bass for garage and noisy parts. | bright 0.6, pickHard 0.7, drive 0.75, comp 0.5, mid 2, treble 1 |
+<!-- /gen -->
+
+### Voice
+
+<!-- gen:instrument:voice -->
+Wordless singers: a formant singing synthesiser (vowels, not words). Per singer a band-limited glottal pulse train with vibrato, drift, jitter, shimmer and a scoop, summed per note, a spectral tilt (`tension`), aspiration, an onset (soft, a breath, or a hard burst), and five parallel formant resonators from the standard singing-voice tables for four voice types and five vowels, plus a hum. Choirs of up to eight singers a note, a soloist with glide, vocal chops, gang shouts, a robot, overtone singing.
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.voice('choir-aah', { reverb: 0.35 }).play(s.chords('Am | F', { octave: 3, lead: true }), S.drop);
+s.voice('vocal-chop', { delay: 0.25 }).play(s.notes('C5{ah} . E5{oh} G5{ee} . . C5{ah} . A4{eh} . . . . . . .'), S.drop); // a syllable per note
+```
+
+- Vowels, not words. `vowel` runs 0..4 over oo, oh, ah, eh, ee (back to front: a sweep is one movement of the mouth) and interpolates between them; automate it for a vowel that moves, or give a note its own with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}`, and `{mm}` for a hum (the mouth closed). `C5{ah} . E5{oh} G5{ee}` is how a syllable per note is written. A note has one vowel; `{ah}` on a note that had another replaces it.
+- `vowelEnv` (vowel steps) and `vowelTime` (s) move the vowel at the start of every note: `vowelEnv: 2` starts two steps towards ee and glides back to the note's vowel, the "wah" of a chop (the `vocal-chop` preset: ee to ah in 40 ms). `vowelLfo` (steps) and `vowelRate` (cycles per beat) make a pad talk.
+- `!` sings louder and more pressed, `?` breathier and quiet. In `mode: 'legato'` (the `vox-lead`, `vox-breathy` and `whoa` presets) `~` on a note that follows another directly glides into it without a new onset or scoop, and the vowel glides too; in the poly default every note is its own.
+- `human` (0..1) scales everything random: 0 is a machine (the `robot` preset). Overtone singing: `whistle` 1 puts one very narrow resonance on harmonic `overtone` (4..16) of a drone (the `throat` preset); automate `overtone` in steps (`[[bar, 8, 'step'], ...]`) to play the whistle tune.
+
+| option | meaning |
+|---|---|
+| `singers` | singers per note, 1-8 (default 1): an ensemble, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts) |
+| `voiceType` | 'soprano' (sings C4-C6), 'alto' (F3-F5, the default), 'tenor' (C3-A4) or 'bass' (E2-E4): the formant table, the size of the singers |
+| `mode` | 'poly' (choirs, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, a slide `~` ties without a new onset) |
+| `onset` | 'soft' (default: the voicing fades in over 25 ms), 'h' (40-80 ms of breath before the voice) or 'hard' (a short burst through the formants, a "t" or "d": a short note reads as a syllable) |
+| `voices` | polyphony in poly mode (default 8) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -40 .. 24 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `vowel` | 2 | 0 .. 4 |  | The vowel: 0 oo, 1 oh, 2 ah, 3 eh, 4 ee (back to front, so that a sweep is one movement of the mouth); values in between interpolate between neighbours. Automatable without clicks. A vowel articulation on a note (`{ee}`) overrides it for that note. |
+| `formantShift` | 0 | -12 .. 12 | semitones | Moves all formants together: the size of the head (+ smaller and brighter, the pitched-up vocal of a chop; - bigger and darker). |
+| `tension` | 0.5 | 0 .. 1 |  | The voice from lax and breathy (0: a wide glottal pulse, a steep spectral tilt, more aspiration) to pressed and bright (1: a narrow pulse, a flat tilt). |
+| `breath` | 0.15 | 0 .. 1 |  | Aspiration: noise, strongest while the glottis is open, high-passed, through the formants. |
+| `human` | 0.6 | 0 .. 1 |  | Scales everything random: the singers' different vibrato rates and phases, the slow pitch drift, the cycle-to-cycle jitter and shimmer, the late starts (`scatter`), the spread of the scoops. 0 is a machine. |
+| `ensemble` | 12 | 0 .. 60 | cents | Detune of the singers of a note: the outermost are this many cents sharp and flat. |
+| `spread` | 0.7 | 0 .. 1 |  | Stereo spread of the singers of a note (0 all in the centre, 1 the outermost hard left and right). |
+| `scatter` | 15 | 0 .. 80 | ms | In an ensemble every singer but the first starts up to this much late (scaled by `human`). |
+| `vibDepth` | 20 | 0 .. 100 | cents | Vibrato depth (fades in after `vibDelay`). |
+| `vibRate` | 5.5 | 0.5 .. 12 | Hz | Vibrato speed (each singer a little different, by `human`). |
+| `vibDelay` | 0.3 | 0 .. 3 | s | Time before the vibrato starts; it then fades in over 0.3 s. |
+| `scoop` | 0.4 | 0 .. 5 | semitones | Every new note scoops up into its pitch from this far below, in 60 to 120 ms (a tied note glides instead). |
+| `vowelEnv` | 0 | -4 .. 4 |  | Vowel movement at the start of every note: how many vowel steps away from its vowel the note starts (+ towards ee, - towards oo); it glides to its vowel in `vowelTime`. The "wah" of a chop. |
+| `vowelTime` | 0.08 | 0.005 .. 2 | s | How long the vowel movement of `vowelEnv` takes (and the glide between the vowels of tied notes). |
+| `vowelLfo` | 0 | 0 .. 2 |  | Depth of a vowel LFO in vowel steps: a pad that talks. |
+| `vowelRate` | 0.25 | 0.0625 .. 8 | cycles/beat | Speed of the vowel LFO, locked to the tempo (0.25 = one cycle per 4/4 bar). |
+| `onsetLevel` | 1 | 0 .. 2 |  | Level of the onset (the breath of an `h` onset, the burst of a `hard` one). |
+| `attack` | 0.05 | 0.001 .. 8 | s | Amplitude attack. |
+| `decay` | 0.3 | 0.01 .. 8 | s | Amplitude decay to the sustain level. |
+| `sustain` | 0.9 | 0 .. 1 |  | Amplitude sustain level (0 = a short note that dies away on its own: a chop). |
+| `release` | 0.3 | 0.01 .. 10 | s | Amplitude release after the note ends. |
+| `glide` | 0 | 0 .. 2 | s | Portamento time in mono / legato modes (a slid note always glides, at least 60 ms). |
+| `drive` | 0 | 0 .. 30 | dB | Saturation after the formants (shouts). |
+| `bend` | 0 | -24 .. 24 | semitones | Pitch bend of the whole instrument. |
+| `overtone` | 8 | 4 .. 16 |  | Overtone singing: the harmonic number the whistle resonance sits on (automate it with steps to play the whistle tune; between whole numbers it sits between two harmonics and fades). |
+| `whistle` | 0 | 0 .. 1 |  | Overtone singing: the level of one very narrow, strong resonance at harmonic `overtone` (0 = off; the `throat` preset sets 1). |
+| `velAmp` | 0.5 | 0 .. 1 |  | How much velocity changes the loudness. |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `choir-aah` | Mixed choir pad on "ah": four singers a note, slow attack, wide. Chords from C3 to C5; give it reverb. | singers 4, voiceType alto, vowel 2, attack 0.6, decay 1, sustain 0.9, release 1.2, ensemble 14, spread 0.9, scatter 20, vibDepth 18, vibRate 5.2, vibDelay 0.5, tension 0.45, breath 0.2, human 0.7, scoop 0.2 |
+| `choir-ooh` | The soft, dark choir: "oo" leaning towards "oh", more breath, a slower attack. Chords from C3 to C5, under everything. | singers 4, voiceType alto, vowel 0.4, attack 0.9, decay 1, sustain 0.9, release 1.5, ensemble 12, spread 0.9, scatter 25, vibDepth 14, vibRate 5, vibDelay 0.6, tension 0.3, breath 0.35, human 0.7, scoop 0.15 |
+| `choir-high` | Sopranos on "ah", pure, little vibrato: the angelic layer above a pad. Chords and lines from C4 to C6. | singers 4, voiceType soprano, vowel 2, attack 0.5, decay 1, sustain 0.9, release 1.2, ensemble 8, spread 0.8, scatter 15, vibDepth 7, vibRate 5.5, vibDelay 0.7, tension 0.5, breath 0.15, human 0.5, scoop 0.1 |
+| `monks` | Six basses on "oh" towards "oo", almost no vibrato, a long attack: drones and slow lines from E2 to E3. | singers 6, voiceType bass, vowel 0.7, attack 1.2, decay 1, sustain 0.95, release 1.5, ensemble 8, spread 0.7, scatter 30, vibDepth 3, vibRate 4.5, vibDelay 1, tension 0.4, breath 0.12, human 0.6, scoop 0.1 |
+| `vox-lead` | A soloist: one singer, legato with a glide, a vibrato that arrives late, a scoop into every new note, "ah", a breath before the voice. The wordless singer of a hook, A3 to E5. | singers 1, mode legato, onset h, voiceType alto, vowel 2, glide 0.07, attack 0.03, decay 0.4, sustain 0.9, release 0.25, vibDepth 30, vibRate 5.6, vibDelay 0.35, scoop 0.7, tension 0.55, breath 0.12, human 0.6 |
+| `vox-breathy` | The same singer close and quiet: "oo", much breath, a lax voice. Intimate lines, A3 to E5. | singers 1, mode legato, onset h, voiceType alto, vowel 0, glide 0.08, attack 0.05, decay 0.4, sustain 0.9, release 0.3, vibDepth 16, vibRate 5.2, vibDelay 0.4, scoop 0.5, tension 0.15, breath 0.65, human 0.6 |
+| `vocal-chop` | The vocal chop of melodic dubstep and future bass: short, two singers, the vowel snapping from "ee" to "ah" in 40 ms, a hard onset, formants up 3 semitones. Sixteenths and eighths from C4 to C6, a vowel per note (`C5{ah} E5{oh}`). | singers 2, voiceType soprano, vowel 2, vowelEnv 2, vowelTime 0.04, onset hard, formantShift 3, attack 0.003, decay 0.22, sustain 0, release 0.06, ensemble 6, spread 0.4, scatter 4, vibDepth 0, scoop 0, tension 0.6, breath 0.12, human 0.3 |
+| `chop-pad` | Chopped chords: three singers on "eh", a quick attack and a short release, formants up 5 semitones: airy and bright. Rhythmic chords (eighths, off-beats) from C4 to C5. | singers 3, voiceType alto, vowel 3, formantShift 5, attack 0.01, decay 0.3, sustain 0.8, release 0.12, ensemble 10, spread 0.8, scatter 6, vibDepth 0, scoop 0, tension 0.55, breath 0.25, human 0.4 |
+| `gang-shout` | Punk gang vocals, "hey!": six tenors, wide detune and late starts, pressed, driven, "eh", short. Single shouted notes from A3 to E4. | singers 6, voiceType tenor, vowel 3, onset hard, attack 0.005, decay 0.18, sustain 0.6, release 0.1, ensemble 25, spread 1, scatter 35, vibDepth 0, scoop 1, tension 0.9, breath 0.2, drive 12, human 1 |
+| `whoa` | The gang holding a note, "whoa-oh": five tenors on "oh", a quick attack, slides between notes. Lines from A3 to E4. | singers 5, mode legato, voiceType tenor, vowel 1, attack 0.04, decay 0.3, sustain 0.9, release 0.3, glide 0.08, ensemble 18, spread 1, scatter 25, vibDepth 12, vibRate 5.5, vibDelay 0.3, scoop 0.8, tension 0.75, breath 0.15, drive 6, human 0.9 |
+| `robot` | A machine singing: no randomness, no vibrato, pressed and buzzy. Give it a vowel per note and it talks (`C4{oo} E4{ah} G4{ee}`). C3 to C5. | singers 1, voiceType tenor, vowel 2, onset hard, human 0, vibDepth 0, scoop 0, tension 1, breath 0, attack 0.005, decay 0.2, sustain 0.9, release 0.08 |
+| `throat` | Overtone singing: a bass drone (C2 to A2) with one very narrow, strong resonance at harmonic `overtone`; automate `overtone` in steps to play the whistle tune. | singers 1, voiceType bass, vowel 1, whistle 1, overtone 8, attack 0.3, decay 1, sustain 0.95, release 0.8, vibDepth 0, scoop 0, tension 0.8, breath 0.05, human 0.3 |
+<!-- /gen -->
+
+### Brass
+
+<!-- gen:instrument:brass -->
+Trumpets, trombones, french horns and a tuba, alone and in sections: FM brass in the classic way, a carrier and a modulator at the same frequency (the modulator with a little feedback of its own), the index following the loudness of every note so that a note is brighter exactly when it is louder, with an overshoot at the attack (the "blat"). Per player a lip scoop, a late vibrato, drift, detune, a late start and a place in the stereo field; up to six players a note and octave layers (`octaves: [0, -12]`); then the bell, the register's low-pass and a mute (cup, harmon, or a plunger that says "wah").
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.brass('horn-section', { reverb: 0.15 }).play(s.notes('. . A4! . . . A4 . C5{fall} - . . . . . .'), S.drop); // a riff that ends in a fall
+s.brass('muted-trumpet', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - - -'), S.drop);
+```
+
+- `!` an accent, sforzando: louder, much brighter, a harder attack. `?` a ghost, soft and dull. `{stac}` (or `'`) short: at most 0.1 s. `{fall}` makes a note fall away in pitch at its end as it fades (`fallDepth` semitones, default 7, over `fallTime` s, default 0.25: the horn section's fall), `{doit}` the same upwards; the fall sounds after the note's written end, in the rest that follows it.
+- In `mode: 'legato'` (the `trumpet`, `muted-trumpet`, `trombone`, `french-horn` and `plunger-trumpet` presets) `~` on a note that follows another directly slurs into it: no new attack, no blat, no scoop, a glide of `glide` s (at least 60 ms; the trombone's is 0.18 s). In the poly default every note is tongued.
+- `bright` scales the FM index (0 a sine, 2 blaring); velocity raises both the level and the index, so `@0.4` is soft and dark, `@1` loud and brassy. `human` (0..1) scales everything random; 0 is a machine.
+- The plunger: `mute: 'plunger'` with `wah` 0 (closed, dark) to 1 (open). Automate `wah` (set `wahLfo: 0` first), or leave the `plunger-trumpet` preset's LFO (a wah every two beats, `wahRate` in cycles per beat).
+
+| option | meaning |
+|---|---|
+| `horn` | 'trumpet' (default), 'trombone', 'french' (the french horn) or 'tuba': the bell's resonance, the register's low-pass, the attack when the options give none, the breath |
+| `players` | players per note, 1-6 (default 1): a section, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts) |
+| `octaves` | semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note's loudness (with two, each sounds 3 to 4.5 dB under itself alone), a layer below is a little darker, and the harmony check sees every layer |
+| `mute` | 'open' (default), 'cup' (soft, dull), 'harmon' (thin, nasal, close: the noir trumpet) or 'plunger' (with `wah`) |
+| `mode` | 'poly' (sections and chords, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, `~` slurs without a new attack) |
+| `voices` | polyphony in poly mode (default 8) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -40 .. 24 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `bright` | 1 | 0 .. 2 |  | Brightness: scales the FM index (0 a pure sine, 1 the horn as built, 2 blaring). The index also follows the loudness of every note, so a note is always brighter at its loudest. |
+| `blat` | 1 | 0 .. 3 |  | The "blat": the overshoot of the index at the attack of every new note (not of a slurred one): 0 none, 1 the horn as built, 3 a rasping attack. |
+| `breath` | 0.2 | 0 .. 1 |  | Breath noise, strongest at the attack, through the bell (each horn has its own amount: the trumpet the most, the french horn the least). |
+| `human` | 0.5 | 0 .. 1 |  | Scales everything random: the players' different vibrato rates and phases, the slow drift, their detune around the ensemble pattern, their brightness, the late starts (`scatter`), the spread of the scoops. 0 is a machine. |
+| `ensemble` | 8 | 0 .. 40 | cents | Detune of the players of a note: the outermost are this many cents sharp and flat. |
+| `spread` | 0.6 | 0 .. 1 |  | Stereo spread of the players of a note (0 all in the centre, 1 the outermost hard left and right). |
+| `scatter` | 12 | 0 .. 60 | ms | In a section every player but the first starts up to this much late (scaled by `human`). |
+| `vibDepth` | 12 | 0 .. 100 | cents | Vibrato depth (it arrives late: it fades in over 0.3 s after `vibDelay`). |
+| `vibRate` | 5.5 | 0.5 .. 12 | Hz | Vibrato speed (each player a little different, by `human`). |
+| `vibDelay` | 0.4 | 0 .. 3 | s | Time before the vibrato starts. |
+| `scoop` | 0.4 | 0 .. 5 | semitones | Every new note scoops up into its pitch from this far below, in 40 to 80 ms: the lips finding the note (a slurred note glides instead). |
+| `attack` | 0.03 | 0.002 .. 4 | s | Amplitude attack (a swelling curve, not a straight line). Without it in the options, the horn's own: trumpet 0.03, trombone 0.05, french 0.08, tuba 0.04. |
+| `decay` | 0.25 | 0.01 .. 8 | s | Amplitude decay to the sustain level. |
+| `sustain` | 0.8 | 0 .. 1 |  | Amplitude sustain level (the index follows it: a note that decays also darkens). |
+| `release` | 0.12 | 0.01 .. 8 | s | Amplitude release after the note ends. |
+| `glide` | 0 | 0 .. 2 | s | Portamento time in mono / legato modes (a slurred note `~` always glides, at least 60 ms; a trombone's slide is long). |
+| `fallDepth` | 7 | 0 .. 24 | semitones | How far a `{fall}` falls (and a `{doit}` rises) at the end of its note. |
+| `fallTime` | 0.25 | 0.03 .. 2 | s | How long a `{fall}` or `{doit}` takes: the note glides away and fades out over this time after its end. |
+| `bend` | 0 | -24 .. 24 | semitones | Pitch bend of the whole instrument. |
+| `wah` | 0.5 | 0 .. 1 |  | The plunger (with `mute: 'plunger'` only): 0 closed (dark, quiet), 1 open. Automate it for a trumpet that says "wah"; with `wahLfo` above 0 an LFO moves it too. |
+| `wahLfo` | 0 | 0 .. 1 |  | Depth of the plunger's LFO: it moves `wah` up and down by this much (0 = off: set it to 0 when you automate `wah` by hand). |
+| `wahRate` | 0.5 | 0.0625 .. 8 | cycles/beat | Speed of the plunger's LFO, locked to the tempo (0.5 = one wah every two beats). |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `trumpet` | A solo trumpet, bright and direct: tunes and fanfares, G3 to C6. Legato: `~` slurs a note into the next without a new attack. | horn trumpet, players 1, mode legato, bright 1, blat 1, attack 0.025, decay 0.25, sustain 0.8, release 0.1, vibDepth 14, vibRate 5.5, vibDelay 0.35, scoop 0.4, breath 0.15, human 0.5 |
+| `trumpet-section` | Three trumpets in unison: stabs, riffs, falls (`{fall}`). Chords too. G3 to C6. | horn trumpet, players 3, bright 1.1, blat 1.2, attack 0.02, decay 0.2, sustain 0.75, release 0.1, ensemble 9, spread 0.6, scatter 12, vibDepth 8, vibRate 5.5, vibDelay 0.5, scoop 0.5, breath 0.15, human 0.6 |
+| `muted-trumpet` | A harmon mute: soft, breathy, close, a slow late vibrato, mono legato: the noir soloist. A3 to A5. | horn trumpet, mute harmon, players 1, mode legato, glide 0.05, bright 0.8, blat 0.5, attack 0.04, decay 0.3, sustain 0.85, release 0.15, vibDepth 18, vibRate 4.8, vibDelay 0.6, scoop 0.6, breath 0.5, human 0.5 |
+| `trombone` | A solo trombone: darker, a slower attack, long slides (`~`). E2 to C5. | horn trombone, players 1, mode legato, glide 0.18, bright 0.9, blat 0.9, attack 0.05, decay 0.3, sustain 0.85, release 0.15, vibDepth 10, vibRate 5, vibDelay 0.5, scoop 0.5, breath 0.2, human 0.5 |
+| `trombone-section` | Three trombones: low stabs and held chords. E2 to G4. | horn trombone, players 3, bright 0.95, blat 1, attack 0.04, decay 0.3, sustain 0.8, release 0.15, ensemble 8, spread 0.6, scatter 15, vibDepth 6, vibRate 5, vibDelay 0.6, scoop 0.5, breath 0.2, human 0.6 |
+| `horn-section` | The ska and soul section: three trumpets with trombones an octave under them (`octaves: [0, -12]`): riffs, stabs with falls. Write it G3 to G5. | horn trumpet, players 3, octaves (2), bright 1.1, blat 1.2, attack 0.02, decay 0.2, sustain 0.75, release 0.1, ensemble 9, spread 0.7, scatter 12, vibDepth 6, vibRate 5.5, vibDelay 0.5, scoop 0.5, breath 0.15, human 0.6 |
+| `french-horn` | One french horn: mellow, a slow attack, far away: a calm theme. C3 to F5. | horn french, players 1, mode legato, glide 0.06, bright 1, blat 0.5, attack 0.09, decay 0.4, sustain 0.9, release 0.35, vibDepth 5, vibRate 5, vibDelay 0.8, scoop 0.3, breath 0.2, human 0.5 |
+| `horns-epic` | Four french horns in unison, wide: the theme over a storm. Lines and open fifths, C3 to F5. | horn french, players 4, bright 1.1, blat 0.8, attack 0.12, decay 0.5, sustain 0.9, release 0.6, ensemble 10, spread 1, scatter 20, vibDepth 5, vibRate 5, vibDelay 0.8, scoop 0.3, breath 0.2, human 0.6 |
+| `tuba` | A tuba: low, round and short: the oom of an oom-pah (short notes on the beat), and slow bass lines. F1 to F3, one note at a time. | horn tuba, players 1, mode mono, bright 1, blat 0.8, attack 0.03, decay 0.25, sustain 0.6, release 0.1, vibDepth 0, scoop 0.3, breath 0.2, human 0.5 |
+| `plunger-trumpet` | A trumpet with a plunger: automate `wah` (0 closed, 1 open; set `wahLfo: 0` first), or leave its slow default LFO (a wah every two beats), for a talking, comic line. G3 to C6. | horn trumpet, mute plunger, players 1, mode legato, wah 0.5, wahLfo 0.5, wahRate 0.5, bright 1, blat 1, attack 0.03, decay 0.25, sustain 0.8, release 0.1, vibDepth 10, vibRate 5.5, vibDelay 0.4, scoop 0.6, breath 0.15, human 0.5 |
+<!-- /gen -->
+
+### Flute
+
+<!-- gen:instrument:flute -->
+Flutes of several countries: a shakuhachi, a bansuri, a pan flute, a ney, a tin whistle, a concert flute, an ocarina. A tone of eight harmonics (from pure to reedy with `tone`, the even ones weakened by `hollow`) that brightens with the breath pressure, breath noise that follows the pitch, and the chiff of a tongued note: a burst of breath, an overshoot of pitch and brightness, on an accent a moment of the octave. A slur (`~`) glides without any of it.
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.flute('bansuri', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - D5~ - C5 - . .'), S.drop); // the slurs glide, the rest are tongued
+s.flute('tin-whistle', { reverb: 0.15 }).play(s.notes('D6 - F#6 - A6 - D7 - E6 D6~ - - B5 - A5 -', { res: 8 }), S.drop); // eighths at res 8; E6 is a cut, a 32nd slurred into D6
+```
+
+- Tonguing and slurs are the flute's whole expression. Every note is tongued (its chiff, its `scoop`, and when it follows a sounding note a short dip of the air) unless it carries `~` and follows the note before directly: then it is slurred, gliding to its pitch in `glide` s with no chiff and no new attack (the vibrato goes on). Ornaments (cuts, taps, the bansuri's slides) are short grace notes slurred into the main note.
+- `!` a hard, breathy attack: twice the chiff, a burst of breath, a moment of the overblown octave, a quicker attack. `?` half breath: quieter and purer, with as much breath as a full note. `{stac}` (or `'`) short: at most 0.1 s, with a release of at most 0.04 s.
+- Velocity is breath pressure: it raises the level and the brightness together (`@0.4` soft and nearly pure, `@1` bright, near overblowing). `human` (0..1) scales everything random (the vibrato's irregularity, a slow drift, the scoops); 0 is a machine.
+- Mono: the channel strip pans it (`pan` in the mix options).
+
+| option | meaning |
+|---|---|
+| `voices` | 1 (the default): one line, a new note stops the one before and `~` slurs; 2-4: that many pipes, for chords and duets (every note tongued, `~` ignored) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -40 .. 24 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `tone` | 0.6 | 0 .. 1 |  | The tone from pure (0: nearly a sine, the ocarina) to reedy (1: the ney): how fast the harmonics fall, 28 dB a harmonic at 0, 4 at 1, at velocity 0.8. Breath pressure (velocity, the envelope, the vibrato) moves it. |
+| `hollow` | 0 | 0 .. 1 |  | Weakens the even harmonics: a stopped pipe (the pan flute). At 1 every even harmonic is 20 dB under the odd one above it. |
+| `breath` | 0.2 | 0 .. 1 |  | Breath noise: band-passed round the fundamental and its next two harmonics (it follows the pitch), and a little open air above 4 kHz. Strongest at the start of a tongued note. 1 is about 4 dB under the tone. |
+| `chiff` | 0.4 | 0 .. 1 |  | The chiff of a tongued note: a burst of breath noise in its first 20 to 60 ms, a brief overshoot of pitch (up to 25 cents) and brightness, and on an accent a moment of the octave (overblowing). The burst grows with `breath`; from silence the tone speaks up to 20 ms after it. A slurred note has none. |
+| `attack` | 0.04 | 0.002 .. 2 | s | The breath's attack: level and brightness rise together (a smooth curve, from a pure tone to the full one). |
+| `release` | 0.12 | 0.01 .. 4 | s | The breath's release after the note ends (the tone darkens as it fades). |
+| `vibDepth` | 15 | 0 .. 100 | cents | Breath vibrato depth, with a matching small tremolo (20 cents moves the level 6 %, and the brightness with it). It fades in over 0.4 s after `vibDelay`. |
+| `vibRate` | 5 | 0.5 .. 10 | Hz | Vibrato speed (a little irregular, by `human`). |
+| `vibDelay` | 0.3 | 0 .. 3 | s | Time from a tongued note's start before the vibrato fades in (a slur does not restart it). |
+| `scoop` | 0 | 0 .. 5 | semitones | Every tongued note begins this far below its pitch and rises into it over 80 to 200 ms (the shakuhachi's scoop; a slurred note glides instead). |
+| `glide` | 0.06 | 0.005 .. 1.5 | s | How long a slur (`~`) takes to glide to its pitch (to within about 5 % of the interval): long for the bansuri's and the ney's slides, short for a finger change. |
+| `bend` | 0 | -24 .. 24 | semitones | Pitch bend of the whole instrument (automatable). |
+| `human` | 0.5 | 0 .. 1 |  | Scales everything random: the vibrato's irregular rate and depth, a slow drift of pitch (up to 4 cents), the spread of the scoops. 0 is a machine. |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `shakuhachi` | Much breath, a strong chiff, a scoop from a semitone below, a deep slow vibrato that arrives late: the lonely cry. Slow phrases with rests, D4 to D6; `!` for its burst. | tone 0.65, hollow 0.15, breath 0.7, chiff 0.75, attack 0.05, release 0.2, vibDepth 35, vibRate 4.2, vibDelay 0.6, scoop 1, glide 0.12, human 0.6 |
+| `bansuri` | Warm and round, a little breath, long slides (`~`), a gentle vibrato: the lead of a raga. A3 to A5. | tone 0.6, hollow 0.1, breath 0.3, chiff 0.35, attack 0.06, release 0.2, vibDepth 18, vibRate 5, vibDelay 0.4, scoop 0, glide 0.25, human 0.5 |
+| `pan-flute` | Hollow (a stopped pipe: weak even harmonics), very breathy, a soft chiff, no slides: short, airy notes. G4 to G6. | tone 0.7, hollow 0.85, breath 0.65, chiff 0.6, attack 0.04, release 0.15, vibDepth 8, vibRate 5.5, vibDelay 0.3, scoop 0, glide 0.04, human 0.5 |
+| `ney` | Reedy and very breathy, between a note and the air round it, long slides (`~`): the Middle East (`phrygian dominant`, `harmonic minor`). A3 to A5. | tone 0.9, hollow 0, breath 0.85, chiff 0.5, attack 0.08, release 0.25, vibDepth 22, vibRate 5, vibDelay 0.5, scoop 0.3, glide 0.3, human 0.6 |
+| `tin-whistle` | Pure and bright, quick, almost no breath, a crisp chiff: jigs and reels, ornaments as very short slurred grace notes. D5 to D7; carries over a dense mix. | tone 0.6, hollow 0, breath 0.08, chiff 0.7, attack 0.012, release 0.06, vibDepth 10, vibRate 6, vibDelay 0.35, scoop 0, glide 0.015, human 0.4 |
+| `concert-flute` | Balanced: a clear tone, light breath, an even vibrato. Melodies C4 to C7; the one that carries over a dense mix. | tone 0.7, hollow 0, breath 0.2, chiff 0.4, attack 0.04, release 0.15, vibDepth 16, vibRate 5.2, vibDelay 0.15, scoop 0, glide 0.06, human 0.4 |
+| `ocarina` | Nearly a sine, round, no breath, a soft start: a toy, a child's tune. C5 to C7. | tone 0.05, hollow 0.5, breath 0, chiff 0.1, attack 0.06, release 0.12, vibDepth 6, vibRate 5, vibDelay 0.4, scoop 0, glide 0.05, human 0.3 |
 <!-- /gen -->
 
 ### Plucked and hammered strings

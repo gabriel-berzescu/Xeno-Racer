@@ -29,12 +29,15 @@ export const SOUND_CHECK_MAP = [
   { name: 'bass-guitar', bar: 33, bars: 2, what: 'punk bass guitar: eighths, palm mutes, a slide' },
   { name: 'sends', bar: 35, bars: 2, what: 'single plucks with the reverb and delay sends opening up' },
   { name: 'sidechain', bar: 37, bars: 2, what: 'pad pumping under a four-on-the-floor kick' },
-  { name: 'plucked-strings', bar: 39, bars: 7, what: 'the plucked and hammered strings, half a bar each: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon, steel-acoustic, pizzicato, santoor, cimbalom' },
-  { name: 'piano', bar: 46, bars: 5, what: 'the piano, a bar each: grand (chords with the pedal), upright, felt, honky-tonk, electric-grand' },
-  { name: 'world-percussion', bar: 51, bars: 7, what: 'the world percussion, a bar each: taiko (three players), tabla, darbuka (maqsum), orchestral (a timpani roll into a hit with the tam-tam), crowd, temple, metal' },
+  { name: 'voice', bar: 39, bars: 8, what: 'the voice, preset by preset: three choirs, monks, a soloist and the breathy one, a robot, vocal chops, chopped chords, a gang shout, a whoa, overtone singing' },
+  { name: 'brass', bar: 47, bars: 10, what: 'the brass, preset by preset: a trumpet fanfare, trumpet stabs with a fall, the muted soloist, a trombone slide, trombone chords, the ska horn section, a french horn, the epic horns, a tuba oom-pah, the plunger trumpet' },
+  { name: 'flute', bar: 57, bars: 7, what: 'the flute, preset by preset: the shakuhachi\'s cry, a bansuri\'s slides, short pan flute notes, a ney in phrygian dominant, a tin whistle reel with a cut, a concert flute melody, an ocarina tune' },
+  { name: 'plucked-strings', bar: 64, bars: 7, what: 'the plucked and hammered strings, half a bar each: sitar, koto, shamisen, oud, bouzouki, mandolin, banjo, harp, nylon, steel-acoustic, pizzicato, santoor, cimbalom' },
+  { name: 'piano', bar: 71, bars: 5, what: 'the piano, a bar each: grand (chords with the pedal), upright, felt, honky-tonk, electric-grand' },
+  { name: 'world-percussion', bar: 76, bars: 7, what: 'the world percussion, a bar each: taiko (three players), tabla, darbuka (maqsum), orchestral (a timpani roll into a hit with the tam-tam), crowd, temple, metal' },
 ] as const;
 
-export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 58, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 83, tail: 3.5 }, (s) => {
   s.key('A', 'minor');
   s.setMaster({ trim: 3.0 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   s.setReverb({ time: 2.4, return: -9 });
@@ -209,6 +212,49 @@ export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Te
   // ── sidechain pad ────────────────────────────────────────────────────────
   const sc = s.synth('supersaw-pad', { name: 'sc-pad', gain: 0, duck: 0.9, reverb: 0.1 });
   sc.play(s.chords('Am | F', { octave: 3 }), T.sidechain.bar, 2);
+
+  // ── the voice, preset by preset (the order of the preset table) ───────────
+  const v0 = T.voice.bar;
+  const vc = (preset: string, mix: Record<string, number> = {}) => s.voice(preset, { name: preset, gain: 0, reverb: 0.25, ...mix });
+  vc('choir-aah', { reverb: 0.35 }).play(s.notes('[A2,E3,A3,C4] - - - - - - - - - - - - - . .'), v0, 1);
+  vc('choir-ooh', { reverb: 0.35 }).play(s.notes('[F2,C3,A3,C4] - - - - - - - - - - - - - . .'), v0 + 1, 1);
+  vc('choir-high', { reverb: 0.35 }).play(s.notes('[A4,C5,E5] - - - - - . .'), v0 + 2, 0.5);
+  vc('monks', { reverb: 0.35 }).play(s.notes('[A2,E3] - - - - - . .'), v0 + 2.5, 0.5);
+  vc('vox-lead', { delay: 0.2 }).play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - . .'), v0 + 3, 1); // C5~ glides from A4 without a new breath
+  vc('vox-breathy').play(s.notes('E4 - - - G4 - . .'), v0 + 4, 0.5);
+  vc('robot', { reverb: 0.1 }).play(s.notes('A3{oo} . C4{ah} . E4{ee} . A4{oh} .'), v0 + 4.5, 0.5);
+  vc('vocal-chop', { delay: 0.25 }).play(s.notes('C5{ah} . E5{oh} G5{ee} . C5{ah} . A4{eh} C5{ah} . E5{oh} . G5{ee} A5{ah} . .'), v0 + 5, 1);
+  vc('chop-pad').play(s.notes('[A3,C4,E4] . [A3,C4,E4] . . [A3,C4,E4] . .'), v0 + 6, 0.5);
+  vc('gang-shout', { reverb: 0.15 }).play(s.notes('A3 . . . A3! . . .'), v0 + 6.5, 0.5);
+  vc('whoa').play(s.notes('A3 - - - C4~ - . .'), v0 + 7, 0.5);
+  const throat = vc('throat', { reverb: 0.3 });
+  throat.play(s.notes('A2 - - - - - - -'), v0 + 7.5, 0.5);
+  throat.auto('overtone', [[v0 + 7.5, 8, 'step'], [v0 + 7.625, 9, 'step'], [v0 + 7.75, 10, 'step'], [v0 + 7.875, 12, 'step']]);
+
+  // ── the brass, preset by preset (the order of the preset table) ───────────
+  const b0 = T.brass.bar;
+  const bc = (preset: string, mix: Record<string, number> = {}) => s.brass(preset, { name: preset, gain: 0, reverb: 0.2, ...mix });
+  bc('trumpet').play(s.notes('E4 . E4 E4 A4 - - - C5 - - - A4 - . .'), b0, 1); // a fanfare
+  bc('trumpet-section', { reverb: 0.15 }).play(s.notes('. . A4! . . . A4! . . . C5 . A4{fall} - . .'), b0 + 1, 1); // stabs, a fall at the end
+  bc('muted-trumpet', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - . .'), b0 + 2, 1); // C5~ slurs from A4
+  bc('trombone').play(s.notes('E3 - - - A3~ - - - - - G3 - - - . .'), b0 + 3, 1); // a long slide up
+  bc('trombone-section').play(s.notes('[A2,E3,A3] - . . [A2,E3,A3]! . . . [C3,G3,C4] - - - - - . .'), b0 + 4, 1);
+  bc('horn-section', { reverb: 0.15 }).play(s.notes('. . A4 . C5 . A4 . E5! . . . D5{fall} - . .'), b0 + 5, 1); // the ska section
+  bc('french-horn', { reverb: 0.35 }).play(s.notes('A3 - - - E4 - - - D4 - - - C4 - . .'), b0 + 6, 1);
+  bc('horns-epic', { reverb: 0.35 }).play(s.notes('A3 - - - - - E4 - D4 - C4 - A3 - . .'), b0 + 7, 1);
+  bc('tuba', { reverb: 0.1 }).play(s.notes('A1 . . . E2 . . . A1 . . . E2 . . .'), b0 + 8, 1); // oom on the beats
+  bc('plunger-trumpet').play(s.notes('E4 - - - G4 - - - A4 - - - G4 - . .'), b0 + 9, 1); // the wah LFO talks
+
+  // ── the flute, preset by preset (the order of the preset table) ───────────
+  const f0 = T.flute.bar;
+  const fl = (preset: string, mix: Record<string, number> = {}) => s.flute(preset, { name: preset, gain: 0, reverb: 0.25, ...mix });
+  fl('shakuhachi', { reverb: 0.4 }).play(s.notes('D5! - - - - - - - F5 - - - E5~ - . .'), f0, 1); // the burst, then E5~ slurs down from F5
+  fl('bansuri', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - D5~ - C5 - . .'), f0 + 1, 1); // long slides
+  fl('pan-flute', { reverb: 0.3 }).play(s.notes("G5' . A5' . B5 - D6 - B5' . A5' . G5 - . ."), f0 + 2, 1); // short, airy notes
+  fl('ney', { reverb: 0.4 }).play(s.notes('A4 - - Bb4~ - - C#5 - - D5~ - - - - . .'), f0 + 3, 1); // phrygian dominant, slurred
+  fl('tin-whistle', { reverb: 0.15 }).play(s.notes('D6 - E6 - F#6 - D6 - A6 - - - F#6 - - - G6 - F#6 - A6 G6 F#6~ - - - E6 - D6 - . .', { res: 8 }), f0 + 4, 1); // G6 F#6~ is a cut
+  fl('concert-flute').play(s.notes('E5 - - - A5 - - - G5 - F5 - E5 - . .'), f0 + 5, 1);
+  fl('ocarina').play(s.notes('C6 - D6 - E6 - C6 - G6 - - - E6 - . .'), f0 + 6, 1); // a child's tune
 
   // ── plucked and hammered strings ─────────────────────────────────────────
   const PLUCKED: [string, string][] = [

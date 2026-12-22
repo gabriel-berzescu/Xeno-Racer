@@ -42,6 +42,15 @@ export const FLAG = {
   FLAM: 256,
   /** open / ringing variant where the instrument has one (open chord strum, open hat). */
   OPEN: 512,
+  /**
+   * Three bits that hold a number, not three flags: the vowel of a note for the voice (`(f & FLAG.VOWEL) >>> 10`: 0 none, 1 oo, 2 oh, 3 ah,
+   * 4 eh, 5 ee, 6 mm). A note has at most one; a vowel articulation added to a note replaces the one it had.
+   */
+  VOWEL: 7168,
+  /** `{fall}`: at its end the note falls away in pitch as it fades (the brass: the horn section's fall). */
+  FALL: 8192,
+  /** `{doit}`: at its end the note rises away in pitch as it fades (the brass). */
+  DOIT: 16384,
 } as const;
 
 /** A named starting point for an instrument: documentation plus option values. */

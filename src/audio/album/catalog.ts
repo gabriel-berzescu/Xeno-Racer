@@ -13,6 +13,9 @@ import { PIANO_BOARDS, PIANO_PRESETS, PIANO_SPECS } from './instruments/piano';
 import { WORLD_PRESETS, WORLD_SPECS } from './instruments/world-kit';
 import { IMPACT_PRESETS, IMPACT_SPECS, RISER_PRESETS, RISER_SPECS, ZAP_PRESETS, ZAP_SPECS } from './instruments/sfx';
 import { SYNTH_PRESETS, SYNTH_SPECS } from './instruments/synth';
+import { VOICE_PRESETS, VOICE_SPECS } from './instruments/voice';
+import { BRASS_PRESETS, BRASS_SPECS } from './instruments/brass';
+import { FLUTE_PRESETS, FLUTE_SPECS } from './instruments/flute';
 import { AMP_SPECS, CHORUS_SPECS, CRUSH_SPECS, DELAY_SPECS, DRIVE_SPECS, FILTER_SPECS, GATE_SPECS, PHASER_SPECS, PUMP_SPECS, REVERB_FX_SPECS, WIDEN_SPECS } from './fx';
 import { DELAY_RETURN_SPECS, DUCK_SPECS, MASTER_SPECS, REVERB_RETURN_SPECS, STRIP_SPECS } from './mixer';
 
@@ -325,6 +328,73 @@ export const CATALOG: InstrumentDoc[] = [
     options: [['cab', "'bass-8x10' (default), 'bass-1x15' or 'none'"]],
     presets: BASSG_PRESETS,
     notes: ['`{pm}` palm mute, `?` ghost note, `~` slide, `{ring}` let ring.'],
+  },
+  {
+    factory: 'voice',
+    channel: 'voice',
+    plays: 'notes and chords; a vowel per note with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}` `{mm}`',
+    example: 's.voice(\'choir-aah\', { reverb: 0.35 }).play(s.chords(\'Am | F\', { octave: 3, lead: true }), S.drop);\ns.voice(\'vocal-chop\', { delay: 0.25 }).play(s.notes(\'C5{ah} . E5{oh} G5{ee} . . C5{ah} . A4{eh} . . . . . . .\'), S.drop); // a syllable per note',
+    title: 'Voice',
+    summary:
+      'Wordless singers: a formant singing synthesiser (vowels, not words). Per singer a band-limited glottal pulse train with vibrato, drift, jitter, shimmer and a scoop, summed per note, a spectral tilt (`tension`), aspiration, an onset (soft, a breath, or a hard burst), and five parallel formant resonators from the standard singing-voice tables for four voice types and five vowels, plus a hum. Choirs of up to eight singers a note, a soloist with glide, vocal chops, gang shouts, a robot, overtone singing.',
+    specs: VOICE_SPECS,
+    options: [
+      ['singers', 'singers per note, 1-8 (default 1): an ensemble, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts)'],
+      ['voiceType', "'soprano' (sings C4-C6), 'alto' (F3-F5, the default), 'tenor' (C3-A4) or 'bass' (E2-E4): the formant table, the size of the singers"],
+      ['mode', "'poly' (choirs, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, a slide `~` ties without a new onset)"],
+      ['onset', "'soft' (default: the voicing fades in over 25 ms), 'h' (40-80 ms of breath before the voice) or 'hard' (a short burst through the formants, a \"t\" or \"d\": a short note reads as a syllable)"],
+      ['voices', 'polyphony in poly mode (default 8)'],
+    ],
+    presets: VOICE_PRESETS,
+    notes: [
+      'Vowels, not words. `vowel` runs 0..4 over oo, oh, ah, eh, ee (back to front: a sweep is one movement of the mouth) and interpolates between them; automate it for a vowel that moves, or give a note its own with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}`, and `{mm}` for a hum (the mouth closed). `C5{ah} . E5{oh} G5{ee}` is how a syllable per note is written. A note has one vowel; `{ah}` on a note that had another replaces it.',
+      '`vowelEnv` (vowel steps) and `vowelTime` (s) move the vowel at the start of every note: `vowelEnv: 2` starts two steps towards ee and glides back to the note\'s vowel, the "wah" of a chop (the `vocal-chop` preset: ee to ah in 40 ms). `vowelLfo` (steps) and `vowelRate` (cycles per beat) make a pad talk.',
+      '`!` sings louder and more pressed, `?` breathier and quiet. In `mode: \'legato\'` (the `vox-lead`, `vox-breathy` and `whoa` presets) `~` on a note that follows another directly glides into it without a new onset or scoop, and the vowel glides too; in the poly default every note is its own.',
+      '`human` (0..1) scales everything random: 0 is a machine (the `robot` preset). Overtone singing: `whistle` 1 puts one very narrow resonance on harmonic `overtone` (4..16) of a drone (the `throat` preset); automate `overtone` in steps (`[[bar, 8, \'step\'], ...]`) to play the whistle tune.',
+    ],
+  },
+  {
+    factory: 'brass',
+    channel: 'brass',
+    plays: 'notes and chords; `{fall}` and `{doit}` at the end of a note',
+    example: 's.brass(\'horn-section\', { reverb: 0.15 }).play(s.notes(\'. . A4! . . . A4 . C5{fall} - . . . . . .\'), S.drop); // a riff that ends in a fall\ns.brass(\'muted-trumpet\', { reverb: 0.3, delay: 0.15 }).play(s.notes(\'A4 - - - C5~ - - - E5 - - - D5 - - -\'), S.drop);',
+    title: 'Brass',
+    summary:
+      'Trumpets, trombones, french horns and a tuba, alone and in sections: FM brass in the classic way, a carrier and a modulator at the same frequency (the modulator with a little feedback of its own), the index following the loudness of every note so that a note is brighter exactly when it is louder, with an overshoot at the attack (the "blat"). Per player a lip scoop, a late vibrato, drift, detune, a late start and a place in the stereo field; up to six players a note and octave layers (`octaves: [0, -12]`); then the bell, the register\'s low-pass and a mute (cup, harmon, or a plunger that says "wah").',
+    specs: BRASS_SPECS,
+    options: [
+      ['horn', "'trumpet' (default), 'trombone', 'french' (the french horn) or 'tuba': the bell's resonance, the register's low-pass, the attack when the options give none, the breath"],
+      ['players', 'players per note, 1-6 (default 1): a section, spread by `ensemble` (detune), `spread` (stereo) and `scatter` (late starts)'],
+      ['octaves', 'semitone offsets every note is layered at, up to four (default `[0]`): `[0, -12]` is trumpets with trombones an octave under them. The layers share the note\'s loudness (with two, each sounds 3 to 4.5 dB under itself alone), a layer below is a little darker, and the harmony check sees every layer'],
+      ['mute', "'open' (default), 'cup' (soft, dull), 'harmon' (thin, nasal, close: the noir trumpet) or 'plunger' (with `wah`)"],
+      ['mode', "'poly' (sections and chords, the default), 'mono' or 'legato' (a soloist: one note at a time, `glide`, `~` slurs without a new attack)"],
+      ['voices', 'polyphony in poly mode (default 8)'],
+    ],
+    presets: BRASS_PRESETS,
+    notes: [
+      '`!` an accent, sforzando: louder, much brighter, a harder attack. `?` a ghost, soft and dull. `{stac}` (or `\'`) short: at most 0.1 s. `{fall}` makes a note fall away in pitch at its end as it fades (`fallDepth` semitones, default 7, over `fallTime` s, default 0.25: the horn section\'s fall), `{doit}` the same upwards; the fall sounds after the note\'s written end, in the rest that follows it.',
+      'In `mode: \'legato\'` (the `trumpet`, `muted-trumpet`, `trombone`, `french-horn` and `plunger-trumpet` presets) `~` on a note that follows another directly slurs into it: no new attack, no blat, no scoop, a glide of `glide` s (at least 60 ms; the trombone\'s is 0.18 s). In the poly default every note is tongued.',
+      '`bright` scales the FM index (0 a sine, 2 blaring); velocity raises both the level and the index, so `@0.4` is soft and dark, `@1` loud and brassy. `human` (0..1) scales everything random; 0 is a machine.',
+      'The plunger: `mute: \'plunger\'` with `wah` 0 (closed, dark) to 1 (open). Automate `wah` (set `wahLfo: 0` first), or leave the `plunger-trumpet` preset\'s LFO (a wah every two beats, `wahRate` in cycles per beat).',
+    ],
+  },
+  {
+    factory: 'flute',
+    channel: 'flute',
+    plays: 'one line (`voices` 2-4: chords); `~` slurs, every other note is tongued',
+    example: 's.flute(\'bansuri\', { reverb: 0.3, delay: 0.15 }).play(s.notes(\'A4 - - - C5~ - - - E5 - D5~ - C5 - . .\'), S.drop); // the slurs glide, the rest are tongued\ns.flute(\'tin-whistle\', { reverb: 0.15 }).play(s.notes(\'D6 - F#6 - A6 - D7 - E6 D6~ - - B5 - A5 -\', { res: 8 }), S.drop); // eighths at res 8; E6 is a cut, a 32nd slurred into D6',
+    title: 'Flute',
+    summary:
+      'Flutes of several countries: a shakuhachi, a bansuri, a pan flute, a ney, a tin whistle, a concert flute, an ocarina. A tone of eight harmonics (from pure to reedy with `tone`, the even ones weakened by `hollow`) that brightens with the breath pressure, breath noise that follows the pitch, and the chiff of a tongued note: a burst of breath, an overshoot of pitch and brightness, on an accent a moment of the octave. A slur (`~`) glides without any of it.',
+    specs: FLUTE_SPECS,
+    options: [['voices', '1 (the default): one line, a new note stops the one before and `~` slurs; 2-4: that many pipes, for chords and duets (every note tongued, `~` ignored)']],
+    presets: FLUTE_PRESETS,
+    notes: [
+      'Tonguing and slurs are the flute\'s whole expression. Every note is tongued (its chiff, its `scoop`, and when it follows a sounding note a short dip of the air) unless it carries `~` and follows the note before directly: then it is slurred, gliding to its pitch in `glide` s with no chiff and no new attack (the vibrato goes on). Ornaments (cuts, taps, the bansuri\'s slides) are short grace notes slurred into the main note.',
+      '`!` a hard, breathy attack: twice the chiff, a burst of breath, a moment of the overblown octave, a quicker attack. `?` half breath: quieter and purer, with as much breath as a full note. `{stac}` (or `\'`) short: at most 0.1 s, with a release of at most 0.04 s.',
+      'Velocity is breath pressure: it raises the level and the brightness together (`@0.4` soft and nearly pure, `@1` bright, near overblowing). `human` (0..1) scales everything random (the vibrato\'s irregularity, a slow drift, the scoops); 0 is a machine.',
+      'Mono: the channel strip pans it (`pan` in the mix options).',
+    ],
   },
   {
     factory: 'pluck',

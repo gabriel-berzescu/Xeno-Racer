@@ -22,6 +22,9 @@ const DRUMS = new Set(['kick', 'snare', 'clap', 'hat', 'cymbal', 'perc']);
 const FEATURES: Record<string, Record<string, unknown>> = {
   growl: { width: 1, pEnv: 12 },
   synth: { click: 0.8, glideMode: 'fingered' },
+  voice: { singers: 8, mode: 'legato', onset: 'h', voiceType: 'bass' },
+  brass: { players: 6, octaves: [0, -12, 12], mute: 'plunger', mode: 'legato', horn: 'tuba' },
+  flute: { voices: 4 },
   // the first preset is the sitar (mono, buzz, gourd, sympathetic strings): the rest of the model with the other choices
   pluck: { mode: 'poly', course: 'octave', strike: 'hammer', body: 'skin', ring: true },
   // the first preset is the grand: the electric grand's pickups, and one string a key

@@ -224,7 +224,7 @@ describe('mastering of the finished sound check', () => {
       expect(lufs, sec.name).toBeLessThan(-9);
     }
     // the tonal sections must not contain a sample-to-sample jump that looks like a click (drum hits are noise bursts and may be sharp)
-    for (const name of ['acid', 'growl', 'reese', 'pads', 'leads', 'keys', 'bass-guitar', 'plucked-strings', 'piano']) {
+    for (const name of ['acid', 'growl', 'reese', 'pads', 'leads', 'keys', 'bass-guitar', 'flute', 'plucked-strings', 'piano']) {
       const sec = SOUND_CHECK_MAP.find((m) => m.name === name)!;
       const i0 = Math.round((sec.bar * barS + 0.3) * SR);
       const i1 = Math.round(((sec.bar + sec.bars) * barS - 0.3) * SR);
@@ -419,6 +419,9 @@ describe('instruments', () => {
       ['acid', (s, n) => s.acid(n), ['acid-303', 'goa-acid', 'acid-screamer']],
       ['reese', (s, n) => s.reese(n), ['reese', 'reese-neuro']],
       ['sub', (s, n) => s.sub(n), ['sub-sine', '808-sub']],
+      ['voice', (s, n) => s.voice(n), ['choir-aah', 'choir-ooh', 'choir-high', 'monks', 'vox-lead', 'vox-breathy', 'vocal-chop', 'chop-pad', 'gang-shout', 'whoa', 'robot', 'throat']],
+      ['brass', (s, n) => s.brass(n), ['trumpet', 'trumpet-section', 'muted-trumpet', 'trombone', 'trombone-section', 'horn-section', 'french-horn', 'horns-epic', 'tuba', 'plunger-trumpet']],
+      ['flute', (s, n) => s.flute(n), ['shakuhachi', 'bansuri', 'pan-flute', 'ney', 'tin-whistle', 'concert-flute', 'ocarina']],
       ['pluck', (s, n) => s.pluck(n), ['sitar', 'koto', 'shamisen', 'oud', 'bouzouki', 'mandolin', 'banjo', 'harp', 'nylon', 'steel-acoustic', 'pizzicato', 'santoor', 'cimbalom']],
       ['piano', (s, n) => s.piano(n), ['grand', 'upright', 'felt', 'honky-tonk', 'electric-grand']],
       ['worldKit', (s, n) => s.worldKit(n), ['taiko', 'tabla', 'darbuka', 'orchestral', 'crowd', 'temple', 'metal']],
