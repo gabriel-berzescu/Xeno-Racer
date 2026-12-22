@@ -14,7 +14,9 @@
  *   ALBUM=1 ONLY=my-track BANDS=1 ...   adds a table of the band levels of every channel in every section (each channel is rendered alone,
  *                                          so this takes one extra render per channel): which channel owns a band
  *   ALBUM=1 ONLY=my-track CLASH=1 ...   the harmony check: every minor 2nd / minor 9th between two parts (and a tone between bass notes), by bar;
- *                                        CLASH=2 also checks the synths' upper octave layers against the other parts
+ *                                        CLASH=2 also checks the synths' upper octave layers against the other parts; CLASH=3 also looks on a
+ *                                        thirty-second grid (and at every shorter note) and lists the same clashes one and two octaves wider
+ *   ALBUM=1 ONLY=my-track PERBAR=1 ...   adds a table of the loudness bar by bar (with the section of each bar and the loudest 400 ms in it)
  *   ALBUM=1 ONLY=my-track SOLO=acid,bass ...   renders only those channels (files get a .solo-acid+bass suffix; the loudness gates are skipped)
  *   ALBUM=1 ONLY=my-track SPEC=1 BARS=16-24 ...   the spectrogram of bars 16 to 24 only (a zoom; combine with SOLO to see one channel)
  *   ALBUM=1 SR=44100 ...   renders at another sample rate
@@ -52,6 +54,7 @@ const ZOOM: { from: number; to: number } | null = (() => {
   return { from: Number(m[1]), to: Number(m[2]) };
 })();
 const PER_CHANNEL = process.env.BANDS === '1';
+const PER_BAR = process.env.PERBAR === '1';
 // SIDE=1B: only the songs of that album and side
 const SIDE: { album: 1 | 2; side: 'A' | 'B' } | null = (() => {
   const text = process.env.SIDE;
@@ -219,6 +222,9 @@ describe.skipIf(!RUN)('album render', () => {
       if (process.env.CLASH === '1' || process.env.CLASH === '2') {
         lines.push(`\n  harmony check (CLASH=${process.env.CLASH}: notes a minor 2nd / minor 9th apart, a tone apart in the bass${process.env.CLASH === '2' ? ', and the synths\' upper octave layers' : ''}; bar, beat counted from 1):`);
         lines.push(song.clashes({ layers: process.env.CLASH === '2' }).split('\n').map((l) => `    ${l}`).join('\n'));
+      } else if (process.env.CLASH === '3') {
+        lines.push("\n  harmony check (CLASH=3: notes a minor 2nd / minor 9th apart and one or two octaves wider, a tone apart in the bass, and the synths' upper octave layers, on a thirty-second grid and at every shorter note; bar, beat counted from 1):");
+        lines.push(song.clashes({ layers: true, fine: true, wide: true }).split('\n').map((l) => `    ${l}`).join('\n'));
       }
       const auto = song.describeAutomation();
       if (auto) {
@@ -254,6 +260,27 @@ describe.skipIf(!RUN)('album render', () => {
           continue;
         }
         lines.push(`  ${row.name.padEnd(20)} ${lufs.toFixed(1).padStart(5)}  ${tp.toFixed(1).padStart(7)}  ${st.widthDb.toFixed(1).padStart(8)}  ${bands.map((v) => v.toFixed(0).padStart(5)).join(' ')}   ${ch}`);
+      }
+      if (PER_BAR) {
+        // the 400 ms blocks of the meter (one every 100 ms; block j covers j/10 s to j/10 + 0.4 s): those that lie inside the bar
+        const secOf = (bar: number): string => secs.find((x) => bar >= x.bar - 1e-9 && bar < x.end - 1e-9)?.name ?? '';
+        lines.push('\n  loudness bar by bar (PERBAR=1; LUFS = the bar\'s integrated loudness, gated, from the 400 ms blocks that lie inside it; max = its loudest 400 ms block, the momentary maximum; one # per LU above -30):');
+        lines.push(`  ${'bar'.padStart(5)}  ${'section'.padEnd(16)} ${'LUFS'.padStart(6)} ${'max'.padStart(6)}`);
+        for (let b = 0; b < def.meta.bars; b++) {
+          const j0 = Math.ceil((b * barSec) / 0.1 - 1e-9);
+          const j1 = Math.max(j0 + 1, Math.floor(((b + 1) * barSec - 0.4) / 0.1 + 1e-9) + 1);
+          const to = Math.min(j1, meter.blocks.length);
+          const lufs = integratedFromBlocks(meter.blocks, j0, to);
+          let mx = -Infinity;
+          for (let j = j0; j < to; j++) mx = Math.max(mx, LoudnessMeter.toLufs(meter.blocks[j]));
+          const name = secOf(b);
+          const head = `  ${String(b).padStart(5)}  ${(name !== secOf(b - 1) ? name : '').padEnd(16)}`;
+          if (!Number.isFinite(lufs)) {
+            lines.push(`${head} silent`);
+            continue;
+          }
+          lines.push(`${head} ${lufs.toFixed(1).padStart(6)} ${mx.toFixed(1).padStart(6)}  ${'#'.repeat(Math.max(0, Math.min(40, Math.round(lufs + 30))))}`);
+        }
       }
       if (PER_CHANNEL) {
         // every channel that sounds, rendered alone with the master's glue and saturation off, so that the bands add up the way the mix's do

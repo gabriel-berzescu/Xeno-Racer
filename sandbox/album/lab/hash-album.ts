@@ -13,26 +13,46 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import type { TrackDef } from '../../../src/audio/album/song';
 import soundCheck from '../../../src/audio/album/sound-check';
 import blackIceCircuit from '../../../src/audio/album/tracks/black-ice-circuit';
+import blueHour from '../../../src/audio/album/tracks/blue-hour';
 import flatOut from '../../../src/audio/album/tracks/flat-out';
+import ghostLap from '../../../src/audio/album/tracks/ghost-lap';
 import gumdropGrandPrix from '../../../src/audio/album/tracks/gumdrop-grand-prix';
+import harbourChicane from '../../../src/audio/album/tracks/harbour-chicane';
+import homeStraight from '../../../src/audio/album/tracks/home-straight';
+import lateBraker from '../../../src/audio/album/tracks/late-braker';
+import mammoth from '../../../src/audio/album/tracks/mammoth';
+import neonOverdrive from '../../../src/audio/album/tracks/neon-overdrive';
+import orbitalResonance from '../../../src/audio/album/tracks/orbital-resonance';
+import photoFinish from '../../../src/audio/album/tracks/photo-finish';
 import redlineProtocol from '../../../src/audio/album/tracks/redline-protocol';
 import slipstream from '../../../src/audio/album/tracks/slipstream';
 import sodiumRain from '../../../src/audio/album/tracks/sodium-rain';
 import solarChariot from '../../../src/audio/album/tracks/solar-chariot';
 import stormChaser from '../../../src/audio/album/tracks/storm-chaser';
+import switchbackSutra from '../../../src/audio/album/tracks/switchback-sutra';
 import thirdEyeHighway from '../../../src/audio/album/tracks/third-eye-highway';
 import victoryLap from '../../../src/audio/album/tracks/victory-lap';
 import { renderAll } from './tools';
 
 const TRACKS: [string, TrackDef][] = [
   ['black-ice-circuit', blackIceCircuit],
+  ['blue-hour', blueHour],
   ['flat-out', flatOut],
+  ['ghost-lap', ghostLap],
   ['gumdrop-grand-prix', gumdropGrandPrix],
+  ['harbour-chicane', harbourChicane],
+  ['home-straight', homeStraight],
+  ['late-braker', lateBraker],
+  ['mammoth', mammoth],
+  ['neon-overdrive', neonOverdrive],
+  ['orbital-resonance', orbitalResonance],
+  ['photo-finish', photoFinish],
   ['redline-protocol', redlineProtocol],
   ['slipstream', slipstream],
   ['sodium-rain', sodiumRain],
   ['solar-chariot', solarChariot],
   ['storm-chaser', stormChaser],
+  ['switchback-sutra', switchbackSutra],
   ['third-eye-highway', thirdEyeHighway],
   ['victory-lap', victoryLap],
   ['sound-check', soundCheck],

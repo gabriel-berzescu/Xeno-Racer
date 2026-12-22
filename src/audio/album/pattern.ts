@@ -156,6 +156,8 @@ export class Pattern {
   readonly chords: ChordSeg[] | null;
   /** Length of one step of the grid the pattern was written on, in beats (0.25 = sixteenths): `rev()` mirrors on it. */
   readonly grid: number;
+  /** @internal When the pattern came from `slice()` (directly or through a transform): the slice asked for and the length of what was sliced, for the error of an empty clip. */
+  slicedFrom: { from: number; to: number; beats: number } | null = null;
   constructor(events: PEvt[], beats: number, chords: ChordSeg[] | null = null, grid = 0.25) {
     this.events = events.slice().sort((a, b) => a.t - b.t || a.n - b.n);
     this.beats = beats;
@@ -169,7 +171,9 @@ export class Pattern {
   // ── transforms (each returns a new pattern) ────────────────────────────────
 
   private with(events: PEvt[], beats = this.beats, chords: ChordSeg[] | null = this.chords): Pattern {
-    return new Pattern(events, beats, chords, this.grid);
+    const p = new Pattern(events, beats, chords, this.grid);
+    p.slicedFrom = this.slicedFrom;
+    return p;
   }
   map(fn: (e: PEvt, i: number) => PEvt | null): Pattern {
     const out: PEvt[] = [];
@@ -181,12 +185,14 @@ export class Pattern {
   }
   /** Transposes every note by `semitones` (fractions allowed). */
   transpose(semitones: number): Pattern {
-    return new Pattern(
+    const p = new Pattern(
       this.events.map((e) => ({ ...e, n: e.n + semitones })),
       this.beats,
       this.chords ? this.chords.map((c) => ({ ...c, notes: c.notes.map((n) => n + semitones) })) : null,
       this.grid,
     );
+    p.slicedFrom = this.slicedFrom;
+    return p;
   }
   /** Moves every note up (or down) whole octaves. */
   octave(n: number): Pattern {
@@ -212,15 +218,43 @@ export class Pattern {
   /**
    * Reverses the pattern in time. Hits and notes that start on the step grid are mirrored by whole steps (so a reversed
    * sixteenth-note line stays exactly on the grid, and a reversed drum lane keeps its hits on their steps).
+   * A slide mark (`~`) stays on its note by default, so it now slides in from the note that followed it before. With
+   * `{ slides: 'move' }` each mark moves to the other note of its pair (the note that was slid from), and that note is tied to the next
+   * one when it filled its steps: the reversed line slides between the same two notes, the other way (`A1 C2~` reversed is `C2~ A1` by
+   * default, a slide from nothing, and `C2 A1~` with `slides: 'move'`).
    */
-  rev(): Pattern {
+  rev(o: { slides?: 'keep' | 'move' } = {}): Pattern {
+    checkKeys('rev', o, REV_KEYS);
+    const slides = pickWord('rev', 'slides', o.slides, REV_SLIDES, 'keep');
     const g = this.grid;
     const span = (e: PEvt): number => {
       if (e.part !== '') return g;
       const onGrid = Math.abs(e.t / g - Math.round(e.t / g)) < 1e-6;
       return onGrid ? Math.max(g, Math.ceil(e.d / g - 1e-6) * g) : e.d;
     };
-    const out = this.events.map((e) => ({ ...e, t: Math.max(0, this.beats - e.t - span(e)) }));
+    let src = this.events;
+    if (slides === 'move') {
+      // the notes (not the hits), grouped by onset: a group takes the mark when the group after it carried one
+      const onsets = [...new Set(src.filter((e) => e.part === '').map((e) => Math.round(e.t * 1e6)))].sort((a, b) => a - b);
+      const slid = new Set(onsets.filter((k) => src.some((e) => e.part === '' && Math.round(e.t * 1e6) === k && e.f & FLAG.SLIDE)));
+      const nextOf = new Map(onsets.map((k, i) => [k, onsets[i + 1]]));
+      src = src.map((e) => {
+        if (e.part !== '') return e;
+        const next = nextOf.get(Math.round(e.t * 1e6));
+        return { ...e, f: next !== undefined && slid.has(next) ? e.f | FLAG.SLIDE : e.f & ~FLAG.SLIDE };
+      });
+    }
+    const out = src.map((e) => ({ ...e, t: Math.max(0, this.beats - e.t - span(e)) }));
+    if (slides === 'move') {
+      // a note now slid into ties to the notes right before it, as the parser ties them: those that filled their steps up to its start end on it
+      const spans = src.map(span);
+      for (const e of out) {
+        if (e.part !== '' || !(e.f & FLAG.SLIDE)) continue;
+        out.forEach((p, i) => {
+          if (p.part === '' && p !== e && Math.abs(p.t + spans[i] - e.t) < 1e-6) p.d = e.t - p.t;
+        });
+      }
+    }
     const chords = this.chords ? this.chords.map((c) => ({ ...c, t: Math.max(0, this.beats - c.t - c.d) })).sort((a, b) => a.t - b.t) : null;
     return this.with(out, this.beats, chords);
   }
@@ -284,7 +318,9 @@ export class Pattern {
     for (const e of this.events) {
       if (e.t >= from - 1e-9 && e.t < to - 1e-9) out.push({ ...e, t: e.t - from, d: Math.min(e.d, to - e.t) });
     }
-    return new Pattern(out, to - from, null, this.grid);
+    const p = new Pattern(out, to - from, null, this.grid);
+    p.slicedFrom = { from, to, beats: this.beats };
+    return p;
   }
   /** Scales every note length by `g` (a staccato / legato control). */
   gate(g: number): Pattern {
@@ -362,9 +398,10 @@ export class Pattern {
   /**
    * Re-triggers each chord on a rhythm: `p.rhythm('x..x..x.')` plays the chord on the x's of an 8-step grid (steps of
    * `res` per beat, default 4 = sixteenths) instead of one long hold. The grid restarts at every chord change, and a rhythm shorter
-   * than the chord loops inside it (an 8-step rhythm on a 16-step bar plays twice).
+   * than the chord loops inside it (an 8-step rhythm on a 16-step bar plays twice). Each hit lasts until the next one (x `gate`), or `len` steps
+   * when you give it (never past the next hit), as in `roots()`.
    */
-  rhythm(text: string, o: { res?: number; gate?: number; vel?: number } = {}): Pattern {
+  rhythm(text: string, o: { res?: number; gate?: number; vel?: number; len?: number } = {}): Pattern {
     checkKeys('rhythm', o, RHYTHM_KEYS);
     const res = o.res ?? 4;
     const gate = o.gate ?? 0.9;
@@ -379,7 +416,8 @@ export class Pattern {
       }
       hits.forEach((h, k) => {
         const next = k + 1 < hits.length ? hits[k + 1].i : n;
-        const len = ((next - h.i) * gate) / res;
+        const steps = o.len !== undefined ? Math.min(o.len, next - h.i) : next - h.i; // `len`: a fixed length, never past the next hit
+        const len = (steps * gate) / res;
         for (const note of seg.notes) out.push({ t: seg.t + h.i / res, d: Math.max(0.02, len), n: note, v: Math.min(1, (o.vel ?? 0.8) * (h.v / 0.8)), f: h.f, part: '' });
       });
     }
@@ -559,7 +597,9 @@ export class Pattern {
 /** Option names and values accepted by the chord methods (a misspelt one is an error, not a silent default). */
 export const ARP_KEYS = ['res', 'order', 'octaves', 'gate', 'vel', 'mask', 'accent'];
 export const ARP_ORDERS = ['up', 'down', 'updown', 'downup', 'converge', 'diverge', 'random', 'asplayed'] as const;
-export const RHYTHM_KEYS = ['res', 'gate', 'vel'];
+export const RHYTHM_KEYS = ['res', 'gate', 'vel', 'len'];
+export const REV_KEYS = ['slides'];
+export const REV_SLIDES = ['keep', 'move'] as const;
 export const ROOTS_KEYS = ['low', 'rhythm', 'res', 'gate', 'vel', 'len'];
 
 export interface ArpOpts {

@@ -379,6 +379,8 @@ export class Song {
   private readonly mutes: boolean[] = [];
   private readonly busOf: string[] = [];
   private readonly events: EventDef[] = [];
+  /** Where each note or hit was written (beats), before groove, humanize and offsets moved it: the arrangement listing counts by it. */
+  private readonly writtenAt = new WeakMap<EventDef, number>();
   private readonly laneReqs: LaneRequest[] = [];
   private readonly lfos: LfoDef[] = [];
   private readonly names = new Set<string>();
@@ -852,6 +854,16 @@ export class Song {
       throw new Error(`${ch.name}.play: the clip runs from bar ${startBar} to bar ${startBar + nBars}, but the track ends at bar ${this.bars} (bars 0 to ${this.bars - 1} exist). Raise "bars" in the track meta or shorten the clip.`);
     }
     if (!(pattern.beats > 0)) throw new Error(`${ch.name}.play: the pattern is empty (0 beats long)`);
+    if (pattern.events.length === 0) {
+      // a clip of nothing is always a mistake: most often a slice() given bars where it takes beats
+      const sl = pattern.slicedFrom;
+      throw new Error(
+        `${ch.name}.play at bar ${startBar}: the pattern is empty (no notes or hits), so this clip would be silent.` +
+          (sl
+            ? ` It came from slice(${sl.from}, ${sl.to}) of a pattern ${sl.beats} beats long: slice() takes beats, not bars (bars 2-4 of a 4/4 pattern are slice(8, 16)).`
+            : ' Leave the clip out where the channel should rest.'),
+      );
+    }
     let p = pattern;
     if (o.from) {
       if (!(o.from > 0 && o.from < pattern.beats)) {
@@ -888,7 +900,7 @@ export class Song {
       t += pushBeats;
       end += pushBeats;
       if (t < 0) continue;
-      this.emit(ch, { ...e0, n: e0.n + tr, v: Math.max(0, Math.min(1, v)), f: e0.f | artFlags, part }, t, Math.max(end - t, 0.005), startBeat + span);
+      this.emit(ch, { ...e0, n: e0.n + tr, v: Math.max(0, Math.min(1, v)), f: e0.f | artFlags, part }, t, Math.max(end - t, 0.005), startBeat + span, startBeat + e0.t);
     }
   }
 
@@ -898,7 +910,7 @@ export class Song {
     this.emit(ch, e, bar * this.barBeats, e.d, Infinity);
   }
 
-  private emit(ch: ChannelHandle, e: PEvt, t: number, d: number, clipEnd: number): void {
+  private emit(ch: ChannelHandle, e: PEvt, t: number, d: number, clipEnd: number, written = t): void {
     const parts = ch.inst.parts;
     if (e.part !== '' && parts && !parts.includes(e.part)) {
       throw new Error(`${ch.name}: this instrument has no part "${e.part}".${suggest(e.part, parts)} Parts: ${parts.join(', ')}`);
@@ -908,11 +920,15 @@ export class Song {
     }
     const isHit = e.part !== '' || (parts !== undefined && e.n === 0);
     if (isHit) {
-      this.events.push({ beat: t, kind: 'hit', ch: ch.index, note: 0, vel: e.v, durBeats: d, flags: e.f, part: e.part });
+      const hit: EventDef = { beat: t, kind: 'hit', ch: ch.index, note: 0, vel: e.v, durBeats: d, flags: e.f, part: e.part };
+      this.events.push(hit);
+      this.writtenAt.set(hit, written);
       return;
     }
     const off = Math.min(t + d, clipEnd);
-    this.events.push({ beat: t, kind: 'on', ch: ch.index, note: e.n, vel: e.v, durBeats: Math.max(0.005, off - t), flags: e.f, part: '' });
+    const on: EventDef = { beat: t, kind: 'on', ch: ch.index, note: e.n, vel: e.v, durBeats: Math.max(0.005, off - t), flags: e.f, part: '' };
+    this.events.push(on);
+    this.writtenAt.set(on, written);
     this.events.push({ beat: off, kind: 'off', ch: ch.index, note: e.n, vel: 0, durBeats: 0, flags: e.f, part: '' });
   }
 
@@ -1020,7 +1036,7 @@ export class Song {
   /**
    * Text summary of the arrangement: for each section the channels that play in it, with the number of notes or hits and how many carry
    * an articulation: `gtrL(64: 40 pm, 2 slide)` is 64 notes of which 40 are palm-muted and 2 slide (for checking your work: the probe prints it).
-   * A muted channel is marked `[muted]`; slide marks that do nothing (no note right before them) are counted as `slide(not tied)`
+   * Notes are counted in the section they were written in (before groove and humanize move them). A muted channel is marked `[muted]`; slide marks that do nothing (no note right before them) are counted as `slide(not tied)`
    * and explained in a `warning:` line at the end.
    */
   describe(): string {
@@ -1046,7 +1062,9 @@ export class Song {
       const b1 = s.end * this.barBeats;
       const counts = new Map<number, { n: number; flags: number[]; lost: number }>();
       for (const e of this.events) {
-        if (e.kind === 'off' || e.beat < b0 - 1e-9 || e.beat >= b1 - 1e-9 || !listed(e.ch)) continue;
+        if (e.kind === 'off' || !listed(e.ch)) continue;
+        const at = this.writtenAt.get(e) ?? e.beat; // counted where it was written: a humanised note a few ms early still belongs to its section
+        if (at < b0 - 1e-9 || at >= b1 - 1e-9) continue;
         let c = counts.get(e.ch);
         if (!c) counts.set(e.ch, (c = { n: 0, flags: FLAG_NAMES.map(() => 0), lost: 0 }));
         c.n++;
@@ -1117,9 +1135,12 @@ export class Song {
    * With `layers` (the probe's CLASH=2), an instrument's layers above the written note (`supersaw-chord` sounds every note an octave up
    * too: `Instrument.pitches`) are checked against the other channels' written notes, marked `(octave layer)`: a harmony line a semitone
    * under the chords' upper octave. Off by default: a layer blends into its note, so these are milder than a clash of written notes.
+   * With `fine`, the score is sampled on every thirty-second instead, and a note too short to contain a sample is checked once, in its
+   * middle: the fast runs, rolls and grace notes that fall between sixteenths. With `wide`, the same clashes one and two octaves wider
+   * (25 and 37 semitones apart) are listed too; the bass rule stays as it is. The probe's CLASH=3 is `{ layers: true, fine: true, wide: true }`.
    * The probe prints it with CLASH=1. A clash can be meant (a passing note, an appoggiatura): the list says where to look.
    */
-  clashes(opts: { maxLines?: number; minVel?: number; layers?: boolean } = {}): string {
+  clashes(opts: { maxLines?: number; minVel?: number; layers?: boolean; fine?: boolean; wide?: boolean } = {}): string {
     const minVel = opts.minVel ?? 0.25;
     const maxLines = opts.maxLines ?? 60;
     const pitched = this.channels.map((c, i) => !c.inst.parts && !this.mutes[i] && (this.soloNames === null || this.soloNames.includes(c.name)));
@@ -1133,14 +1154,25 @@ export class Song {
       for (const o of offsets[e.ch]) sounding.push({ beat: e.beat, end: e.beat + e.durBeats, ch: e.ch, n: e.note + o, src: e, layer: o !== 0 });
     }
     sounding.sort((a, b) => a.beat - b.beat);
-    const step = 0.25;
+    const step = opts.fine ? 0.125 : 0.25;
     const total = this.bars * this.barBeats;
+    // the moments looked at: every step (a little after it), and with `fine` the middle of every note that no step falls in (`at`: the beat named)
+    const samples: { t: number; at: number }[] = [];
+    for (let k = 0; k * step < total - 1e-9; k++) samples.push({ t: k * step + 0.02, at: -1 });
+    if (opts.fine) {
+      for (const x of sounding) {
+        const k0 = Math.max(0, Math.ceil((x.beat - 0.02) / step - 1e-9));
+        if (k0 * step + 0.02 >= x.end && x.beat < total) samples.push({ t: (x.beat + x.end) / 2, at: x.beat });
+      }
+      samples.sort((a, b) => a.t - b.t);
+    }
+    const unit = opts.fine ? 'thirty-seconds' : 'sixteenths';
     const byBar = new Map<number, Map<string, { beat: number; count: number }>>();
     const nameOf = (x: Sounding): string => `${this.channels[x.ch].name} ${midiToName(x.n, true)}${x.layer ? ' (octave layer)' : ''}`;
     let active: Sounding[] = [];
     let next = 0;
-    for (let k = 0; k * step < total - 1e-9; k++) {
-      const t = k * step + 0.02;
+    for (const sample of samples) {
+      const t = sample.t;
       while (next < sounding.length && sounding[next].beat <= t) active.push(sounding[next++]);
       active = active.filter((e) => e.end > t);
       for (let i = 0; i < active.length; i++) {
@@ -1153,16 +1185,17 @@ export class Song {
           if (a.ch === b.ch && this.channels[a.ch].inst.monophonic) continue; // one voice: an overlap is a slur, not two notes
           const d = Math.abs(a.n - b.n);
           const lo = Math.min(a.n, b.n);
-          const what = d === 1 ? 'minor 2nd' : d === 13 ? 'minor 9th' : d === 2 && lo < 48 ? 'major 2nd in the bass' : '';
+          const what =
+            d === 1 ? 'minor 2nd' : d === 13 ? 'minor 9th' : d === 2 && lo < 48 ? 'major 2nd in the bass' : opts.wide && d === 25 ? 'minor 9th and an octave' : opts.wide && d === 37 ? 'minor 9th and two octaves' : '';
           if (!what) continue;
           const [x, y] = a.n >= b.n ? [a, b] : [b, a];
           const key = `${nameOf(x)} / ${nameOf(y)}, ${what}`;
-          const bar = Math.floor(t / this.barBeats);
+          const bar = Math.floor((sample.at >= 0 ? sample.at + 1e-9 : t) / this.barBeats);
           let m = byBar.get(bar);
           if (!m) byBar.set(bar, (m = new Map()));
           const hit = m.get(key);
           if (hit) hit.count++;
-          else m.set(key, { beat: Math.round((t - bar * this.barBeats) / step) * step + 1, count: 1 });
+          else m.set(key, { beat: sample.at >= 0 ? Math.round((sample.at - bar * this.barBeats) * 1000) / 1000 + 1 : Math.round((t - bar * this.barBeats) / step) * step + 1, count: 1 });
         }
       }
     }
@@ -1171,7 +1204,7 @@ export class Song {
     for (const bar of [...byBar.keys()].sort((a, b) => a - b)) {
       for (const [key, v] of byBar.get(bar)!) {
         n++;
-        if (lines.length < maxLines) lines.push(`bar ${bar} (beat ${v.beat}): ${key}${v.count > 1 ? ` (${v.count} sixteenths)` : ''}`);
+        if (lines.length < maxLines) lines.push(`bar ${bar} (beat ${v.beat}): ${key}${v.count > 1 ? ` (${v.count} ${unit})` : ''}`);
       }
     }
     if (n > lines.length) lines.push(`... ${n - lines.length} more`);

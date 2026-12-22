@@ -773,6 +773,57 @@ describe('composer API', () => {
     expect(() => two.over(0)).toThrow(/positive/);
   });
 
+  it('refuses to place a pattern with no notes, names the channel, and says that slice() takes beats when the pattern came from one', () => {
+    const s = song();
+    const gtr = s.guitar('punk-guitar-L', { name: 'gtrL' });
+    const riff = s.notes('E2 E2 E2 E2 . . . . . . . . . . . . | A2 A2 A2 A2 . . . . . . . . . . . .'); // 8 beats
+    expect(() => gtr.play(riff.slice(8, 16), 0, 4)).toThrow(/gtrL\.play at bar 0: the pattern is empty \(no notes or hits\).*slice\(8, 16\) of a pattern 8 beats long: slice\(\) takes beats, not bars/);
+    expect(() => gtr.play(riff.slice(8, 16).transpose(2), 0, 4)).toThrow(/slice\(\) takes beats/); // a transform keeps the hint
+    expect(() => gtr.play(s.silence(1), 2)).toThrow(/gtrL\.play at bar 2: the pattern is empty/);
+    expect(() => gtr.play(riff.slice(4, 8), 0, 4)).not.toThrow(); // the second bar: beats 4 to 8
+  });
+
+  it('reverses slides with rev({ slides: "move" }): the reversed line slides between the same two notes, the default keeps the mark on its note', () => {
+    const s = song();
+    const line = s.notes('A1 C2~ . . E2 - D2~ -', { res: 2 }); // A1 slides up to C2; E2 slides down to D2
+    const kept = line.rev();
+    const moved = line.rev({ slides: 'move' });
+    const slid = (p: typeof line): string[] => p.events.filter((e) => e.f & FLAG.SLIDE).map((e) => `${e.n}@${e.t}`);
+    expect(kept.events.map((e) => e.n)).toEqual([38, 40, 36, 33]); // D2 E2 . . C2 A1
+    expect(slid(kept)).toEqual(['38@0', '36@3']); // the marks stay on D2 and C2: D2 now slides in from nothing, C2 from a rest
+    expect(slid(moved)).toEqual(['40@1', '33@3.5']); // the marks move: D2 slides up into E2, C2 down into A1
+    // the note slid from ends exactly where the slid note starts (tied), as the parser writes a slide
+    const [d2, e2, c2, a1] = moved.events;
+    expect(d2.t + d2.d).toBeCloseTo(e2.t, 9);
+    expect(c2.t + c2.d).toBeCloseTo(a1.t, 9);
+    // and the song ties them: no slide mark that does nothing
+    const S = s.sections({ a: 1 });
+    s.acid('acid-303').play(moved, S.a);
+    expect(s.describe()).toContain('acid(4: 2 slide)');
+    expect(() => line.rev({ slides: 'moved' as 'move' })).toThrow(/Choose one of: keep, move/);
+  });
+
+  it('gives rhythm() a len, like roots(): each hit that many steps, never past the next', () => {
+    const s = song();
+    const prog = s.chords('Am');
+    const held = prog.rhythm('x...x.x.x...x...');
+    const short = prog.rhythm('x...x.x.x...x...', { len: 1 });
+    expect(held.events.filter((e) => e.n === held.events[0].n).map((e) => e.d)).toEqual([0.9, 0.45, 0.45, 0.9, 0.9]);
+    expect(short.events.filter((e) => e.n === short.events[0].n).map((e) => e.d)).toEqual([0.225, 0.225, 0.225, 0.225, 0.225]);
+    expect(prog.rhythm('xx..', { len: 3 }).events.filter((e) => e.n === held.events[0].n).map((e) => e.d)).toEqual([0.225, 0.675, 0.225, 0.675, 0.225, 0.675, 0.225, 0.675]);
+  });
+
+  it('counts a humanised note in the section it was written in, not the one it lands in', () => {
+    const s = song();
+    const S = s.sections({ a: 2, b: 2 });
+    // a note on the first beat of each bar of b, pushed 20 ms early: the first starts in the last bar of a, but it was written in b
+    s.groove({ push: -20 });
+    s.darkBass('darksynth-bass', { name: 'bass' }).play(s.notes('A1 . . . . . . . . . . . . . . .'), S.b);
+    const text = s.describe();
+    expect(text).toMatch(/^ {2}0-2 {3}a {14}$/m);
+    expect(text).toContain('bass(2)');
+  });
+
   it('works in other time signatures (7/8, 3/4) and keeps bar maths exact', () => {
     const def = defineTrack({ id: 't-sig', title: 'sig', genre: 'Test', bpm: 120, bars: 4, signature: [7, 8], tail: 0.5 }, (s) => {
       expect(s.barBeats).toBe(3.5);

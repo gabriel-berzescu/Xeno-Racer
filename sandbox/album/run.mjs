@@ -5,7 +5,8 @@
  *   node sandbox/album/run.mjs sandbox/album/lab/instrument-lab.ts kick-darksynth
  *   node sandbox/album/run.mjs .cache/album-scratch/anything.ts
  *
- * The bundle goes to .cache/album-lab/ (git-ignored). Extra arguments are passed to the script via process.argv.
+ * The bundle goes to .cache/album-lab/ (git-ignored). Extra arguments are passed to the script via process.argv. rolldown itself is left out of
+ * the bundle, so a script can bundle another file at run time (lab/load-track.ts does, for the scripts that take a track file as an argument).
  */
 import { rolldown } from 'rolldown';
 import { mkdirSync } from 'node:fs';
@@ -23,7 +24,7 @@ const entry = resolve(process.cwd(), entryArg);
 const outDir = resolve(root, '.cache/album-lab');
 mkdirSync(outDir, { recursive: true });
 const outFile = resolve(outDir, `${basename(entry, '.ts')}.bundle.mjs`);
-const bundle = await rolldown({ input: entry, platform: 'node', external: [/^node:/], logLevel: 'warn' });
+const bundle = await rolldown({ input: entry, platform: 'node', external: [/^node:/, 'rolldown'], logLevel: 'warn' });
 await bundle.write({ file: outFile, format: 'esm' });
 await bundle.close();
 process.argv = [process.argv[0], outFile, ...rest];

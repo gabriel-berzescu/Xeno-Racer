@@ -61,4 +61,32 @@ describe('Song.clashes', () => {
     });
     expect(s.clashes()).toBe('no clashes');
   });
+
+  it('with fine (CLASH=3), sees notes shorter than a sixteenth that fall between the sixteenths', () => {
+    const s = song((s) => {
+      s.synth('warm-pad', { name: 'pad' }).play(s.chords('C', { octave: 4 }), 0, 1); // C4 E4 G4
+      // thirty-seconds: the F4 on the second one (between two sixteenths) rubs the pad's E4; a grace note of a 64th (Db5 at beat 2.3) rubs its C4
+      s.synth('pluck', { name: 'run' }).play(s.notes('G4 F4 ' + '. '.repeat(30), { res: 8 }), 0, 1);
+      s.synth('pluck', { name: 'grace' }).play(s.pattern(1).note(2.3, 'Db5', 1 / 64).done(), 0, 1);
+    });
+    expect(s.clashes()).toBe('no clashes'); // the sixteenth grid samples at 0.02 beats after each sixteenth: G4 there, F4 and the grace note never
+    const fine = s.clashes({ fine: true });
+    expect(fine).toContain('bar 0 (beat 1.125): run F4 / pad E4, minor 2nd');
+    expect(fine).toContain('bar 0 (beat 3.3): grace Db5 / pad C4, minor 9th');
+  });
+
+  it('with wide (CLASH=3), lists the same clash one and two octaves wider, and leaves the bass rule alone', () => {
+    const s = song((s) => {
+      s.synth('warm-pad', { name: 'pad' }).play(s.notes('B2 - - - - - - - - - - - - - - -'), 0, 1);
+      s.synth('pluck', { name: 'hi' }).play(s.notes('C5 - - - . . . . C6 - - - . . . .'), 0, 1); // C5 is 25 semitones over B2, C6 37
+      s.synth('pluck', { name: 'lo' }).play(s.notes('E3 - - - - - - - - - - - - - - -'), 1, 1);
+      s.sub('sub-sine', { name: 'sub' }).play(s.notes('D1 - - - - - - - - - - - - - - -'), 1, 1); // E3 is 26 over D1: a 9th plus an octave, not a clash
+    });
+    expect(s.clashes()).toBe('no clashes');
+    const wide = s.clashes({ wide: true });
+    expect(wide).toContain('bar 0 (beat 1): hi C5 / pad B2, minor 9th and an octave (4 sixteenths)');
+    expect(wide).toContain('bar 0 (beat 3): hi C6 / pad B2, minor 9th and two octaves (4 sixteenths)');
+    expect(wide).not.toContain('bar 1');
+    expect(s.clashes({ wide: true, fine: true })).toContain('hi C5 / pad B2, minor 9th and an octave (8 thirty-seconds)');
+  });
 });

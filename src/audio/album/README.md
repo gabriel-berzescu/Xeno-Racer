@@ -100,11 +100,15 @@ ALBUM=1 ONLY=my-track AUTOTRIM=1 SPEC=1 npx vitest run tests/probes/album-render
 ```
 
 `AUTOTRIM=1` finds the master trim that gives -14 LUFS and prints the line to write; `SPEC=1` also writes a spectrogram PNG (section 12 explains
-the report). Without them the probe just renders and reports. More switches, all in section 12: `CLASH=1` (the harmony check: wrong notes between parts), `BANDS=1` (which channel owns which frequency band),
+the report). Without them the probe just renders and reports. More switches, all in section 12: `CLASH=1` (the harmony check: wrong notes between parts; `CLASH=2`
+adds the synths' octave layers, `CLASH=3` also short notes and the same clashes an octave or two wider), `PERBAR=1` (the loudness bar by bar), `BANDS=1` (which channel owns which frequency band),
 `SOLO=acid,bass` (render only those channels), `BARS=16-24` (zoom the spectrogram into those bars), `SIDE=1B` (only the songs of one side of
 an album) and `MP3=1` (also a numbered MP3 of each song, for listening). `TRACK=path/to/file.ts` (instead of `ONLY`)
 probes a track file that is not in the album; it imports the engine by a path that resolves from where it lies (as the files in
-`sandbox/album/examples/` do), and the probe writes `previews/album/<id>.*` for it as for any track.
+`sandbox/album/examples/` do), and the probe writes `previews/album/<id>.*` for it as for any track. That is also how to keep a song in progress
+out of the album: write it as `sandbox/album/wip/<id>.ts` (importing the engine as `../../../src/audio/album/song`), probe it with
+`TRACK=sandbox/album/wip/<id>.ts`, and move it to `tracks/` (changing the import to `../song`) when it is finished. The CPU time of each of its
+channels: `node sandbox/album/run.mjs sandbox/album/lab/profile.ts sandbox/album/wip/<id>.ts` (section 13).
 
 That is Git Bash syntax. In PowerShell the variables are set first and stay set for the rest of the session, so clear them afterwards:
 
@@ -185,7 +189,8 @@ gtr.play(wall, S.verse);
 
 One character per step; spaces and `|` are ignored; all lanes must have the same length. Lane names are the part names of the
 instrument (`kick`, `snare`, `hat`, `crash` ...: see each drum below). `s.hits(...)` is a single lane for a one-sound instrument (a
-kick, a snare, a clap, a riser ...).
+kick, a snare, a clap, a riser ...). Both take `{ res }` as `s.notes` does: `s.hits('x.xx.xx.xx.x', { res: 3 })` is a bar of eighth-note
+triplets (12 steps), `{ res: 6 }` sixteenth triplets; the delay's `time` takes triplet divisions too (`'1/4t'`, `'1/8t'`).
 
 | char | hit |
 |---|---|
@@ -241,6 +246,10 @@ Patterns are immutable values: every transform returns a new pattern. `transpose
 `rotate(beats)`, `rev()`, `repeat(n)`, `then(...)`, `and(...)` (layer), `over(beats)` (loop or trim), `slice(from, to)` (both in beats), `gate(f)`,
 `legato(gap?)`, `art('pm')`, `only('kick', ...)`, `without('hat', ...)`, `rename({ hat: 'hatC' })`, `scaleTime(0.5)` (twice as fast),
 `filter(fn)`, `map(fn)`, `strum(beats, up?)`, `show()` (prints the notes: section 4). `rev()` mirrors on the step grid: a reversed sixteenth line stays on the grid.
+A slide mark stays on its note through `rev()`, so after it the note slides in from the note that used to follow it (`A1 C2~` reversed is `C2~ A1`, a slide
+from nothing); `rev({ slides: 'move' })` moves each mark to the other note of its pair and ties the two, so the reversed line slides between the same two
+notes the other way (`C2 A1~`). `slice()` and `from` count **beats**, not bars: bars 3-4 of a 4/4 pattern are `slice(8, 16)`, and `slice(2, 4)` is
+the second half of its first bar. A slice past the end of a pattern has no notes, and placing a pattern with no notes is an error that names the channel.
 
 ```ts run
 const up = riff.transpose(5).vel(0.8).rotate(0.5); // the originals stay as they were
@@ -274,12 +283,18 @@ pad.play(rich, S.outro);
 
 `arp` options: `res` (steps per beat, default 4), `order` (`up down updown downup converge diverge random asplayed`, or a list of indices),
 `octaves` (default 1), `gate`, `vel`, `mask` (`'xxx.xx..'`: only the x steps play), `accent` (`'x...'`: accent those steps). `rhythm` and `roots`
-take the same step characters as drum lanes (`x X g . 1-9`) and `{ res, gate, vel }`; a rhythm shorter than the chord loops inside it (an 8-step
+take the same step characters as drum lanes (`x X g . 1-9`) and `{ res, gate, vel, len }`; a rhythm shorter than the chord loops inside it (an 8-step
 rhythm on a 16-step bar plays twice). `roots` also takes `low`: each root goes into the octave that starts at that MIDI note, so `low: 28` gives
 roots from E1 to D#2 and `low: 33` from A1 to G#2. Without a `rhythm`, `roots()` plays one long note per chord (90 % of its length); with one, each
 hit lasts until the next hit (also x 0.9), or `len` steps when you give it (never past the next hit: `len: 1` keeps a roll's notes inside their sixteenths).
+`rhythm()` times its hits the same way: `prog.rhythm('x..x..x.', { len: 1 })` gives short stabs however far apart the hits are.
 Other helpers on `s`: `s.note('A2')` (MIDI number), `s.chordNotes('Am7', { octave: 3 })`, `s.degree(5, 3)` (MIDI note of a scale degree),
 and `guitarChord('Em')` / `guitarChord('A5')` (playable guitar voicings as MIDI notes).
+
+**Holding a chord over several bars.** A pattern placed over more bars than it lasts loops, and every loop strikes its notes again: a one-bar
+chord placed over four bars is struck four times (a pad's attack breathes at every bar line). To hold a chord, make the pattern as long as the
+chord: one token per bar and `.` for a bar that goes on with the chord, `s.chords('Cm . Ab .')` is Cm for two bars and Ab for two (four bars in all),
+or `s.chords('Cm . . .')` for one chord held four bars.
 
 **Looking at a pattern.** Any pattern can print itself: `process.stdout.write(prog.show() + '\n')` lists every onset with its bar and beat (counted
 from 1 inside the pattern), the note names (with flats when a chord symbol has a flat root), the length in beats, the velocity and the
@@ -415,7 +430,9 @@ automation paths and reports; otherwise it is called after the factory and a sec
 (integrated LUFS before the master): kicks -14, snares -16, claps -18, toms and cymbals -18, percussion -20, closed hats -26; chords, pads and
 leads -20, plucks and arps -22; dark bass, reese, growl and sub -16, acid -18; impacts -18, risers -24, zaps -22; an acoustic kit -16;
 guitars and bass guitars -18 (`sandbox/album/lab/levels.ts` measures them all). The `level` parameter of an instrument is a trim in dB
-on top of that. A patch built from scratch starts at a similar level. Then set the channel gains in the mix (section 8).
+on top of that. A patch built from scratch is not calibrated and can land a few LU away from the presets (a pulse and FM synth patch measured
+3.7 LU above a saw patch on the same notes): measure it with the instrument lab (section 12) and trim it with `level`. Then set the channel gains in
+the mix (section 8).
 
 ### Writing guitar and bass guitar parts
 
@@ -439,8 +456,16 @@ on top of that. A patch built from scratch starts at a similar level. Then set t
   90 makes an intro that opens up; keep the lead a little lower than the rhythm guitars. The bass guitar plays the roots in eighths
   (`s.chords('E5 B5 C#5 A5').roots({ rhythm: 'xxxxxxxx', res: 2, low: 28 })` is a line of eighth notes on the chord roots, or write `E1 E1 E1 ...`); `{pm}` for a
   tight verse, `!` and `{ring}` for the last note.
-- **Limits.** Eight strings can sound at once per take, so a ringing chord is cut when the next ones need its strings; there are no bends, vibrato,
-  hammer-ons or harmonics: `~` is the only pitch articulation. The probe's arrangement listing counts the articulation marks of the patterns
+- **Fast notes and held notes (measured).** The string model's pick attack is weak: the first 12 ms of a pick are only 0.4 to 0.8 dB above the
+  body of the note, so fast repeated notes (tremolo picking) are told apart by the gap at the end of each note (the notation's `gate: 0.9`), not by a
+  pick transient. On sixteenths at 184 BPM `lead-guitar` at its own amp gain (0.8) leaves only 1 to 3 dB between the picks (a buzz), `clean-guitar`
+  14 dB, the clean preset with amp gain 0.42 about 8.5 dB: for an audible tremolo, less gain or a shorter `gate`. A held note loses, in its first
+  second: `lead-guitar` 0.4 dB, the clean preset 17 dB, amp gain 0.42 13 dB, 0.68 5 dB (the amp's compression holds the note up). High lead notes
+  die fast: with `lead-guitar` a D6 is 6 dB down at 0.9 s and gone at 1.3 s; `decay: 8, bright: 0.85` holds it to -3 dB at 1.3 s. A double-tracked
+  guitar costs about 10 ms per second of audio whatever its `voices` (the cost is the two amps).
+- **Limits.** Eight strings can sound at once per take, so a ringing chord is cut when the next ones need its strings. `~` scoops into a note,
+  `bend` bends every sounding string (automate it: `gtr.auto('bend', ...)`) and `vibrato` (with `vibratoRate`, `vibratoDelay`) shakes a held note
+  (Reference A); there are no hammer-ons, pull-offs or harmonics. The probe's arrangement listing counts the articulation marks of the patterns
   (`gtrL(177: 156 pm, 3 slide, 12 ghost, 3 accent)`); on the basses and the mono synths a slide mark with nothing to glide from is counted apart as
   `slide(not tied)` and explained in a warning line, and a muted channel is marked `[muted]`.
 
@@ -836,7 +861,8 @@ is the Sound Check's, shortened (your numbers will differ):
 How to read it:
 
 - **Arrangement and automation** are listings of what you wrote, as the engine registered it: a channel missing from a section means no
-  `play` reached it; a lane on the wrong path or in the wrong bars shows here (no audio needed). Each lane is `bar:value`, with the curve
+  `play` reached it; a lane on the wrong path or in the wrong bars shows here (no audio needed). A note is counted in the section it was written
+  in, so a humanised or pushed note that lands a few milliseconds before a section line still counts in its own section. Each lane is `bar:value`, with the curve
   into a point in brackets.
 - **LUFS** is the integrated loudness of the section (BS.1770, gated), **TP** its true peak, **width** the side energy against the mid in dB
   (0 = as wide as it gets, below -20 = nearly mono: right for drums and bass).
@@ -855,7 +881,19 @@ How to read it:
   resolves on the next sixteenth); one that lasts several sixteenths on a strong beat usually is not. Run it after every change of notes or
   voicings; `song.clashes()` returns the same text in code. `no clashes` is the goal for a lead over its chords. `CLASH=2` also checks the
   synths' octave layers above the written note (`supersaw-chord` sounds every note an octave up too) against the other parts: a harmony line a
-  semitone under the chords' upper octave shows up there.
+  semitone under the chords' upper octave shows up there. A major-seventh chord in `supersaw-chord` is the usual case: in close position its
+  octave layer puts the root a semitone over the seventh (Cmaj7: the layer's C5 over the B4), and an arpeggio that crosses the octave does the same;
+  voice the chord without its root (the bass has it) or spread it (`spread: 'open'`). `CLASH=3` checks everything `CLASH=2` does, and also looks on a
+  thirty-second grid (a note too short to be caught by it is looked at once, in its middle) and lists the same clashes one and two octaves wider
+  (25 and 37 semitones: `minor 9th and an octave`, `minor 9th and two octaves`); the bass rule stays a tone below C3. In code:
+  `song.clashes({ layers: true, fine: true, wide: true })`.
+
+  What the check does not see. `CLASH=1` and `CLASH=2` sample the score on sixteenths (a little after each), so a note shorter than a sixteenth
+  that falls between two samples is never compared: fast runs, 32nd rolls, grace notes (`CLASH=3` sees them). They flag distances of exactly 1 and
+  13 semitones, so the same clash two or three octaves wide passes (`CLASH=3`). `CLASH=2` counts only the octave layers of a synth whose
+  `level` is at least 0.3 of its loudest layer's. The check reads the score, not the audio: a short note that rings on in its release (a bell, a pluck with a long release, a guitar
+  with `{ring}`) is compared only while it is written, not with what follows it while it rings; and a mono voice played with `gate` above 1 has
+  its written tail compared with the other channels, although the voice itself has moved on to the next note.
 - **`BANDS=1`: which channel owns a band.** The probe renders every channel that sounds alone (with the master's glue and saturation off, so that
   the numbers add up the way the mix's do; one extra render per channel, a few seconds each) and prints, for every section, the band levels of
   each channel under the mix's own row. A `.` means more than 25 dB under the mix in that band. In the Goa example's groove section:
@@ -871,6 +909,10 @@ How to read it:
 
   The kick carries the sub and the bass bands, the bass and the acid the lowmid and mid, and the shaker and the hat are the whole of `high` and
   `air`: if those two columns stand out, they are what to lower.
+- **`PERBAR=1`: the loudness bar by bar.** A table with one line per bar: the section it is in, its integrated loudness (gated, from the 400 ms
+  blocks that lie inside the bar) and its loudest 400 ms block (the momentary maximum), with a row of `#` (one per LU above -30) to read by eye. It
+  finds what the section table averages away: the quiet bar inside a loud section, a build that grows louder than its drop, the bar where a
+  fade starts. A bar shorter than 0.4 s (above 600 BPM) is read from the one block that starts in it.
 - **`SOLO=acid,bass`: listen to some channels only.** The probe renders only those channels (the files get a `.solo-acid+bass` suffix and the
   loudness gates are skipped), so the tables and the spectrogram show just them. In code: `s.solo('acid')`, `s.solo(handle)` or a list
   (`s.solo(['acid', 'bass'])`; `s.solo(null)` hears everything again). `mute: true` or `ch.mute()` takes a channel out the other way round; the
@@ -900,6 +942,11 @@ How to read it:
   on the pad (`pad.auto('mix.hp', ...)`), a quieter pad. A break without a kick at all may land 4 LU or more under the drop: that is fine.
   What makes a *build* loud is its risers, noise washes and snare rolls (a first draft of the dubstep example had its riser at -6 and the
   build came out louder than the drop): lower them first (a riser at -14, a wash at -15, the roll at velocity 0.7).
+- **Pitch moves the number.** The same bass line reads about half an LU louder a sixth higher (K-weighting favours the higher notes), so a
+  section whose bass sits high can read louder than a drop on the low tonic without being any fuller. Compare sections on the same root, or
+  allow for it.
+- **The render speed** in the report's first line depends on what else the machine is doing: it read about 30 % under the lab's `profile.ts` while
+  other renders ran. For the CPU budget (section 13) use `profile.ts` on a quiet machine.
 - **Printing from a track or a test:** use `process.stdout.write('...\n')`; `console.log` output can be swallowed by the test reporter.
 
 **Scripts.** To look at a track without rendering it, or to run your own analysis, write a script and run it with
@@ -952,7 +999,8 @@ node sandbox/album/run.mjs sandbox/album/lab/instrument-lab.ts synth supersaw-pa
 ```
 
 Other tools in `sandbox/album/lab/`: `guitar-lab.ts` (tuning, spectrum against a reference curve, envelopes and harmonics of the guitar),
-`levels.ts` (the loudness of every preset), `profile.ts` (CPU time per channel of a track), `bench.ts` (CPU cost of the engine's parts),
+`levels.ts` (the loudness of every preset), `profile.ts` (CPU time per channel of a track: `node sandbox/album/run.mjs sandbox/album/lab/profile.ts <track>`,
+where the track is a file such as `sandbox/album/wip/my-track.ts`, the id of an album song, or the Sound Check by default; section 13), `bench.ts` (CPU cost of the engine's parts),
 `fuzz.ts` and `fuzz-mix.ts` (every parameter of every instrument, effect and mixer section at its extremes: nothing may blow up),
 `fuzz-pattern.ts` (random notation and transforms: nothing may hang), `qa.ts` (every preset: clicks at note ends, silent tails, DC, velocity
 response, stereo balance), `drum-report.ts` (numbers for every electronic drum), `evidence.ts` (the measurements quoted in section 15),
@@ -998,8 +1046,11 @@ second of audio.
 A mix of 12 busy channels costs 70-90 ms per second (11-14x real time); the sound check, which plays one instrument at a time, renders at
 about 33x. Idle channels cost nothing (instruments that are silent are skipped), so arrangements that bring instruments in and out are
 cheap. The costly levers: unison voices (`unison`), polyphony (`voices`, long `release` on chords), arpeggios of overlapping plucks,
-stereo ladder filters (`filter: 'lp'`, the 12 dB state-variable filter, is cheaper for pads), guitar takes (`takes: 1`) and the acoustic
-kit's room (`room: 0.15` costs the same as `room: 0.8`; only 0 turns it off).
+stereo ladder filters (`filter: 'lp'`, the 12 dB state-variable filter, is cheaper for pads), guitar takes (`takes: 1`; a double-tracked guitar
+costs about 10 ms per second of audio whatever its `voices`: the cost is its two amps) and the acoustic kit's room (`room: 0.15` costs the same as
+`room: 0.8`; only 0 turns it off). To see where your own track's time goes, profile it channel by channel (best of three renders, in ms per second
+of audio and as a multiple of real time): `node sandbox/album/run.mjs sandbox/album/lab/profile.ts src/audio/album/tracks/<id>.ts` (or a file in
+`sandbox/album/wip/`, or just the id of an album song).
 
 ## 14. Genre starting points
 
@@ -1044,6 +1095,8 @@ in their strip, with a light `duck` or none: they duck on every beat (`'x.x.x.x.
 `'x...x...x...x... | x...x...x..x..x.'`), while the sub and the growl keep their `duck` and follow the kick. Ramp `fx.pump.depth` up from 0 to open a build into
 the pump. A melodic growl is wide above its lows: `s.growl({ preset: 'screech', width: 0.7 })` leaves the sub and everything under 200 Hz in the middle and
 puts a decorrelated copy of the rest to the sides (the mono sum is the same growl), and `pEnv: 12, pEnvTime: 0.08` dives into every note from an octave up.
+The `yoi` preset is dark (almost nothing above 1.2 kHz): a talking growl that should be heard in the upper mids wants `vowel` near 1 and `cutoff`
+near 800 (`s.growl({ preset: 'yoi', vowel: 1, cutoff: 800 })`).
 A complete, balanced track: `sandbox/album/examples/dubstep.ts`.
 
 **Punk (170-200 BPM).** `acousticKit('punk-kit')`. A verse beat (the skate beat): kick `x.......x.x.....`, snare on 2 and 4 `....x.......x...`, closed
@@ -1076,7 +1129,9 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   ladder and state-variable filters. Measured aliasing (energy off the harmonic series against the signal): saw -52 dB at 110 Hz, -45 dB at
   440 Hz, -43 dB at 1 kHz, -36 dB at 2 kHz, -39 dB at 4 kHz; triangle far lower. That is inaudible inside a mix or behind a low-pass filter,
   and may show as a faint inharmonic haze on a bright, loud solo lead in the top octaves with the filter wide open: keep such leads dark or put
-  them through `fx.filter`. One
+  them through `fx.filter`. To make a part darker, use the strip's `lp` (or `fx.filter`), not the synth's `cutoff`: with key tracking and a filter
+  envelope, lowering `cutoff` hardly darkens a high lead (5200 to 520 Hz moved one patch's centroid only from 1604 to 1011 Hz), and with resonance it
+  can even make it louder. One
   supersaw note measures 59 % of its energy within +-20 cents of the pitch and a side/mid ratio of -2 dB (very wide). FM bells and
   e-pianos are simple two-operator FM. The attack click (`sandbox/album/lab/click-lab.ts`) starts on the sample of its note, falls 20 dB in
   ln(10) x `clickDecay` (28 ms for the default), is centred within 90 cents of `clickTone` (the geometric mean of its half-power points: its band-pass
@@ -1106,7 +1161,8 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   darkest of the presets, `metal-guitar` the brightest). That curve is my own rough reference, not a measured corpus. So it is
   clearly a distorted guitar in every measurement, but a recorded rhythm guitar has micro-timing, pick noise, string buzz and
   amp-and-speaker interaction that are only approximated: next to a real one it will sound like a good simulation. Clean and crunch tones
-  are less convincing than high-gain ones, because the string model's attack is the weak point. Since the punk track (Flat Out): palm mutes
+  are less convincing than high-gain ones, because the string model's attack is the weak point (section 7 has the numbers: a pick is less than 1 dB
+  above the body of its note). Since the punk track (Flat Out): palm mutes
   darken after their pick click as a palm does (`muteDark`: 60-100 ms after the pick a muted chord's centroid is 239 Hz against 652 Hz for an
   open one), held notes take a finger vibrato (`vibrato`, `vibratoRate`, `vibratoDelay`; `lead-guitar` swings 5-39 cents at 5.6 Hz), `bend` bends
   every sounding string (automate it), `pickVar` varies the pick from note to note, a new chord damps one left ringing, and the 4x12 cabinet
@@ -1123,6 +1179,12 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
   sample-style velocity layers (velocity changes level and some brightness; the acoustic kit changes the most); only 44100 and 48000 Hz are tested.
 
 ## 16. Adding the track to the album
+
+A song in progress does not have to be on the album: every file in `tracks/` is, at once, in the game and in `ALBUM`. Write it as
+`sandbox/album/wip/<id>.ts` with the engine imported by a relative path (`import { defineTrack } from '../../../src/audio/album/song';`), probe it
+with `ALBUM=1 TRACK=sandbox/album/wip/<id>.ts npx vitest run tests/probes/album-render.test.ts` (every switch of section 12 works with it, except
+`MP3`), profile it with `node sandbox/album/run.mjs sandbox/album/lab/profile.ts sandbox/album/wip/<id>.ts`, and move it to `tracks/<id>.ts`
+(the import becomes `'../song'`) when it is finished. Then:
 
 1. The file `tracks/<id>.ts` must `export default defineTrack({ id, title, genre, bpm, bars, ... }, compose)` with `id` equal to the file name
    (lowercase, digits, hyphens) and `genre` one of `Cyberpunk`, `Goa trance`, `Melodic dubstep`, `Punk` (`Test` for tests). The track appears
