@@ -327,7 +327,7 @@ export function vowelEnvTrace(vowelTime = 0.04, vowelEnv = 2): { t: number; pos:
   const out: { t: number; pos: number }[] = [];
   play(v, ctx, held(72, 0.3), 0.3, 64, (t, vv) => {
     const st = vv.vowelState();
-    if (st.length) out.push({ t, pos: st[0].pos });
+    if (st.length && t > 0) out.push({ t, pos: st[0].pos }); // read before each block: the first block has not been rendered yet at t = 0
   });
   return out;
 }
