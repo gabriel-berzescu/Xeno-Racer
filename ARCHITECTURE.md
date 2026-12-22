@@ -675,7 +675,7 @@ that is not this one gets the objects, numbers and shader programs it had.
   so a square is a quarter of that (197.64 m) and that leg is the line v = 4 squares, and `u0` puts a line between two files under the leg
   before the Knight. So the Knight's corner is a corner of the board, and his move (two squares along, one across) is the run from Unicorn
   into the corner and the leg from it to Queen. A brook runs along every line between two ranks and a hedge along every line between two
-  files, as in the book (`SceneryDef.country`); Gnat is where the road crosses the brook it has followed all the way down the Red Queen.
+  files, as in the book (`SceneryDef.country`); the Red Queen has her brook beside her all the way down, on the side the sun sets on, and at Gnat the road goes over a beck.
 - **The squares** (`XR_BOARD` in `src/track/scene/terrainMat.ts`): the meadow is sown in squares, white clover and crimson clover turn
   about, with a headland of plain grass a few metres wide along every line. The two crops are for two kinds of people: a body that has been
   through the glass once cannot live on ordinary food, and some who came through stayed. Near the eye a field is leaves and flower heads

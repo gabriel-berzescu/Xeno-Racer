@@ -236,7 +236,7 @@ export const alice: TrackDef = {
       { from: m('Lily', -20), to: m('main0', 250), spacing: 46, side: 'B', stagger: true },
     ],
     boards: [
-      { at: m('Lily', -150), side: 'L', gap: 34, brand: 0 },
+      // (none before Lily: the poem's boards stand there)
       { at: m('Wool', 40), side: 'L', gap: 34, brand: 5 },
       { at: m('Knight', 40), side: 'L', gap: 36, brand: 7 },
     ],
