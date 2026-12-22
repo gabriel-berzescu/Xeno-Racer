@@ -797,9 +797,8 @@ export class Brass extends ParamBase<typeof BRASS_SPECS> implements Instrument {
     if (v.fallDir !== 0) {
       let k = v.fallN;
       const st = v.fallStep;
-      let x = 0;
       for (let i = fallFrom; i < end; i++) {
-        x = k * st;
+        const x = k * st;
         if (x >= 1) {
           end = i;
           break;
