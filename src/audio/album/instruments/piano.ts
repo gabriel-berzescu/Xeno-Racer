@@ -6,7 +6,7 @@
  * loop: a force pulse that gets shorter and more peaked the harder the key is struck, combed by the strike position). Two strings a key in
  * the bass, three from C3 up, a few tenths of a cent to two cents apart (`detune` scales it; every key has its own spread, the same every
  * time). Lower keys ring longer. When a key is let go its damper stops the strings in about `damp` seconds, unless the pedal is down or the
- * key is in the top octave (C7 and up: no dampers). With the pedal down twenty-four undamped strings (C3 to B4) answer whatever is played,
+ * key is in the top octave (C7 and up: no dampers). With the pedal down twelve undamped strings (G3 to F#4) answer whatever is played,
  * faintly (`resonance`). The strings drive a soundboard: a few broad resonances on each side of the stereo picture and a short diffuse tail
  * (the plucked strings' body tail, instruments/pluck.ts), or the pickups of an electric grand; a little hammer knock goes in with every strike.
  * Low keys sound to the left and high ones to the right, as the player hears them (`width`).
