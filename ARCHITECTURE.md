@@ -739,10 +739,10 @@ what stands on it and no height is written down anywhere.
   bales. The clock's hands are drawn in the fragment shader from the driver's own time of day.
 - **Trees** (poplars and willows by the water, standard oaks in the hedges, an orchard behind each farm) are handed to the tree system
   (`ctx.extraTrees`): no draw call of their own.
-- **No shader after the start** holds: `renderer.info.programs` is 74 on the grid of a twelve-car race at dusk and 74 a lap later. Three of them
+- **No shader after the start** holds: `renderer.info.programs` is 76 on the grid of a twelve-car race at dusk and 76 a lap later. Three of them
   are the country's (`xr-country-v1` plain and instanced, `xr-country-print-v1`); the brooks run on the lake's program.
-- **Cost** (High, 1920x1080, that race): ten meshes, about 150 000 triangles in all; switching the block off at five places of the lap takes away
-  5 to 16 draw calls and 110 000 to 200 000 triangles, the sun's cascades included, and 0 to 0.7 ms of a frame.
+- **Cost** (High, 1920x1080, that race): ten meshes, about 165 000 triangles in all; switching the block off at five places of the lap takes away
+  5 to 16 draw calls and 100 000 to 200 000 triangles, the sun's cascades included, and 0 to 0.7 ms of a frame.
 
 
 ## The Mammoth: all-wheel drive and the all-terrain tyre
