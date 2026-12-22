@@ -640,10 +640,10 @@ shader programs it had.
   ground, and what stands across its plane is cut by it.
 - **No shader after the start** holds over a lap and a half with every camera in turn, on Aurelia with a glass on it: `renderer.info.programs` is 71 on the
   grid of a twelve-car race at golden hour and 71 at the end, 73 and 73 in a night race whose rain clears, 70 and 70 in a split screen.
-- **Cost** (High, 1920x1080, twelve cars, on the approach, the same race with the reflection drawn and not, on a day when the laptop ran at a little
-  over half its usual pace): 0.3 ms of GPU more on 12.1 from 230 to 150 m before the glass, 1.5 to 2 more within 150 m, 3.5 more on 10.5 in the last
-  30 m; 180 to 280 draw calls and 0.7 to 1.2 M triangles more. In a split screen, where the two views draw theirs in turn, 4 to 5.5 ms more on
-  20 to 21. Elsewhere on the lap, nothing that can be measured.
+- **Cost** (High, 1920x1080, twelve cars at golden hour, Aurelia with a glass on it, the same approach with the reflection drawn and not; GPU at the
+  median): in the chase view 7.0 ms a frame becomes 7.6 from 230 m before the glass, 7.8 from 80 m and 8.2 in the last 30 m; from the cockpit, with
+  its mirrors, 8.2 becomes 10.3 at the most; in a split screen, where the two views draw theirs in turn, 9.6 to 9.9 becomes 10.8 to 11.1. 180 to 280 draw
+  calls and 0.7 to 1.2 M triangles more, and 1.7 to 2 ms of CPU for a pass. Past the glass and round the rest of the lap, nothing.
 - **Development**: `?alice=300` stands a glass (45 m, its middle 30 m up) that far before the line of any circuit that has none;
   `?aliceflip=0` leaves everybody the right way round. `tests/alice.test.ts`.
 
