@@ -286,6 +286,8 @@
 .rt-row .c-pos { font: 800 italic 31px / 1 var(--f-display); color: var(--text); }
 .rt-row .c-name { display: flex; align-items: baseline; gap: 16px; min-width: 0; white-space: nowrap; overflow: hidden; }
 .rt-row .c-name b { font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.06em; }
+/* a driver who went through the looking-glass an odd number of times */
+.rt-row .c-name b.mirrored, .duel-who b.mirrored { display: inline-block; transform: scaleX(-1); }
 .rt-row .c-name em { font-style: normal; font-size: 22px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; overflow: hidden; text-overflow: ellipsis; }
 .rt-row .c-laps, .rt-row .c-best, .rt-row .c-time { text-align: right; font-size: 25px; }
 .rt-row.rt-head { height: 36px; font: 600 18px / 1 var(--f-display); letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); }

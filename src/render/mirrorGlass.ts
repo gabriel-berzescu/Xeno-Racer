@@ -59,8 +59,14 @@ vec4 beads(vec2 uv, vec2 scale, float cells, float density, float seed) {
   return vec4(shift, m, edge);
 }
 
+#ifdef XR_ALICE
+uniform float uHand;    // -1 on a car that is the other way round (through a looking-glass): its u runs against the glass's own
+#else
+const float uHand = 1.0;
+#endif
+
 void main() {
-  vec2 uv = vec2(1.0 - vUv.x, vUv.y);
+  vec2 uv = vec2(0.5 - uHand * (vUv.x - 0.5), vUv.y);
   vec3 rain = vec3(0.0);
   float edge = 0.0;
   if (uRain > 0.02) {
@@ -69,7 +75,7 @@ void main() {
     vec4 a = beads(vUv, scale, 1.0, 0.12 * uRain, 3.0);
     vec4 b = beads(vUv + 0.37, scale, 2.0, 0.28 * uRain, 11.0);
     vec4 c = beads(vUv + 0.71, scale, 4.5, 0.45 * uRain, 23.0);
-    uv += (a.xy + b.xy + c.xy) * vec2(-1.0, 1.0);
+    uv += (a.xy + b.xy + c.xy) * vec2(-uHand, 1.0);
     rain = vec3(max(a.z, max(b.z, c.z)));
     edge = max(a.w, max(b.w, c.w));
   }

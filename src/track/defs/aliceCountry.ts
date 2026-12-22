@@ -8,10 +8,10 @@
  * glass all of it is the other way about, and the poem can. What stands on a red square is the mirror image of what stands on a white
  * one: those are the farms of the people who came through the glass once and stayed.
  */
-import type { CountryDef } from '../types';
+import type { BoardDef, CountryDef } from '../types';
 import { m } from './dsl';
 
-export const aliceCountry = (board: CountryDef['board']): CountryDef => ({
+export const aliceCountry = (board: BoardDef): CountryDef => ({
   seed: 1871,
   board,
   reach: 1500,

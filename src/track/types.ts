@@ -268,8 +268,26 @@ export interface CanyonDef {
   stacksAt?: { at: Mark; d: number; r: number; h: number; sheer?: number }[];
 }
 
+/**
+ * A chessboard country: the land is sown in squares. A place's square is found from `u = x ux + z uz` and `v = x vx + z vz` (world
+ * x and z; u and v are unit vectors at right angles): its file is `floor((u - u0) / square)`, its rank `floor((v - v0) / square)`,
+ * and it is a white square where file + rank is even.
+ */
+export interface BoardDef {
+  /** The side of a square (m). */
+  square: number;
+  ux: number;
+  uz: number;
+  vx: number;
+  vz: number;
+  u0: number;
+  v0: number;
+}
+
 export interface TerrainParams {
   seed: number;
+  /** A chessboard country: the meadow is sown in squares of two colours (the terrain material's XR_BOARD). */
+  board?: BoardDef;
   /** Canyon country: the road's own canyons, cut into the land. */
   canyon?: CanyonDef;
   /** An island circuit: the sea, and the land beside the road. */
@@ -1005,8 +1023,8 @@ export interface ScrubDef {
 export interface CountryDef {
   /** Fixes what is random about it. */
   seed?: number;
-  /** The board: a place's file is (x ux + z uz - u0) / square, its rank (x vx + z vz - v0) / square. */
-  board: { square: number; ux: number; uz: number; vx: number; vz: number; u0: number; v0: number };
+  /** The board: the one the land is sown in (`TerrainParams.board`). */
+  board: BoardDef;
   /** How far from the road the hedges and the brooks run (m). */
   reach: number;
   /** Ground left to others, on the board: no line of the country enters it, nothing stands on it. */

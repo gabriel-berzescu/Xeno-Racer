@@ -45,6 +45,10 @@ uniform vec2 uShore;
 #ifdef XR_WOOD
 uniform vec3 uWood[8];
 #endif
+#ifdef XR_BOARD
+uniform vec4 uBoard;
+uniform vec3 uBoardS;
+#endif
 varying vec3 vWPos;
 varying vec3 vWNormal;
 varying float vSurf;
@@ -190,6 +194,37 @@ const FRAG_MAP = /* glsl */ `
     cCan *= mix(1.0, 0.55 + 0.9 * mix(gN4.r, gN5.g, 0.5), smoothstep(150.0, 650.0, camDist));
     col = mix(col, cCan, cw);
   }
+#ifdef XR_BOARD
+  // The chessboard country (TerrainParams.board): the meadow is sown in squares, white clover and crimson clover turn about, with
+  // a headland of plain grass along every line of the board (where the hedges and the brooks run). From a car a field is leaves
+  // and flower heads; from a hill it is one colour, and the land is a board. The drills run across the white squares and along the
+  // red ones. The mown verge beside the road stays a verge, and rock, earth and gravel stay what they are.
+  {
+    vec2 bp = vec2(dot(vWPos.xz, uBoard.xy) - uBoardS.y, dot(vWPos.xz, uBoard.zw) - uBoardS.z) / uBoardS.x;
+    vec2 cell = floor(bp);
+    vec2 bf = fract(bp);
+    float white = 1.0 - mod(cell.x + cell.y, 2.0);
+    vec2 be = min(bf, 1.0 - bf) * uBoardS.x;
+    float px = fwidth(bp.x) * uBoardS.x + fwidth(bp.y) * uBoardS.x;
+    float field = smoothstep(2.6, 5.2 + px, min(be.x, be.y) + 1.6 * (gN3.r - 0.5));
+    if (vEdge > 0.0) field *= smoothstep(4.0, 11.0, vEdge);
+    field *= gWGrass + gWMoss;
+    // the heads: specks a few centimetres across, near; their share of the field's colour, far
+    // (the meadow texture's own grain says where a head stands; its contrast goes with the distance, so that where the heads are
+    // too small to draw the field is their mean)
+    float head = dot(grassNear, vec3(1.0)) / dot(uAvgGrass, vec3(1.0)) - 1.0 + 0.5 * (gN5.r - 0.5);
+    float near = 1.0 - smoothstep(6.0, 38.0, camDist);
+    float share = mix(0.74, 0.5, white);
+    float heads = clamp(head * 3.2 * near + share, 0.0, 1.0);
+    vec3 cHead = mix(vec3(0.27, 0.012, 0.032), vec3(0.62, 0.64, 0.52), white);
+    vec3 cLeaf = cGrass * mix(vec3(0.72, 0.8, 0.7), vec3(1.0, 1.08, 0.95), white);
+    vec3 cCrop = mix(cLeaf, cHead, heads) * (0.9 + 0.2 * gN1.g) * (0.94 + 0.12 * gN2.b);
+    // the drills, six metres apart, as far as they can be told apart
+    float drill = mix(bp.x, bp.y, white) * uBoardS.x / 6.0;
+    cCrop *= 1.0 + 0.07 * (smoothstep(0.42, 0.5, abs(fract(drill) - 0.5)) - 0.16) * (1.0 - smoothstep(60.0, 260.0, camDist));
+    col = mix(col, cCrop, field);
+  }
+#endif
 #ifdef XR_WOOD
   // under an old wood (the groves of SceneryDef.giants: x, z and radius) no meadow grows: the ground is centuries of fallen bark
   // and needles, red-brown and dark, with a little green where the light gets in. The mown verge beside the road stays a verge.
@@ -362,6 +397,15 @@ const LOOKS: Record<string, TerrainLook> = {
     canopy: [0.9, 140, 800, 0.15],
     canopyCol: [0.045, 0.08, 0.04],
   },
+  // downland sown in squares (XR_BOARD paints the crops): no forest on any far hill, the board runs to the horizon
+  alice: {
+    tint: [1.0, 1.62, 2.5],
+    rockRange: [0.2, 0.4],
+    dirtSlope: [0.16, 0.26, 0.45],
+    rockTint: [1, 1, 1],
+    canopy: [0, 260, 1100, 1],
+    canopyCol: [0.05, 0.095, 0.035],
+  },
   // canyon country: rock wherever the ground tilts, and no forest on any far hill (the ground's own colours are XR_MESA's)
   solstice: {
     tint: [1.3, 1.2, 0.8],
@@ -407,6 +451,7 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
   const shore = ctx.rt.def.terrain.ocean;
   const groves = ctx.rt.def.scenery?.giants?.wood?.groves;
   const mesa = !!ctx.rt.def.terrain.canyon;
+  const board = ctx.rt.def.terrain.board;
   const uCityNight = { value: 0 };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uGrass = { value: t.moss.diff }; // lush meadow is the base layer
@@ -430,6 +475,10 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
     shader.uniforms.uAvgRock = { value: t.rock.avg.clone() };
     shader.uniforms.uWet = ctx.wet.uWet;
     if (shore) shader.uniforms.uShore = { value: new THREE.Vector2(shore.level, 1.9) };
+    if (board) {
+      shader.uniforms.uBoard = { value: new THREE.Vector4(board.ux, board.uz, board.vx, board.vz) };
+      shader.uniforms.uBoardS = { value: new THREE.Vector3(board.square, board.u0, board.v0) };
+    }
     if (groves) shader.uniforms.uWood = { value: Array.from({ length: 8 }, (_, i) => (groves[i] ? new THREE.Vector3(groves[i].x, groves[i].z, groves[i].r * Math.sqrt(groves[i].density ?? 1)) : new THREE.Vector3(1e7, 1e7, -100))) };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + VERT_DECL)
@@ -459,7 +508,9 @@ export function makeTerrainMaterial(ctx: Ctx): THREE.MeshStandardMaterial {
   if (groves) mat.defines = { ...(mat.defines ?? {}), XR_WOOD: '' };
   // canyon country is rock and sand from end to end
   if (mesa) mat.defines = { ...(mat.defines ?? {}), XR_MESA: '' };
-  mat.customProgramCacheKey = () => 'terrain-splat-v12-' + ctx.q.splatLayers + (neon ? '-neon' : '') + (shore ? '-shore' : '') + (groves ? '-wood' : '') + (mesa ? '-mesa' : '');
+  // a chessboard country's meadow is sown in squares
+  if (board) mat.defines = { ...(mat.defines ?? {}), XR_BOARD: '' };
+  mat.customProgramCacheKey = () => 'terrain-splat-v12-' + ctx.q.splatLayers + (neon ? '-neon' : '') + (shore ? '-shore' : '') + (groves ? '-wood' : '') + (mesa ? '-mesa' : '') + (board ? '-board' : '');
   mat.userData.wetShader = true;
   return mat;
 }

@@ -7,9 +7,9 @@
  */
 import { resolveMark } from '../plan';
 import type { TrackRuntimeImpl } from '../runtime';
-import type { CountryDef, Mark } from '../types';
+import type { BoardDef, CountryDef, Mark } from '../types';
 
-export type Board = CountryDef['board'];
+export type Board = BoardDef;
 
 /** World x, z of a place on the board, given in squares. */
 export function boardXZ(b: Board, file: number, rank: number): [number, number] {

@@ -209,6 +209,19 @@ export function cloneEffects(e: MechEffects): MechEffects {
   return { aeroFront: e.aeroFront, aeroRear: e.aeroRear, power: e.power, toe: four(e.toe), camber: four(e.camber), camberGrip: four(e.camberGrip), camberThrust: four(e.camberThrust) };
 }
 
+/**
+ * The effects as the track has them for a car that is the other way round (through a looking-glass), in place: the record is the car's own,
+ * its left is its left, and that is the track's right.
+ */
+export function turnOverEffects(e: MechEffects): MechEffects {
+  for (let i = 0; i < 4; i += 2) {
+    for (const a of [e.camber, e.camberGrip]) [a[i], a[i + 1]] = [a[i + 1], a[i]];
+    // (these two have a sign, + = to the left. + 0: nothing is 0, not -0)
+    for (const a of [e.toe, e.camberThrust]) [a[i], a[i + 1]] = [-a[i + 1] + 0, -a[i] + 0];
+  }
+  return e;
+}
+
 /** True when the effects change nothing (a sound car). */
 export function isNeutral(e: MechEffects | null | undefined): boolean {
   if (!e) return true;

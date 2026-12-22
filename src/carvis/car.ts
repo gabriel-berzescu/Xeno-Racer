@@ -38,7 +38,7 @@ import {
   Vector3,
 } from 'three';
 import { bodyCgZ, type CarDefinition, type DamageMode, type EnvironmentState, type Livery, type QualityLevel, type VehicleState } from '../core/contracts';
-import { CarDamage, ImpactObserver, MAX_DENTS, hullOf, type CarDamageControl, type DamageEvent } from '../core/damage';
+import { CarDamage, ImpactObserver, MAX_DENTS, hullOf, turnOverEvent, type CarDamageControl, type DamageEvent } from '../core/damage';
 import { mechanicalEffects, mechanicalProfile, neutralEffects } from '../core/mechanical';
 import type { CarVisual } from '../core/systems';
 import { VERTEX_STRIDE, type BodyData, type MovingPartData, type PartData } from './build';
@@ -570,7 +570,9 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
     U.uCabinMin.value.set(lo[0], lo[1], lo[2]);
     U.uCabinMax.value.set(hi[0], hi[1], hi[2]);
   }
-  const takeEvent = (e: DamageEvent): void => {
+  const takeEvent = (taken: DamageEvent): void => {
+    // (the record is the car's own: a hit on the track's left is on the right flank of a car that is the other way round)
+    const e = hand < 0 ? turnOverEvent(taken) : taken;
     dmg.apply(e);
     liveLog.push(e);
     damage.onEvent?.(e);
@@ -582,6 +584,9 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
     state: dmg,
     onEvent: null,
     lamps: lampsNow,
+    get mirrored() {
+      return hand < 0;
+    },
     get paint() {
       return parseInt(curLivery.primary.slice(1), 16);
     },
@@ -694,6 +699,9 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
   const camberR = def.physics.suspRear.camber;
   let disposed = false;
 
+  /** -1 while the car is the other way round (setMirrored): its own left is the left of the state times this. */
+  let hand = 1;
+
   const visual: CarVisual = {
     root,
     anchors,
@@ -717,12 +725,14 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
         mechanicalEffects(dmg.mech, mechFx);
       }
       for (let i = 0; i < 4; i++) {
-        const w = state.wheels[i];
+        // (the wheels here are the car's own, the state's are the track's: through the looking-glass left is right)
+        const w = state.wheels[hand < 0 ? i ^ 1 : i];
         const axle = i >> 1;
         const side = i & 1;
         tmp.copy(w.hub).sub(root.position).applyQuaternion(qi);
+        tmp.x *= hand;
         // (the toe is already in the steering angle the physics publishes, and in the replays; the camber is not)
-        qs.setFromAxisAngle(AX_Y, w.steerAngle + (bent ? mechFx.toe[i] * (BENT_LOOK - 1) : 0));
+        qs.setFromAxisAngle(AX_Y, hand * w.steerAngle + (bent ? mechFx.toe[i] * (BENT_LOOK - 1) : 0));
         // (the spec's camber is negative, the top leaning in; the damage adds to it, the top leaning out, on either side)
         const camber = (axle === 0 ? camberF : camberR) + (bent ? mechFx.camber[i] * BENT_LOOK : 0);
         qc.setFromAxisAngle(AX_Z, side ? camber : -camber);
@@ -761,7 +771,7 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
         mv.ai.matrixWorldNeedsUpdate = true;
       }
       if (full) {
-        qSteer.setFromAxisAngle(AX_Z, -state.steer * steerLock);
+        qSteer.setFromAxisAngle(AX_Z, -hand * state.steer * steerLock);
         steerGroup.quaternion.copy(qBase).multiply(qSteer);
         const cl = IU.uCluster.value;
         const span = state.limiterRpm > 0 ? state.limiterRpm : 8000;
@@ -796,10 +806,11 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
         packDamage(dmg, dmgMode, U, dmgClock, dentShown);
       }
       const lampOut = U.uLampOut.value;
-      lampsNow[0] = lampOut.x;
-      lampsNow[1] = lampOut.y;
-      lampsNow[2] = lampOut.z;
-      lampsNow[3] = lampOut.w;
+      // (told as the track has them)
+      lampsNow[0] = hand < 0 ? lampOut.y : lampOut.x;
+      lampsNow[1] = hand < 0 ? lampOut.x : lampOut.y;
+      lampsNow[2] = hand < 0 ? lampOut.w : lampOut.z;
+      lampsNow[3] = hand < 0 ? lampOut.z : lampOut.w;
 
       // lights
       const dark = env.darkness;
@@ -870,6 +881,10 @@ export async function createCarVisual(def: CarDefinition, livery: Livery, qualit
     setCockpitView(on: boolean): void {
       cockpitMode = on;
       applyVisibility();
+    },
+    setMirrored(on: boolean): void {
+      hand = on ? -1 : 1;
+      root.scale.x = hand;
     },
     setBeams(on: boolean): void {
       beamControl = true;

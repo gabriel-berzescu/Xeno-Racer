@@ -43,6 +43,8 @@ export class SkyDome {
   readonly archMaterial: ShaderMaterial;
   /** And with the sky of a ring that goes round its star: the arch in stripes of day and night, the shades, the walls of the band. */
   readonly shadeMaterial: ShaderMaterial;
+  /** And with the night of a place far outside the galaxy: no star, no moon, and the galaxy (`EnvironmentSettings.home`). */
+  readonly homeMaterial: ShaderMaterial;
   private lutTexture: DataTexture | null = null;
   /** The sky model the LUT texture was made from: a solution made of the same model (a blend) keeps the texture. */
   private lutModel: SkyModel | null = null;
@@ -107,6 +109,8 @@ export class SkyDome {
         uFogTab: { value: Array.from({ length: 8 }, () => new Vector3()) },
         uAurora: { value: 0 },
         uCity: { value: new Vector3() },
+        uHome: { value: new Vector4(0, 1, 0, 0) },
+        uHomeShape: { value: new Vector3(0.14, 1, 0) },
         uRing: { value: new Vector4(22400, 0, 0, 2600) },
         uRims: { value: new Vector2(-3000, 3000) },
         uSkyRot: { value: new Vector2(1, 0) },
@@ -171,6 +175,19 @@ export class SkyDome {
       name: 'xr.sky.shades',
       uniforms: this.material.uniforms,
       defines: { XR_ARCH: '', XR_SHADES: '' },
+      vertexShader: skyVertexShader,
+      fragmentShader: skyFragmentShader,
+      depthWrite: false,
+      depthTest: true,
+      depthFunc: LessEqualDepth,
+      toneMapped: false,
+      fog: false,
+    });
+
+    this.homeMaterial = new ShaderMaterial({
+      name: 'xr.sky.home',
+      uniforms: this.material.uniforms,
+      defines: { XR_HOME: '' },
       vertexShader: skyVertexShader,
       fragmentShader: skyFragmentShader,
       depthWrite: false,
@@ -259,7 +276,15 @@ export class SkyDome {
     (u.uSunAz.value as Vector2).set(sol.skyAz[0], sol.skyAz[1]);
     // a circuit inside an orbital ring wears the ring's sky
     const ob = sol.orbital;
-    const mat = ob ? (ob.ring.shades ? this.shadeMaterial : ob.ring.great ? this.archMaterial : this.orbitalMaterial) : this.material;
+    // (and one far outside the galaxy has a night with nothing in it but the galaxy)
+    const hm = ob ? undefined : sol.settings.home;
+    const mat = ob ? (ob.ring.shades ? this.shadeMaterial : ob.ring.great ? this.archMaterial : this.orbitalMaterial) : hm ? this.homeMaterial : this.material;
+    if (hm) {
+      const el = (hm.elDeg * Math.PI) / 180;
+      const az = (hm.azDeg * Math.PI) / 180;
+      (u.uHome.value as Vector4).set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az), sol.home);
+      (u.uHomeShape.value as Vector3).set((hm.spanDeg * Math.PI) / 360, hm.winding, 0.6);
+    }
     this.mesh.material = mat;
     this.envMesh.material = mat;
     if (ob) {
@@ -336,6 +361,7 @@ export class SkyDome {
     this.orbitalMaterial.dispose();
     this.archMaterial.dispose();
     this.shadeMaterial.dispose();
+    this.homeMaterial.dispose();
     this.lutTexture?.dispose();
     for (const t of this.dayLuts.values()) t.dispose();
     this.dayLuts.clear();

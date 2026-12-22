@@ -43,6 +43,8 @@ const TRACK_INFO: TrackInfo[] = [
   { id: 'kuroyama', name: 'Kuroyama Pass', location: 'Y', description: '', difficulty: 4, defaultLaps: 2, defaultTimeOfDay: 'morning', lengthHint: 5250, color: '#ff2e63' },
   { id: 'brennwald', name: 'Brennwald Ring', location: 'Z', description: '', difficulty: 4, defaultLaps: 3, defaultTimeOfDay: 'golden', lengthHint: 6843, color: '#ffb02e' },
   { id: 'portovela', name: 'Porto Vela', location: 'W', description: '', difficulty: 4, defaultLaps: 3, defaultTimeOfDay: 'dusk', lengthHint: 3960, color: '#3fa9ff' },
+  // (the circuits that are not here race the fallback of three laps; this one has a looking-glass, and an even number of them)
+  { id: 'alice', name: 'Alice Ring', location: 'V', description: '', difficulty: 4, defaultLaps: 4, defaultTimeOfDay: 'dusk', lengthHint: 5115, color: '#dde6f3', alice: { before: 300, radius: 45, centre: 30 } },
 ];
 const CAR = CARS[0];
 const PLAYER_LIVERY: Livery = { ...CAR.defaultLivery, driver: 'Alex' };
@@ -158,7 +160,7 @@ describe('calendar and race length', () => {
     expect(lapsFor(40, 'long')).toBeLessThanOrEqual(50);
   });
 
-  it('is the Xeno Cup: nine rounds, every circuit of the game once, each on a day of its own', () => {
+  it('is the Xeno Cup: ten rounds, every circuit of the game once, each on a day of its own', () => {
     expect(CALENDAR.map((c) => [c.trackId, c.environment.timeOfDay, c.environment.weather, c.forecast ?? 'stable'])).toEqual([
       ['aurelia', 'golden', 'clear', 'stable'],
       ['kuroyama', 'morning', 'cloudy', 'stable'],
@@ -169,6 +171,7 @@ describe('calendar and race length', () => {
       ['hyperion', 'golden', 'clear', 'stable'],
       ['halcyon', 'dawn', 'clear', 'stable'],
       ['solstice', 'dusk', 'clear', 'stable'],
+      ['alice', 'night', 'clear', 'stable'],
     ]);
     // every circuit of the game, once
     expect([...CALENDAR.map((c) => c.trackId)].sort()).toEqual(TRACKS.map((t) => t.info.id).sort());
@@ -182,18 +185,20 @@ describe('calendar and race length', () => {
     expect(new Set(CALENDAR.map((c) => `${kind(c.trackId)}${c.environment.timeOfDay}/${c.environment.weather}`)).size).toBe(CALENDAR.length);
     // the season's weather is one stretch in the middle: the rain comes at Porto Vela, Brennwald is the storm, and it leaves at Xenon Ring
     const wet = CALENDAR.map((c) => (c.forecast === 'rainLater' ? 'comes' : c.forecast === 'clearing' ? 'goes' : c.environment.weather === 'storm' || c.environment.weather === 'rain' ? 'wet' : 'dry'));
-    expect(wet).toEqual(['dry', 'dry', 'dry', 'comes', 'wet', 'goes', 'dry', 'dry', 'dry']);
-    // it begins at Aurelia in a golden hour and ends off the ground: the ring at Saturn, the dawn of the great ring, then the dusk of the
-    // ring that goes round its star, on clear days all three (the sky is the round)
+    expect(wet).toEqual(['dry', 'dry', 'dry', 'comes', 'wet', 'goes', 'dry', 'dry', 'dry', 'dry']);
+    // it begins at Aurelia in a golden hour and ends off the ground: the ring at Saturn, the dawn of the great ring, the dusk of the
+    // ring that goes round its star, then the night of Alice Ring with one galaxy in it, under clear skies all four (the sky is the round)
     expect(CALENDAR[0]).toMatchObject({ trackId: 'aurelia', environment: { timeOfDay: 'golden' } });
-    expect(CALENDAR[CALENDAR.length - 3]).toMatchObject({ trackId: 'hyperion', environment: { weather: 'clear' } });
-    expect(CALENDAR[CALENDAR.length - 2]).toMatchObject({ trackId: 'halcyon', environment: { timeOfDay: 'dawn', weather: 'clear' } });
-    expect(CALENDAR[CALENDAR.length - 1]).toMatchObject({ trackId: 'solstice', environment: { timeOfDay: 'dusk', weather: 'clear' } });
+    expect(CALENDAR[CALENDAR.length - 4]).toMatchObject({ trackId: 'hyperion', environment: { weather: 'clear' } });
+    expect(CALENDAR[CALENDAR.length - 3]).toMatchObject({ trackId: 'halcyon', environment: { timeOfDay: 'dawn', weather: 'clear' } });
+    expect(CALENDAR[CALENDAR.length - 2]).toMatchObject({ trackId: 'solstice', environment: { timeOfDay: 'dusk', weather: 'clear' } });
+    expect(CALENDAR[CALENDAR.length - 1]).toMatchObject({ trackId: 'alice', environment: { timeOfDay: 'night', weather: 'clear' } });
     expect(TRACKS.find((t) => t.info.id === 'hyperion')?.info.orbital?.great).toBeFalsy();
     expect(TRACKS.find((t) => t.info.id === 'halcyon')?.info.orbital?.great).toBe(true);
     expect(TRACKS.find((t) => t.info.id === 'halcyon')?.info.orbital?.shades).toBeFalsy();
     expect(TRACKS.find((t) => t.info.id === 'solstice')?.info.orbital?.great).toBe(true);
     expect(TRACKS.find((t) => t.info.id === 'solstice')?.info.orbital?.shades).toBeDefined();
+    expect(TRACKS.find((t) => t.info.id === 'alice')?.info.home).toBeDefined();
     // and Isvik's one night is a clear one: the northern lights need the sky
     expect(CALENDAR.find((c) => c.trackId === 'isvik')?.environment).toEqual({ timeOfDay: 'night', weather: 'clear' });
   });
@@ -222,7 +227,7 @@ describe('calendar and race length', () => {
   it('describes the calendar for the setup screen, laps per race length included', () => {
     const def = championshipDef(TRACK_INFO);
     expect(def.name).toBe('Xeno Cup');
-    expect(def.rounds).toHaveLength(9);
+    expect(def.rounds).toHaveLength(10);
     expect(def.rounds[0]).toMatchObject({ trackId: 'aurelia', laps: { short: 2, standard: 3, long: 6 } });
     expect(def.rounds[1]).toMatchObject({ trackId: 'kuroyama', laps: { short: 1, standard: 2, long: 4 } });
     expect(def.rounds[2]).toMatchObject({ trackId: 'isvik', laps: { short: 2, standard: 3, long: 6 } });
@@ -232,6 +237,8 @@ describe('calendar and race length', () => {
     expect(def.rounds[6]).toMatchObject({ trackId: 'hyperion', laps: { short: 2, standard: 3, long: 6 } });
     expect(def.rounds[7]).toMatchObject({ trackId: 'halcyon', laps: { short: 2, standard: 3, long: 6 } });
     expect(def.rounds[8]).toMatchObject({ trackId: 'solstice', laps: { short: 2, standard: 3, long: 6 } });
+    // (a looking-glass: an even number of laps at every length)
+    expect(def.rounds[9]).toMatchObject({ trackId: 'alice', laps: { short: 2, standard: 4, long: 8 } });
     expect(def.rounds[3].forecast).toBe('rainLater');
     expect(def.rounds[4].forecast).toBeUndefined();
     expect(def.rounds[5].forecast).toBe('clearing');
@@ -255,15 +262,16 @@ describe('creating a championship', () => {
     const s = make();
     expect(s.name).toBe('Xeno Cup');
     expect(s.calendar.map((c) => [c.trackId, c.laps])).toEqual([
-      ['aurelia', 3], ['kuroyama', 2], ['isvik', 3], ['portovela', 3], ['brennwald', 3], ['xenon', 3], ['hyperion', 3], ['halcyon', 3], ['solstice', 3],
+      ['aurelia', 3], ['kuroyama', 2], ['isvik', 3], ['portovela', 3], ['brennwald', 3], ['xenon', 3], ['hyperion', 3], ['halcyon', 3], ['solstice', 3], ['alice', 4],
     ]);
     expect(s.calendar[2].environment).toEqual({ timeOfDay: 'night', weather: 'clear' });
     expect(s.calendar[4].environment).toEqual({ timeOfDay: 'noon', weather: 'storm' });
     expect(s.calendar[6].environment).toEqual({ timeOfDay: 'golden', weather: 'clear' });
     expect(s.calendar[7].environment).toEqual({ timeOfDay: 'dawn', weather: 'clear' });
     expect(s.calendar[8].environment).toEqual({ timeOfDay: 'dusk', weather: 'clear' });
-    expect(make({ length: 'long' }).calendar.map((c) => c.laps)).toEqual([6, 4, 6, 6, 6, 6, 6, 6, 6]);
-    expect(make({ length: 'short' }).calendar.map((c) => c.laps)).toEqual([2, 1, 2, 2, 2, 2, 2, 2, 2]);
+    expect(s.calendar[9].environment).toEqual({ timeOfDay: 'night', weather: 'clear' });
+    expect(make({ length: 'long' }).calendar.map((c) => c.laps)).toEqual([6, 4, 6, 6, 6, 6, 6, 6, 6, 8]);
+    expect(make({ length: 'short' }).calendar.map((c) => c.laps)).toEqual([2, 1, 2, 2, 2, 2, 2, 2, 2, 2]);
     expect(s.results).toEqual([]);
     expect(nextRound(s)).toBe(0);
     expect(isComplete(s)).toBe(false);
@@ -383,9 +391,9 @@ describe('standings', () => {
     expect(t.map((r) => r.position)).toEqual([1, 2, 3, 4]);
     expect(t.map((r) => r.gap)).toEqual([0, 0, 17, 17]);
     const rival = t.find((r) => r.id === a1)!;
-    expect(rival.roundPoints).toEqual([26, 18, null, null, null, null, null, null, null]);
-    expect(rival.roundPositions).toEqual([1, 2, null, null, null, null, null, null, null]);
-    expect(rival.roundFastest).toEqual([true, false, false, false, false, false, false, false, false]);
+    expect(rival.roundPoints).toEqual([26, 18, null, null, null, null, null, null, null, null]);
+    expect(rival.roundPositions).toEqual([1, 2, null, null, null, null, null, null, null, null]);
+    expect(rival.roundFastest).toEqual([true, false, false, false, false, false, false, false, false, false]);
   });
 
   it('breaks a tie on points by countback: the driver with more wins is ahead', () => {
@@ -450,7 +458,7 @@ describe('standings', () => {
     s = recordRound(s, finishers([p, a3, a2, a1]));
     expect(computeStandings(s, 0).every((r) => r.points === 0)).toBe(true);
     expect(computeStandings(s, 1)[0].id).toBe(a1);
-    expect(computeStandings(s, 1)[0].roundPoints).toEqual([26, null, null, null, null, null, null, null, null]);
+    expect(computeStandings(s, 1)[0].roundPoints).toEqual([26, null, null, null, null, null, null, null, null, null]);
     expect(computeStandings(s, 1)[0].move).toBeNull();
     expect(computeStandings(s, 99)).toEqual(computeStandings(s));
     expect(computeStandings(s, -3)).toEqual(computeStandings(s, 0));
@@ -523,7 +531,7 @@ describe('grids and round configs', () => {
     const c = roundConfig(s, 1);
     expect(c).toMatchObject({ mode: 'race', trackId: 'kuroyama', carId: CAR.id, laps: 2, opponents: 3, difficulty: 'alien' });
     expect(c.environment).toEqual({ timeOfDay: 'morning', weather: 'cloudy' });
-    expect(c.championship).toMatchObject({ name: 'Xeno Cup', round: 2, rounds: 9 });
+    expect(c.championship).toMatchObject({ name: 'Xeno Cup', round: 2, rounds: 10 });
     expect(c.forecast).toBeUndefined();
     expect(c.championship!.grid.map((g) => g.id)).toEqual(gridOrder(s, 1));
     const opp = c.championship!.grid.find((g) => !g.isPlayer)!;
@@ -554,23 +562,37 @@ describe('grids and round configs', () => {
     expect(buildView(s).rounds[3].forecast).toBe('rainLater');
   });
 
-  it('ends off the ground: Hyperion Ring from the golden hour of a day that turns, Halcyon Ring at dawn, then Solstice Ring at dusk, ordinary race configs all', () => {
+  it('ends off the ground: Hyperion Ring from the golden hour of a day that turns, Halcyon Ring at dawn, Solstice Ring at dusk, then Alice Ring at night, ordinary race configs all', () => {
     const s = make({ opponents: 3 });
     const c = roundConfig(s, 6);
-    expect(c).toMatchObject({ mode: 'race', trackId: 'hyperion', laps: 3, environment: { timeOfDay: 'golden', weather: 'clear' }, championship: { round: 7, rounds: 9 } });
+    expect(c).toMatchObject({ mode: 'race', trackId: 'hyperion', laps: 3, environment: { timeOfDay: 'golden', weather: 'clear' }, championship: { round: 7, rounds: 10 } });
     expect(c.forecast).toBeUndefined();
     const great = roundConfig(s, 7);
-    expect(great).toMatchObject({ mode: 'race', trackId: 'halcyon', laps: 3, environment: { timeOfDay: 'dawn', weather: 'clear' }, championship: { round: 8, rounds: 9 } });
+    expect(great).toMatchObject({ mode: 'race', trackId: 'halcyon', laps: 3, environment: { timeOfDay: 'dawn', weather: 'clear' }, championship: { round: 8, rounds: 10 } });
     expect(great.forecast).toBeUndefined();
-    const last = roundConfig(s, 8);
-    expect(last).toMatchObject({ mode: 'race', trackId: 'solstice', laps: 3, environment: { timeOfDay: 'dusk', weather: 'clear' }, championship: { round: 9, rounds: 9 } });
+    const star = roundConfig(s, 8);
+    expect(star).toMatchObject({ mode: 'race', trackId: 'solstice', laps: 3, environment: { timeOfDay: 'dusk', weather: 'clear' }, championship: { round: 9, rounds: 10 } });
+    expect(star.forecast).toBeUndefined();
+    const last = roundConfig(s, 9);
+    expect(last).toMatchObject({ mode: 'race', trackId: 'alice', laps: 4, environment: { timeOfDay: 'night', weather: 'clear' }, championship: { round: 10, rounds: 10 } });
     expect(last.forecast).toBeUndefined();
     const played = (n: number): ChampionshipState => ({ ...s, results: Array.from({ length: n }, (_, round) => scoreRound(round, finishers(s.drivers.map((d) => d.id)))) });
     expect(nextRound(played(6))).toBe(6);
     expect(nextRound(played(7))).toBe(7);
     expect(nextRound(played(8))).toBe(8);
-    expect(isComplete(played(8))).toBe(false);
-    expect(isComplete(played(9))).toBe(true);
+    expect(nextRound(played(9))).toBe(9);
+    expect(isComplete(played(9))).toBe(false);
+    expect(isComplete(played(10))).toBe(true);
+  });
+
+  it('keeps the nine rounds of a season saved before Alice Ring: its last round is still Solstice Ring', () => {
+    let s = saved(make({ opponents: 3 }), make().calendar.slice(0, 9));
+    const ids = s.drivers.map((d) => d.id);
+    for (let r = 0; r < 8; r++) s = recordRound(s, finishers(ids));
+    const back = sanitizeState(JSON.parse(JSON.stringify(s)));
+    expect(back?.calendar.map((c) => c.trackId)).toEqual(['aurelia', 'kuroyama', 'isvik', 'portovela', 'brennwald', 'xenon', 'hyperion', 'halcyon', 'solstice']);
+    expect(roundConfig(back!, 8)).toMatchObject({ trackId: 'solstice', championship: { round: 9, rounds: 9 } });
+    expect(isComplete(recordRound(back!, finishers(ids)))).toBe(true);
   });
 
   it('keeps the eight rounds of a season saved before Solstice Ring: its last round is still Halcyon Ring', () => {
@@ -597,7 +619,7 @@ describe('grids and round configs', () => {
     let s = saved(make({ opponents: 3 }), TEN);
     const ids = s.drivers.map((d) => d.id);
     for (let r = 0; r < 7; r++) s = recordRound(s, finishers(r % 2 ? [...ids].reverse() : ids));
-    // (seven rounds: all but two of this build's season; that one had ten)
+    // (this build's season has ten rounds too, and they are others)
     expect(isComplete(s)).toBe(false);
     const back = sanitizeState(JSON.parse(JSON.stringify(s)));
     expect(back?.calendar).toEqual(s.calendar);
@@ -609,8 +631,9 @@ describe('grids and round configs', () => {
     expect(buildView(back!).rounds).toHaveLength(10);
     expect(computeStandings(back!)[0].roundPoints).toHaveLength(10);
     expect(isPlayable(back!, TRACKS.map((t) => t.info.id), [CAR.id])).toBe(true);
-    // a season begun now has the nine
-    expect(make().calendar).toHaveLength(9);
+    // a season begun now comes to every circuit once
+    expect(make().calendar).toHaveLength(10);
+    expect(new Set(make().calendar.map((c) => c.trackId)).size).toBe(10);
   });
 
   it('keeps the calendar of a season saved before Porto Vela', () => {
@@ -698,7 +721,7 @@ describe('a whole season', () => {
     const s = play(7);
     const v = buildView(s);
     expect(v.complete).toBe(true);
-    expect(v.done).toBe(9);
+    expect(v.done).toBe(10);
     const mine = s.results.map((r) => r.entries.find((e) => e.id === PLAYER_ID)!);
     expect(v.season.points).toBe(mine.reduce((sum, e) => sum + e.points, 0));
     expect(v.season.wins).toBe(mine.filter((e) => e.position === 1).length);
@@ -721,7 +744,7 @@ describe('view model', () => {
     expect(v.done).toBe(1);
     expect(v.complete).toBe(false);
     expect(v.opponents).toBe(3);
-    expect(v.rounds).toHaveLength(9);
+    expect(v.rounds).toHaveLength(10);
     expect(v.rounds[0]).toMatchObject({ round: 0, trackId: 'aurelia', laps: 3, done: true, playerPosition: 2, playerPoints: 18 });
     expect(v.rounds[0].winner).toEqual({ name: s.drivers[1].name, isPlayer: false });
     expect(v.rounds[0].fastestLap).toEqual({ name: s.drivers[3].name, time: 81.5, isPlayer: false });
@@ -839,7 +862,7 @@ describe('persistence', () => {
 
   it('knows whether this build can race a saved season', () => {
     const s = make();
-    const all = ['aurelia', 'kuroyama', 'brennwald', 'portovela', 'isvik', 'xenon', 'hyperion', 'halcyon', 'solstice'];
+    const all = ['aurelia', 'kuroyama', 'brennwald', 'portovela', 'isvik', 'xenon', 'hyperion', 'halcyon', 'solstice', 'alice'];
     expect(isPlayable(s, all, [CAR.id])).toBe(true);
     expect(isPlayable(s, all.filter((id) => id !== 'hyperion'), [CAR.id])).toBe(false); // a track has gone
     expect(isPlayable(s, all, ['other-car'])).toBe(false); // so has the car

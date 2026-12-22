@@ -1,4 +1,5 @@
 import { WEATHER_WATER, type ChampionshipRoundDef, type Forecast, type InputFrame, type MinimapTrack, type RaceMode, type Seat, type TrackInfo, type UIIntent } from '../../core/contracts';
+import { lapStep } from '../../core/alice';
 import { sanitizeForecast } from '../../core/forecast';
 import type { ScreenId } from '../../core/systems';
 import type { UiCtx } from '../ctx';
@@ -9,7 +10,7 @@ import { keyCap, onKeyCaps } from '../keycaps';
 import { KeyDiagram } from '../keydiagram';
 import {
   applyTrackDefaults, bestLapFor, BOTH_SEATS, buildChampionshipSetup, buildRaceConfig, carStatBars, CHAMP_OPPONENTS_MIN, defaultSetup, DIFFICULTIES, FORECAST_CHOICES, forecastNow, forecastOffered, GRID_RULES,
-  keyboardHolder, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, playersView, seatName, seatsOn, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
+  keyboardHolder, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, playersView, seatName, seatsOn, setupLaps, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
   type PlayersView, type SeatsOn, type SetupMode, type SetupOpts, type SetupState, type SetupStep, type WizardStep,
 } from '../model';
 import { FocusList, type FocusRow } from '../nav';
@@ -801,7 +802,7 @@ export class SetupScreen extends BaseScreen {
       }
       if (info.usesLaps) {
         // (a race of one lap cannot run a forecast: the Forecast row follows the laps)
-        add(stepperRow(ctx, { label: 'Laps', min: LAPS_MIN, max: LAPS_MAX, get: () => s.laps, set: (v) => (s.laps = v), fmt: (v) => `${v} ${v === 1 ? 'lap' : 'laps'}` }, { onChange: () => (onChange(), this.rebuildRaceRowsValues()) }));
+        add(stepperRow(ctx, { label: 'Laps', min: setupLaps(LAPS_MIN, this.track()), max: LAPS_MAX, step: lapStep(this.track()), get: () => s.laps, set: (v) => (s.laps = v), fmt: (v) => `${v} ${v === 1 ? 'lap' : 'laps'}` }, { onChange: () => (onChange(), this.rebuildRaceRowsValues()) }));
       }
       if (info.usesOpponents) {
         add(stepperRow(ctx, { label: 'Opponents', min: 0, max: OPPONENTS_MAX, limit: () => opponentsMax(s), get: () => s.opponents, set: (v) => (s.opponents = v), fmt: (v) => (v === 0 ? 'None' : String(v)) }, { onChange }));
