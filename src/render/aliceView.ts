@@ -125,8 +125,11 @@ export function glassLive(d: number, side: number): number {
   return k;
 }
 
-/** Draw the reflection every how many frames: each one for whoever is about to drive into it, fewer from afar or from beside the road. */
-export function glassRate(d: number, side: number, radius: number): number {
-  if (d < 260 && side < radius) return 1;
+/**
+ * Draw the reflection every how many frames: each one for whoever is about to drive into it, fewer from afar or from beside the road. In a
+ * split screen never more than every other one, the two views in turn, so that no frame draws the circuit four times.
+ */
+export function glassRate(d: number, side: number, radius: number, split = false): number {
+  if (d < 140 && side < radius && !split) return 1;
   return d < 600 ? 2 : 3;
 }

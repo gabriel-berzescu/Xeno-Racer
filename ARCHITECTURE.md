@@ -583,6 +583,70 @@ numbers and shader programs it had.
   race when the first car reached the Narrows. Such a block is marked (`userData.xrNearCaster`), its kind is taken though it is hidden, and
   it is shown for that frame with the depth material of its own.
 
+## The looking-glass: a lap the right way round, a lap the other
+
+A circuit with a looking-glass (`TrackInfo.alice`, an `AliceGlass`: how far before the line it stands, the radius of the disc, the height of
+its middle) has a mirror standing across the road. A car goes through it once a lap, and its driver comes out the other way round: the
+picture, the stick, the map and the ears are turned over, left for right, until the next time through puts them right. So the lap learned
+going right is driven going left, and a race has an even number of laps. A circuit without one gets the objects, numbers, passes and
+shader programs it had.
+
+- **Nothing on the track knows.** The physics, the collisions, the AI, the racing line, lap times and ghosts are those of the one track that
+  is built. What is turned over belongs to whoever has been through: a view (`ViewHand`, one per seat), and how each car is drawn.
+- **The arithmetic** (`src/core/alice.ts`, pure): `glassPlane` stands the disc on the track; `glassCrossing` says whether a car's step from
+  one frame to the next took it through (+1) or back out (-1), by the glass itself and not by the distance along the lap, so that the count
+  changes on the very frame the car passes behind it. `RaceSession` keeps the count (`EntrantProgress.through`); odd is the other way
+  round. A step longer than 60 m is a car that was put somewhere, and counts for nothing.
+- **Which way round a view is** (`Game.turnView`): as its car, unless the straight line from the camera to the car goes through the disc
+  (`throughGlass`): then the car has gone through and the camera behind it has not, and what the camera sees is still this side. A camera that
+  rides on the car (cockpit, hood, bumper) turns over with it, when the camera goes through (`turnCars`). Either way the picture turns on the
+  frame the camera passes the glass. A car on the centreline stays there; one two metres to the right of it comes out two metres to the
+  left, and a blink of silver (`FinalEffect.silver`, `SILVER_TAU`) covers the road changing sides. A TV camera does not look for its car
+  through the glass (`CameraRig.setGlass`), so the director cuts to one on the far side.
+- **The picture** (`letFlip` in `renderSystem.ts`): the last full-screen pass of the chain draws its triangle mirrored on the canvas
+  (`gl_Position.x` times a uniform). What the pass reads comes from the triangle's own uv, so nothing before it knows: the bloom, the blur, the
+  anti-aliasing and the wet road's reflections are worked out on the track as it is. No pass is added. The vertex shader is the
+  `postprocessing` library's, patched by its text (`FLIP_FROM`): if a new version of the library changes it, the console says so and the
+  picture stays as it is. In a split screen the uniform is set before each view. The HUD strip of the hood and bumper views is drawn over the
+  picture afterwards and is turned over by its own uniform.
+- **The stick and the look** (`handed` in `Game`): the steering goes into the steering filter the way round the track has it, so the
+  filter's help with a slide still helps; the menus, which read the same input, are not touched. A dev autopilot drives the track and needs
+  nothing. `CameraRig.turnOver` keeps a held look, and the driver's head, where they are on the screen.
+- **The HUD** is told everything as the driver sees it (`buildHud`: steering, lateral g, the order of the tyres; `updateSpotter`), and
+  `HudState.mirrored` turns the minimap over. Nothing with writing on it is turned over.
+- **The ears** (`ListenerState.mirrored`, `transplant` in `src/audio/spatial.ts`): a car's sound is put on the other side of the median plane of
+  whoever hears it, as far ahead and as far off. In a split screen each seat has its own.
+- **The cars** (`CarVisual.setMirrored`): a car that has been through an odd number of times is scaled by -1 across, whoever looks at it.
+  Shown to its own driver, turned over twice, it is the car it always was: the wheel on the same side, the display to be read, the
+  same number on the door. To a driver on the other hand (one it has lapped, or been lapped by) its number is backwards. The state it is given
+  stays the track's, so the wheels are taken from the other side of it. The damage record is the car's own (`turnOverEvent`: a hit on the
+  track's left is on the right flank of a car that is the other way round), and `MechLink` hands it to the physics the way round the track has
+  it (`turnOverEffects`), so that a car pulls to the side of its bent wheel on every lap. The cockpit's mirrors read a mirrored mesh
+  (`quadFromMatrix`), and the windscreen's wiper is drawn the other way round before the picture is turned over.
+- **The glass** (`src/render/aliceGlass.ts`, `aliceView.ts`): a mirror like the car's own (`mirrorMath.ts`), drawn after its view with that view's
+  shadow maps, for the next frame. What is drawn is the part of the disc in the picture (`glassWindow`), as through a window: from afar a
+  narrow view of a few pixels, close by never more than a screenful. Every frame within 140 m on the road toward it, every second or
+  third from further off or from beside the road (`glassRate`), and none from beyond a kilometre or at a slant (`glassLive`), nor in the
+  car's own mirrors: there it is a plain sky. From the cockpit the player's car is shown whole in it. It is opaque, which is what makes the
+  crossing work: a car that has gone through is behind it, and nobody sees it turn over. Close to the eye it goes over to silver. The hoop
+  round it is a plain ring of metal, `HOOP`.
+- **The laps** (`lapStep`, `fitLaps`): the setup's stepper goes in twos from two, the championship and `?laps=` round up to an even number.
+  A driver classified a lap down has gone through an odd number of times and goes home the other way round: the results print the
+  name mirrored (`RaceResultEntry.mirrored`).
+- **The replay** has one more bit in each car's flags, and between two frames either side of the glass a car turns over where it goes
+  through (`ReplayPlayer.mirrored`).
+- **Where to stand it**: at least 280 m before the line (a time trial rolls out 250 m before it), on a stretch that is straight, level and
+  unbanked for a couple of hundred metres before it, with the same width and barriers on both sides. The disc is wider than the road at the
+  ground, and what stands across its plane is cut by it.
+- **No shader after the start** holds over a lap and a half with every camera in turn, on Aurelia with a glass on it: `renderer.info.programs` is 71 on the
+  grid of a twelve-car race at golden hour and 71 at the end, 73 and 73 in a night race whose rain clears, 70 and 70 in a split screen.
+- **Cost** (High, 1920x1080, twelve cars, on the approach, the same race with the reflection drawn and not, on a day when the laptop ran at a little
+  over half its usual pace): 0.3 ms of GPU more on 12.1 from 230 to 150 m before the glass, 1.5 to 2 more within 150 m, 3.5 more on 10.5 in the last
+  30 m; 180 to 280 draw calls and 0.7 to 1.2 M triangles more. In a split screen, where the two views draw theirs in turn, 4 to 5.5 ms more on
+  20 to 21. Elsewhere on the lap, nothing that can be measured.
+- **Development**: `?alice=300` stands a glass (45 m, its middle 30 m up) that far before the line of any circuit that has none;
+  `?aliceflip=0` leaves everybody the right way round. `tests/alice.test.ts`.
+
 ## The Mammoth: all-wheel drive and the all-terrain tyre
 
 `CARS[4]`, class `SUV`: 2.45 t, 710 hp, 8 speeds, 4x4 on 315/55R20 all-terrain tyres. It is the one car with all-wheel drive and with an all-terrain tyre, and the numbers

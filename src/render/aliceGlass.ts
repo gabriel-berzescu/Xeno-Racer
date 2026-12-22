@@ -193,7 +193,7 @@ export class AliceMirror {
       s.has = false;
       return;
     }
-    if (!force && s.has && (this.frame + i) % glassRate(near, side, this.plane.radius) !== 0) return;
+    if (!force && s.has && (this.frame + i) % glassRate(near, side, this.plane.radius, split) !== 0) return;
     const sign = d >= 0 ? 1 : -1;
     const win = _win;
     if (force) {
@@ -223,6 +223,8 @@ export class AliceMirror {
     const vh = Math.min(th, Math.max(16, Math.ceil(th * win.sh)));
     s.target.color.viewport.set(0, 0, vw, vh);
     applyWindowView(this.cam, _wv);
+    // (after the projection: only the cars' level of detail reads it, and they are as far behind the glass as in front of it)
+    this.cam.zoom = 0.6;
     this.glass.visible = false;
     body?.(true);
     this.mirrors.drawScene(s.target, this.cam, camera);

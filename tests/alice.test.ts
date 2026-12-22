@@ -363,5 +363,6 @@ describe('what of the glass is drawn', () => {
     expect(glassRate(100, 3, 45)).toBe(1);
     expect(glassRate(100, 100, 45)).toBe(2);
     expect(glassRate(800, 0, 45)).toBe(3);
+    expect(glassRate(100, 3, 45, true)).toBe(2);
   });
 });
