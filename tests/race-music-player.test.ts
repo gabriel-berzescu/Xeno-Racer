@@ -233,7 +233,7 @@ class MemStorage implements BagStorage {
   }
 }
 
-const TRACKS: AlbumTrack[] = ['a', 'b', 'c', 'd', 'e'].map((x, i) => ({ id: `t-${x}`, title: `Song ${x.toUpperCase()}`, genre: `Genre ${i}`, bpm: 120, seconds: 180 }));
+const TRACKS: AlbumTrack[] = ['a', 'b', 'c', 'd', 'e'].map((x, i) => ({ id: `t-${x}`, title: `Song ${x.toUpperCase()}`, genre: `Genre ${i}`, bpm: 120, seconds: 180, album: i < 3 ? 'Vol. T' : 'Vol. U', side: 'A' as const, track: i + 1 }));
 
 function rngOf(seed: number): () => number {
   let a = seed >>> 0;
@@ -295,7 +295,7 @@ async function makeRig(opts: Partial<AlbumPlayerOptions> & { storage?: MemStorag
     heard,
     out,
     node: () => nodes[nodes.length - 1],
-    ready: () => worker.emit({ type: 'ready', album: tracks, name: 'Vol. T' }),
+    ready: () => worker.emit({ type: 'ready', album: tracks }),
     heardTrack: (m) => rig.node().emit({ type: 'track', mark: { pos: 0, ...m } }),
   };
   return rig;
@@ -405,7 +405,7 @@ describe('album player', () => {
     r.heardTrack({ id: first.id, n: 0, kind: 'start', epoch: 1 });
     expect(r.heard).toHaveLength(1);
     const t = TRACKS.find((x) => x.id === first.id)!;
-    expect(r.heard[0]).toEqual({ id: t.id, title: t.title, genre: t.genre, album: 'Vol. T' });
+    expect(r.heard[0]).toEqual({ id: t.id, title: t.title, genre: t.genre, album: t.album });
     expect(r.player.track).toEqual(r.heard[0]);
   });
 
@@ -757,7 +757,7 @@ describe('race music in the audio system', () => {
     expect(s.internals.menuApplied).toBe(false);
     s.sys.primeAlbum();
     await flush();
-    s.worker.emit({ type: 'ready', album: TRACKS, name: 'Vol. T' });
+    s.worker.emit({ type: 'ready', album: TRACKS });
     expect(s.nodes[0].of('play')).toHaveLength(0);
     s.sys.setDriving(true);
     expect(s.internals.albumApplied).toBe(true);
@@ -805,7 +805,7 @@ describe('race music in the audio system', () => {
     await flush();
     expect(s.internals.albumApplied).toBe(true);
     expect(s.made.workers).toBe(1);
-    s.worker.emit({ type: 'ready', album: TRACKS, name: 'Vol. T' });
+    s.worker.emit({ type: 'ready', album: TRACKS });
     expect(s.nodes[0].of('play')).toHaveLength(1);
     s.sys.setVolumes({ ...DEFAULT_SETTINGS.audio, raceMusic: 0.6 }); // (a slider tick: nothing restarts)
     expect(s.worker.of('start')).toHaveLength(1);
@@ -833,7 +833,7 @@ describe('race music in the audio system', () => {
     cleanup.push(s.sys);
     s.sys.setDriving(true);
     await flush();
-    s.worker.emit({ type: 'ready', album: TRACKS, name: 'Vol. T' });
+    s.worker.emit({ type: 'ready', album: TRACKS });
     const first = s.worker.of('start')[0];
     s.nodes[0].emit({ type: 'track', mark: { pos: 0, id: first.id, n: 0, kind: 'start', epoch: 1 } });
     s.sys.setPaused(true);

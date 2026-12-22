@@ -4,7 +4,7 @@
  * The Sound Check track is rendered once and shared by the tests that look at the finished mix.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ALBUM, ALBUM_NAME, TRACK_DEFS, createTrackRenderer } from '../src/audio/album';
+import { ALBUM, ALBUM_NAMES, TRACK_DEFS, createTrackRenderer } from '../src/audio/album';
 import type { TrackRenderer } from '../src/audio/album';
 import { defineTrack, fx, guitarChord } from '../src/audio/album/song';
 import type { ChannelHandle, Song } from '../src/audio/album/song';
@@ -61,7 +61,6 @@ beforeAll(() => {
 
 describe('album contract', () => {
   it('lists the album and builds a renderer for each track at both sample rates', () => {
-    expect(ALBUM_NAME).toBe('Vol. 1');
     expect(ALBUM.length).toBeGreaterThan(0);
     expect(ALBUM.length).toBe(TRACK_DEFS.length);
     for (const t of ALBUM) {
@@ -78,6 +77,51 @@ describe('album contract', () => {
     expect(Object.keys(files).length).toBe(ALBUM.length);
     for (const [path, m] of Object.entries(files)) expect(path.replace(/^.*\//, '').replace(/\.ts$/, '')).toBe(m.default.info.id);
     expect(new Set(ALBUM.map((t) => t.id)).size).toBe(ALBUM.length);
+  });
+
+  it('puts every song on an album and a side, and never gives two songs of one side the same place', () => {
+    const names = Object.values(ALBUM_NAMES);
+    const seen = new Map<string, string>();
+    for (const t of ALBUM) {
+      expect(names, `${t.id}: album`).toContain(t.album);
+      expect(['A', 'B'], `${t.id}: side`).toContain(t.side);
+      expect(Number.isInteger(t.track) && t.track >= 0, `${t.id}: track ${t.track}`).toBe(true);
+      if (t.track === 0) continue;
+      const key = `${t.album} side ${t.side} track ${t.track}`;
+      expect(seen.get(key), `${t.id} and ${seen.get(key)} are both ${key}`).toBeUndefined();
+      seen.set(key, t.id);
+    }
+  });
+
+  it('lists ALBUM by album, then side, then running order, then the songs not placed yet by genre and file name', () => {
+    const genres = ['Cyberpunk', 'Goa trance', 'Melodic dubstep', 'Punk'];
+    const genreRank = (g: string): number => (genres.includes(g) ? genres.indexOf(g) : 99);
+    const names = Object.values(ALBUM_NAMES);
+    const key = (t: (typeof ALBUM)[number]): (number | string)[] => [names.indexOf(t.album), t.side, t.track || 1e9, genreRank(t.genre), t.id];
+    for (let i = 1; i < ALBUM.length; i++) {
+      const a = key(ALBUM[i - 1]);
+      const b = key(ALBUM[i]);
+      const d = a.map((x, j) => (typeof x === 'number' ? x - (b[j] as number) : x.localeCompare(b[j] as string))).find((x) => x !== 0) ?? 0;
+      expect(d, `${ALBUM[i - 1].id} comes before ${ALBUM[i].id}`).toBeLessThan(0);
+    }
+  });
+
+  it('plays Vol. 1 side A in its running order', () => {
+    const sideA = ALBUM.filter((t) => t.album === 'Vol. 1' && t.side === 'A');
+    expect(sideA.map((t) => [t.track, t.id])).toEqual(
+      ['redline-protocol', 'slipstream', 'third-eye-highway', 'gumdrop-grand-prix', 'flat-out', 'sodium-rain', 'black-ice-circuit', 'storm-chaser', 'solar-chariot', 'victory-lap'].map((id, i) => [i + 1, id]),
+    );
+  });
+
+  it('defineTrack fills in the album, the side and the place, and checks them', () => {
+    const base = { id: 't-meta', title: 'meta', genre: 'Test', bpm: 120, bars: 4 };
+    const none = (): void => {};
+    expect(defineTrack(base, none).info).toMatchObject({ album: 'Vol. 1', side: 'A', track: 0 });
+    expect(defineTrack({ ...base, album: 2, side: 'B', track: 3 }, none).info).toMatchObject({ album: 'Vol. 2', side: 'B', track: 3 });
+    expect(() => defineTrack({ ...base, album: 3 as 1 }, none)).toThrow(/track t-meta: album 3 must be 1 or 2/);
+    expect(() => defineTrack({ ...base, side: 'C' as 'A' }, none)).toThrow(/track t-meta: side C must be 'A' or 'B'/);
+    expect(() => defineTrack({ ...base, track: 0 }, none)).toThrow(/track t-meta: track 0 must be a whole number from 1/);
+    expect(() => defineTrack({ ...base, track: 1.5 }, none)).toThrow(/track t-meta: track 1.5 must be a whole number from 1/);
   });
 
   it('reports frames consistent with ALBUM.seconds for every track, whatever the sample rate, and renders the first seconds cleanly', () => {

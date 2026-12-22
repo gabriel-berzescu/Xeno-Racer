@@ -80,7 +80,16 @@ export interface TrackMeta {
   fadeIn?: number;
   /** Seconds of fade-out at the very end (default: the tail, at most 2.5). */
   fadeOut?: number;
+  /** The album the song is on: 1 = "Vol. 1", 2 = "Vol. 2" (ALBUM_NAMES). Default 1. */
+  album?: 1 | 2;
+  /** The side of the album. Default 'A'. */
+  side?: 'A' | 'B';
+  /** Its place in the side's running order, from 1. A song without one is not placed yet (it comes after the placed ones). */
+  track?: number;
 }
+
+/** The albums' names, as the "now playing" card prints them after "Xeno-Racer". */
+export const ALBUM_NAMES: Record<1 | 2, string> = { 1: 'Vol. 1', 2: 'Vol. 2' };
 
 export interface TrackDef {
   readonly meta: TrackMeta;
@@ -99,12 +108,17 @@ export function barBeatsOf(sig: [number, number]): number {
 export function defineTrack(meta: TrackMeta, compose: (s: Song) => void): TrackDef {
   if (!(meta.bpm > 20 && meta.bpm < 400)) throw new Error(`track ${meta.id}: bpm ${meta.bpm} is out of range`);
   if (!(meta.bars >= 1)) throw new Error(`track ${meta.id}: bars must be at least 1`);
+  const album = meta.album ?? 1;
+  const side = meta.side ?? 'A';
+  if (album !== 1 && album !== 2) throw new Error(`track ${meta.id}: album ${String(album)} must be 1 or 2`);
+  if (side !== 'A' && side !== 'B') throw new Error(`track ${meta.id}: side ${String(side)} must be 'A' or 'B'`);
+  if (meta.track !== undefined && !(Number.isInteger(meta.track) && meta.track >= 1)) throw new Error(`track ${meta.id}: track ${meta.track} must be a whole number from 1`);
   const sig = meta.signature ?? [4, 4];
   const tail = meta.tail ?? 3;
   const seconds = ((meta.bars * barBeatsOf(sig)) * 60) / meta.bpm + tail;
   return {
     meta,
-    info: { id: meta.id, title: meta.title, genre: meta.genre, bpm: meta.bpm, seconds },
+    info: { id: meta.id, title: meta.title, genre: meta.genre, bpm: meta.bpm, seconds, album: ALBUM_NAMES[album], side, track: meta.track ?? 0 },
     build(sampleRate: number): Song {
       const s = new Song(meta, sampleRate);
       compose(s);

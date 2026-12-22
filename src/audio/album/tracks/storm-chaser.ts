@@ -283,7 +283,7 @@ const TAIKO_LO = 'A2:4 . . A2:2 . . A2:2 . . . . | A2:4 . . A2:2 . . A2:2 . . A2
 const TAIKO_HI = '. . . . . . . . A2:4 . . . . | . . . . . . . . A2:4 . A2 A2 A2';
 const TAIKO_FILL = '. . . . . . . . A2:2 A2:2 A2 A2 A2 A2'; // the second half of a phrase's last bar
 
-export default defineTrack({ id: 'storm-chaser', title: 'Storm Chaser', genre: 'Melodic dubstep', bpm: 150, bars: 116, tail: 4 }, (s) => {
+export default defineTrack({ id: 'storm-chaser', title: 'Storm Chaser', genre: 'Melodic dubstep', bpm: 150, bars: 116, tail: 4, album: 1, side: 'A', track: 8 }, (s) => {
   s.key('C#', 'minor');
   const S = s.sections({ intro: 8, rise: 8, build: 8, drop: 16, break: 8, trance: 8, build2: 8, drop2: 16, eye: 8, finale: 16, outro: 12 });
 

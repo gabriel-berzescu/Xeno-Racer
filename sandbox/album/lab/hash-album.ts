@@ -14,17 +14,27 @@ import type { TrackDef } from '../../../src/audio/album/song';
 import soundCheck from '../../../src/audio/album/sound-check';
 import blackIceCircuit from '../../../src/audio/album/tracks/black-ice-circuit';
 import flatOut from '../../../src/audio/album/tracks/flat-out';
+import gumdropGrandPrix from '../../../src/audio/album/tracks/gumdrop-grand-prix';
 import redlineProtocol from '../../../src/audio/album/tracks/redline-protocol';
 import slipstream from '../../../src/audio/album/tracks/slipstream';
+import sodiumRain from '../../../src/audio/album/tracks/sodium-rain';
+import solarChariot from '../../../src/audio/album/tracks/solar-chariot';
+import stormChaser from '../../../src/audio/album/tracks/storm-chaser';
 import thirdEyeHighway from '../../../src/audio/album/tracks/third-eye-highway';
+import victoryLap from '../../../src/audio/album/tracks/victory-lap';
 import { renderAll } from './tools';
 
 const TRACKS: [string, TrackDef][] = [
   ['black-ice-circuit', blackIceCircuit],
   ['flat-out', flatOut],
+  ['gumdrop-grand-prix', gumdropGrandPrix],
   ['redline-protocol', redlineProtocol],
   ['slipstream', slipstream],
+  ['sodium-rain', sodiumRain],
+  ['solar-chariot', solarChariot],
+  ['storm-chaser', stormChaser],
   ['third-eye-highway', thirdEyeHighway],
+  ['victory-lap', victoryLap],
   ['sound-check', soundCheck],
 ];
 

@@ -101,7 +101,8 @@ ALBUM=1 ONLY=my-track AUTOTRIM=1 SPEC=1 npx vitest run tests/probes/album-render
 
 `AUTOTRIM=1` finds the master trim that gives -14 LUFS and prints the line to write; `SPEC=1` also writes a spectrogram PNG (section 12 explains
 the report). Without them the probe just renders and reports. More switches, all in section 12: `CLASH=1` (the harmony check: wrong notes between parts), `BANDS=1` (which channel owns which frequency band),
-`SOLO=acid,bass` (render only those channels) and `BARS=16-24` (zoom the spectrogram into those bars). `TRACK=path/to/file.ts` (instead of `ONLY`)
+`SOLO=acid,bass` (render only those channels), `BARS=16-24` (zoom the spectrogram into those bars), `SIDE=1B` (only the songs of one side of
+an album) and `MP3=1` (also a numbered MP3 of each song, for listening). `TRACK=path/to/file.ts` (instead of `ONLY`)
 probes a track file that is not in the album; it imports the engine by a path that resolves from where it lies (as the files in
 `sandbox/album/examples/` do), and the probe writes `previews/album/<id>.*` for it as for any track.
 
@@ -877,6 +878,13 @@ How to read it:
 - **`BARS=16-24`: zoom the spectrogram.** The picture shows only those bars (as wide as ever, so the detail grows with the zoom, and the faint
   lines then mark every bar). A growl's wobble, an acid line's cutoff arcs or a trance gate only show up zoomed, and alone:
   `SOLO=growl SPEC=1 BARS=8-12`.
+- **`SIDE=1B`: one side of an album.** The album number, then the side letter (`1A`, `1B`, `2A`, `2B`): the probe renders only the songs of
+  that side (like `ONLY`, for several songs), and works together with the other switches.
+- **`MP3=1`: the album as MP3s.** After each song's WAV, the probe encodes it with `ffmpeg` (it must be on PATH; LAME VBR at `-q:a 0`) to
+  `previews/album/vol<album>-side-<a|b>/<NN> <Title> (<Genre>).mp3`, where `NN` is the song's place in the side's running order (`00` for a
+  song not placed yet, section 16): `ALBUM=1 SIDE=1A MP3=1` makes side A of Vol. 1 in order. A file of the same song under another number is
+  removed first, so a new running order leaves no duplicates. Without ffmpeg, or when it fails, the report says so in one line and the probe
+  carries on. It works with `ONLY`, `SIDE` and plain `ALBUM=1`, not with `TRACK` (a file that is not on the album) or `SOLO`.
 - **Channels** are the rms of each channel over the whole section (post fader, before the master, left and right averaged, dBFS), loudest first, so
   a part that plays one bar of eight reads 9 dB lower, a channel that is silent in a section does not appear, and a `master.trim` fade shows only in the
   LUFS column. A preset alone at `gain: 0`
@@ -1118,17 +1126,24 @@ needs a human ear to confirm. The numbers below come from `sandbox/album/lab/` (
 
 1. The file `tracks/<id>.ts` must `export default defineTrack({ id, title, genre, bpm, bars, ... }, compose)` with `id` equal to the file name
    (lowercase, digits, hyphens) and `genre` one of `Cyberpunk`, `Goa trance`, `Melodic dubstep`, `Punk` (`Test` for tests). The track appears
-   in `ALBUM` automatically (the registry globs `tracks/*.ts`), ordered by genre and then file name.
-2. `ALBUM[i].seconds` is `bars * barLength + tail`; the renderer's `frames` always agrees with it. Aim for 3:00-3:45 (at 128 BPM in 4/4,
+   in `ALBUM` automatically (the registry globs `tracks/*.ts`).
+2. Say where it goes with three more fields of the meta: `album` (`1` = Vol. 1, `2` = Vol. 2; default 1), `side` (`'A'` or `'B'`; default
+   `'A'`) and `track` (its place in the side's running order, from 1; leave it out while the song is not placed yet), for example
+   `{ id: 'my-track', ..., album: 1, side: 'B', track: 3 }`. The "now playing" card prints the song's own album ("Xeno-Racer Vol. 1", from
+   `ALBUM_NAMES`); `ALBUM` is ordered by album, then side, then the placed songs by `track`, then the songs not placed yet by genre and file
+   name; and the probe's `MP3=1` (section 12) numbers the MP3s by `track` (`00` when not placed). `defineTrack` throws for an album other
+   than 1 or 2, a side other than A or B, and a `track` that is not a whole number from 1; the engine test fails when two songs of one side
+   have the same `track`.
+3. `ALBUM[i].seconds` is `bars * barLength + tail`; the renderer's `frames` always agrees with it. Aim for 3:00-3:45 (at 128 BPM in 4/4,
    96-112 bars).
-3. Run the probe (`ALBUM=1 ONLY=<id> AUTOTRIM=1 SPEC=1 npx vitest run tests/probes/album-render.test.ts`), write the trim it prints, check the
+4. Run the probe (`ALBUM=1 ONLY=<id> AUTOTRIM=1 SPEC=1 npx vitest run tests/probes/album-render.test.ts`), write the trim it prints, check the
    section table and the spectrogram. The probe is the album's mastering gate: it fails a track that is not finite, whose true peak is above
    -1 dBTP, whose loudness is outside -15.5 .. -12.5 LUFS, that has DC or that does not start and end in silence.
-4. Run `npx vitest run tests/album-engine.test.ts`: it checks every track's metadata at both sample rates and that its first seconds render
+5. Run `npx vitest run tests/album-engine.test.ts`: it checks every track's metadata at both sample rates and that its first seconds render
    cleanly (full-length mastering is the probe's job: `ALBUM=1 npx vitest run tests/probes/album-render.test.ts` renders and gates every track).
-5. Run `npx tsc --noEmit`: vitest transpiles without type-checking, so a type error in a track file only shows up there (and `npm run build` runs it first, so a type error breaks the build).
+6. Run `npx tsc --noEmit`: vitest transpiles without type-checking, so a type error in a track file only shows up there (and `npm run build` runs it first, so a type error breaks the build).
 
-The contract with the player (`index.ts`) never changes: `ALBUM`, `ALBUM_NAME`, `createTrackRenderer(id, sampleRate)` returning
+The contract with the player (`index.ts`) never changes: `ALBUM` (every song with its album, side and place), `createTrackRenderer(id, sampleRate)` returning
 `{ frames, render(l, r, n) }`. A renderer is streaming and deterministic, and is safe to run in a Web Worker.
 
 ## Reference A. Instruments: parameters and presets

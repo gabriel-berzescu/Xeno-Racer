@@ -87,7 +87,7 @@ const bassRoot = (sym: string): number => {
   return r;
 };
 
-export default defineTrack({ id: 'redline-protocol', title: 'Redline Protocol', genre: 'Cyberpunk', bpm: 124, bars: 96, tail: 4 }, (s) => {
+export default defineTrack({ id: 'redline-protocol', title: 'Redline Protocol', genre: 'Cyberpunk', bpm: 124, bars: 96, tail: 4, album: 1, side: 'A', track: 1 }, (s) => {
   s.key('F', 'minor');
   const S = s.sections({ intro: 8, verse: 16, build: 8, drop: 16, break: 8, verse2: 8, build2: 8, drop2: 16, outro: 8 });
   if (HARMONY.length !== s.bars) throw new Error(`redline-protocol: ${HARMONY.length} chords for ${s.bars} bars`);

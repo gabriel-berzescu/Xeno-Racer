@@ -92,7 +92,7 @@ const chordOf = (list: string[]) => (beat: number): string => list[Math.min(list
 /** The verse's chords: the guitars push the C an eighth early, on the and of 4 of every second bar. */
 const verseChord = (beat: number): string => (beat % 16 >= 7.5 - 1e-9 && beat % 16 < 8 ? 'C' : CH.verse[Math.floor(beat / 4 + 1e-9) % 16]);
 
-export default defineTrack({ id: 'flat-out', title: 'Flat Out', genre: 'Punk', bpm: 192, bars: 141, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'flat-out', title: 'Flat Out', genre: 'Punk', bpm: 192, bars: 141, tail: 3.5, album: 1, side: 'A', track: 5 }, (s) => {
   s.key('E', 'minor');
   const S = s.sections({ count: 1, intro: 8, verse1: 16, pre1: 8, chorus1: 16, hook: 4, verse2: 16, pre2: 8, chorus2: 16, solo: 16, breakdown: 8, final: 16, outro: 8 });
 

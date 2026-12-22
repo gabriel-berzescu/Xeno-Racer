@@ -744,7 +744,7 @@ export interface NowPlaying {
   id: string;
   title: string;
   genre: string;
-  /** The album's name, as the card prints it after "Xeno-Racer": "Vol. 1". */
+  /** The album the song is on, as the card prints it after "Xeno-Racer": "Vol. 1" or "Vol. 2". */
   album: string;
 }
 

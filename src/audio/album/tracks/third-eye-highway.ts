@@ -42,7 +42,7 @@ const sky: SynthOpts = {
   vibDepth: 10, vibRate: 5.6, vibDelay: 0.4,
 };
 
-export default defineTrack({ id: 'third-eye-highway', title: 'Third Eye Highway', genre: 'Goa trance', bpm: 145, bars: 120, tail: 4 }, (s) => {
+export default defineTrack({ id: 'third-eye-highway', title: 'Third Eye Highway', genre: 'Goa trance', bpm: 145, bars: 120, tail: 4, album: 1, side: 'A', track: 3 }, (s) => {
   s.key('F#', 'phrygian');
   const S = s.sections({ intro: 8, groove: 16, tease: 8, theme: 16, acid: 16, float: 8, build: 8, peak: 16, climax: 8, outro: 16 });
 

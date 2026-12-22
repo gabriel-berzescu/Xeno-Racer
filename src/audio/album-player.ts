@@ -136,7 +136,6 @@ export class AlbumPlayer {
   private node: PlayNode | null = null;
   private tracks: AlbumTrack[] = [];
   private byId = new Map<string, AlbumTrack>();
-  private albumName = '';
   private bag: ShuffleBag | null = null;
   private current: NowPlaying | null = null;
   /** Playing was asked for (start) and not undone (stop). */
@@ -333,7 +332,6 @@ export class AlbumPlayer {
       case 'ready':
         this.tracks = m.album;
         this.byId = new Map(m.album.map((t) => [t.id, t]));
-        this.albumName = m.name;
         this.beginSession();
         break;
       case 'error':
@@ -409,7 +407,7 @@ export class AlbumPlayer {
 
   private setCurrent(id: string | null): void {
     const t = id === null ? undefined : this.byId.get(id);
-    this.current = t ? { id: t.id, title: t.title, genre: t.genre, album: this.albumName } : null;
+    this.current = t ? { id: t.id, title: t.title, genre: t.genre, album: t.album } : null;
     if (this.current) this.lastTrack = this.current;
     this.onTrack?.(this.current);
   }

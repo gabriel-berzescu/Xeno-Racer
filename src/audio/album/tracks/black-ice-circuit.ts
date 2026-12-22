@@ -95,7 +95,7 @@ const bassRoot = (sym: string): number => {
   return r;
 };
 
-export default defineTrack({ id: 'black-ice-circuit', title: 'Black Ice Circuit', genre: 'Cyberpunk', bpm: 138, bars: 104, tail: 4 }, (s) => {
+export default defineTrack({ id: 'black-ice-circuit', title: 'Black Ice Circuit', genre: 'Cyberpunk', bpm: 138, bars: 104, tail: 4, album: 1, side: 'A', track: 7 }, (s) => {
   s.key('E', 'minor');
   const S = s.sections({ intro: 8, riff: 16, verse: 16, build: 8, drop: 16, breakdown: 8, build2: 8, drop2: 16, outro: 8 });
   if (HARMONY.length !== s.bars) throw new Error(`black-ice-circuit: ${HARMONY.length} chords for ${s.bars} bars`);

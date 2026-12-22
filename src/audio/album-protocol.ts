@@ -56,7 +56,7 @@ export type WorkerIn =
 
 export type WorkerOut =
   /** The worker is up and has read the album. */
-  | { type: 'ready'; album: AlbumTrack[]; name: string }
+  | { type: 'ready'; album: AlbumTrack[] }
   | { type: 'error'; message: string }
   /** About once a second while rendering: how much audio was rendered, and how long it took (for the debug stats). */
   | { type: 'load'; frames: number; ms: number };

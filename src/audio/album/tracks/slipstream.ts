@@ -180,7 +180,7 @@ const TEASE = 'G1:12 . . . . | A1:12 . . . . | F#1:12 . . . . | B1:8 . . . . . .
 const KICK_DROP = 'X.........x..... | X..x......x.....'; // on 1 and after the snare, never under it; the second bar pushes on the dotted eighth
 const KICK_TALK = 'X.........x..... | X.........x.....';
 
-export default defineTrack({ id: 'slipstream', title: 'Slipstream', genre: 'Melodic dubstep', bpm: 150, bars: 122, tail: 4 }, (s) => {
+export default defineTrack({ id: 'slipstream', title: 'Slipstream', genre: 'Melodic dubstep', bpm: 150, bars: 122, tail: 4, album: 1, side: 'A', track: 2 }, (s) => {
   s.key('D', 'major');
   const S = s.sections({ intro: 8, verse: 8, build: 8, drop: 16, breakdown: 16, build2: 8, drop2: 16, bridge: 8, build3: 8, drop3: 16, outro: 10 });
   const UP = 2; // the lift: build 3, drop 3 and the outro are a whole step up, in E major

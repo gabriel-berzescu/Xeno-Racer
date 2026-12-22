@@ -18,16 +18,23 @@
  *   ALBUM=1 ONLY=my-track SOLO=acid,bass ...   renders only those channels (files get a .solo-acid+bass suffix; the loudness gates are skipped)
  *   ALBUM=1 ONLY=my-track SPEC=1 BARS=16-24 ...   the spectrogram of bars 16 to 24 only (a zoom; combine with SOLO to see one channel)
  *   ALBUM=1 SR=44100 ...   renders at another sample rate
+ *   ALBUM=1 SIDE=1B ...   only the songs of one side of one album (album number, then side letter: 1A, 1B, 2A, 2B); works with the other switches
+ *   ALBUM=1 SIDE=1A MP3=1 ...   also encodes each song's WAV with ffmpeg (on PATH; LAME VBR, -q:a 0) to
+ *                                previews/album/vol<album>-side-<a|b>/<NN> <Title> (<Genre>).mp3, NN = its place in the side (00 = not placed
+ *                                yet); an older file of the same song under another number is removed first. Works with ONLY and SIDE, not
+ *                                with TRACK or SOLO; without ffmpeg it says so and carries on
  * In PowerShell set the variables first and clear them afterwards, they stay set in the session:
  *   $env:ALBUM='1'; $env:ONLY='my-track'; $env:AUTOTRIM='1'; $env:SPEC='1'; npx vitest run tests/probes/album-render.test.ts
  *   Remove-Item Env:ALBUM, Env:ONLY, Env:AUTOTRIM, Env:SPEC
  */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { TRACK_DEFS } from '../../src/audio/album';
 import soundCheck from '../../src/audio/album/sound-check';
-import type { TrackDef } from '../../src/audio/album/song';
+import { ALBUM_NAMES, type TrackDef } from '../../src/audio/album/song';
 import { LoudnessMeter, integratedFromBlocks, measure, truePeakLinear } from '../../src/audio/album/measure';
 import { BANDS, bandDb, renderAll, save, saveAlbumSpectrogram, saveWav, stereoStats, db } from '../../sandbox/album/lab/tools';
 
@@ -45,6 +52,39 @@ const ZOOM: { from: number; to: number } | null = (() => {
   return { from: Number(m[1]), to: Number(m[2]) };
 })();
 const PER_CHANNEL = process.env.BANDS === '1';
+// SIDE=1B: only the songs of that album and side
+const SIDE: { album: 1 | 2; side: 'A' | 'B' } | null = (() => {
+  const text = process.env.SIDE;
+  if (!text) return null;
+  const m = /^([12])([AB])$/i.exec(text.trim());
+  if (!m) throw new Error(`SIDE=${text}: write the album number and the side letter, for example SIDE=1B (1A, 1B, 2A or 2B)`);
+  return { album: Number(m[1]) as 1 | 2, side: m[2].toUpperCase() as 'A' | 'B' };
+})();
+const MP3 = process.env.MP3 === '1';
+
+/**
+ * Encodes the song's WAV to previews/album/vol<album>-side-<a|b>/<NN> <Title> (<Genre>).mp3 with ffmpeg (LAME VBR, -q:a 0), first removing
+ * a file of the same song under another number. Returns the line for the report; never throws (a missing or failing ffmpeg is reported).
+ */
+function encodeMp3(def: TrackDef, wav: string): string {
+  const { title, genre, side, track } = def.info;
+  const dir = `previews/album/vol${def.meta.album ?? 1}-side-${side.toLowerCase()}`;
+  const name = `${String(track).padStart(2, '0')} ${title} (${genre}).mp3`;
+  try {
+    mkdirSync(dir, { recursive: true });
+    for (const f of readdirSync(dir)) {
+      const m = /^\d{2} (.*) \([^()]*\)\.mp3$/.exec(f);
+      if (m && m[1] === title && f !== name) unlinkSync(`${dir}/${f}`);
+    }
+    const out = `${dir}/${name}`;
+    const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-codec:a', 'libmp3lame', '-q:a', '0', out], { encoding: 'utf8' });
+    if (r.error) return `  MP3: ffmpeg could not be run (${r.error.message}), so no MP3 was written`;
+    if (r.status !== 0 || !existsSync(out)) return `  MP3: ffmpeg failed (exit ${r.status}): ${(r.stderr ?? '').trim().split('\n')[0] ?? ''}`;
+    return `  MP3: ${out} (${(statSync(out).size / 1048576).toFixed(1)} MB)`;
+  } catch (e) {
+    return `  MP3: not written (${(e as Error).message})`;
+  }
+}
 // TRACK=<path>: probe a track file that is not part of the album (its default export must be a defineTrack(...) result)
 const EXTRA: TrackDef | undefined = RUN && process.env.TRACK ? ((await import(/* @vite-ignore */ pathToFileURL(resolve(process.env.TRACK)).href)) as { default: TrackDef }).default : undefined;
 
@@ -83,6 +123,7 @@ describe.skipIf(!RUN)('album render', () => {
   const defs: readonly TrackDef[] = EXTRA ? [EXTRA] : ONLY === soundCheck.info.id && !TRACK_DEFS.some((d) => d.info.id === ONLY) ? [soundCheck] : TRACK_DEFS;
   for (const def of defs) {
     if (!EXTRA && ONLY && def.info.id !== ONLY) continue;
+    if (!EXTRA && SIDE && (def.info.album !== ALBUM_NAMES[SIDE.album] || def.info.side !== SIDE.side)) continue;
     it(`renders ${def.info.id}`, () => {
       const lines: string[] = [];
       let offset = 0;
@@ -145,6 +186,10 @@ describe.skipIf(!RUN)('album render', () => {
       const seconds = r.frames / SR;
       const stats = measure(L, R, SR);
       saveWav(`previews/album/${stem}.wav`, L, R, SR);
+      let mp3Line = '';
+      if (MP3 && (EXTRA || SOLO)) mp3Line = `  MP3 is skipped with ${EXTRA ? 'TRACK' : 'SOLO'} (the MP3s are the album's songs, whole).`;
+      else if (MP3 && !TRACK_DEFS.includes(def)) mp3Line = `  MP3 is skipped: ${def.info.id} is not on the album.`;
+      else if (MP3) mp3Line = encodeMp3(def, `previews/album/${stem}.wav`);
       let specName = '';
       if (process.env.SPEC === '1') {
         // the whole track, or the bars of BARS=from-to (a zoom: the picture is as wide as ever, so the detail grows)
@@ -168,6 +213,7 @@ describe.skipIf(!RUN)('album render', () => {
       );
       lines.push(`  DC ${stats.dc[0].toExponential(1)} / ${stats.dc[1].toExponential(1)}   rms ${stats.rmsDb.toFixed(1)} dBFS   first/last sample ${L[0].toFixed(5)} / ${L[L.length - 1].toFixed(5)}`);
       lines.push(`  file: previews/album/${stem}.wav${specName ? ` and ${specName}` : ''}`);
+      if (mp3Line) lines.push(mp3Line);
       lines.push('\n  arrangement (bars, section, channels that play notes or hits in it):');
       lines.push(song.describe().split('\n').map((l) => `    ${l}`).join('\n'));
       if (process.env.CLASH === '1' || process.env.CLASH === '2') {

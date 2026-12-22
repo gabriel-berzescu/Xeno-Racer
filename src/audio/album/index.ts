@@ -22,6 +22,12 @@ export interface AlbumTrack {
   readonly bpm: number;
   /** Length in seconds. */
   readonly seconds: number;
+  /** The album the song is on, as the "now playing" card prints it after "Xeno-Racer": 'Vol. 1' (ALBUM_NAMES). */
+  readonly album: string;
+  /** The side of the album. */
+  readonly side: 'A' | 'B';
+  /** Its place in the side's running order, from 1; 0 when it is not placed yet. */
+  readonly track: number;
 }
 
 /** Renders one track from its start, a block at a time. */
@@ -32,8 +38,7 @@ export interface TrackRenderer {
   render(l: Float32Array, r: Float32Array, n: number): number;
 }
 
-/** The album's name, as the "now playing" card shows it. */
-export const ALBUM_NAME = 'Vol. 1';
+export { ALBUM_NAMES } from './song';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // the registry
@@ -43,14 +48,25 @@ const modules = import.meta.glob('./tracks/*.ts', { eager: true }) as Record<str
 
 const GENRE_ORDER = ['Cyberpunk', 'Goa trance', 'Melodic dubstep', 'Punk'];
 
-/** The track definitions, in album order (genre, then file name). */
+/**
+ * The track definitions, in album order: by album, then side, then the placed songs by their place in the side's running order, then the
+ * songs not placed yet (track 0) by genre and file name.
+ */
 export const TRACK_DEFS: readonly TrackDef[] = Object.entries(modules)
   .map(([path, m]) => ({ path, def: m.default }))
   .filter((x) => x.def && x.def.info)
   .sort((a, b) => {
-    const ga = GENRE_ORDER.indexOf(a.def.info.genre);
-    const gb = GENRE_ORDER.indexOf(b.def.info.genre);
-    return (ga < 0 ? 99 : ga) - (gb < 0 ? 99 : gb) || a.path.localeCompare(b.path);
+    const ia = a.def.info;
+    const ib = b.def.info;
+    const ga = GENRE_ORDER.indexOf(ia.genre);
+    const gb = GENRE_ORDER.indexOf(ib.genre);
+    return (
+      (a.def.meta.album ?? 1) - (b.def.meta.album ?? 1) ||
+      ia.side.localeCompare(ib.side) ||
+      (ia.track || 1e9) - (ib.track || 1e9) ||
+      (ga < 0 ? 99 : ga) - (gb < 0 ? 99 : gb) ||
+      a.path.localeCompare(b.path)
+    );
   })
   .map((x) => x.def);
 

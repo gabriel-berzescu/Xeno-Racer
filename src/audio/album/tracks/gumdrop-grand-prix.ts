@@ -360,7 +360,7 @@ const SHAKE = 'x.xxx.xxx.xxx.xx';
 const BOING = '. . . . . . . . C4 . A3 . F3 . C3 .'; // a tom run down an F chord under the fanfare's second half
 const BOING_B = '. . . . . . . . B3 . F#3 . D#3 . B2 .'; // the same down a B7 chord (drop 2)
 
-export default defineTrack({ id: 'gumdrop-grand-prix', title: 'Gumdrop Grand Prix', genre: 'Melodic dubstep', bpm: 150, bars: 120, tail: 4 }, (s) => {
+export default defineTrack({ id: 'gumdrop-grand-prix', title: 'Gumdrop Grand Prix', genre: 'Melodic dubstep', bpm: 150, bars: 120, tail: 4, album: 1, side: 'A', track: 4 }, (s) => {
   s.key('G', 'major');
   const S = s.sections({ intro: 8, verse: 8, build: 8, drop: 16, toybox: 8, build2: 8, drop2: 16, bridge: 16, build3: 8, drop3: 16, outro: 8 });
 

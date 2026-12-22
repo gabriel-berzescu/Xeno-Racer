@@ -437,7 +437,7 @@ const HAT_OFF = '..x...x...x...x.';
 const SHAKE = 'x.xxx.xxx.xxx.xx';
 const FILL = '............x.xX';
 
-export default defineTrack({ id: 'sodium-rain', title: 'Sodium Rain', genre: 'Melodic dubstep', bpm: 140, bars: 116, tail: 4.5 }, (s) => {
+export default defineTrack({ id: 'sodium-rain', title: 'Sodium Rain', genre: 'Melodic dubstep', bpm: 140, bars: 116, tail: 4.5, album: 1, side: 'A', track: 6 }, (s) => {
   s.key('B', 'minor');
   const S = s.sections({ intro: 8, verse: 16, build: 8, drop: 16, verse2: 8, breakdown: 8, bridge: 8, build2: 8, drop2: 16, finale: 8, outro: 12 });
 

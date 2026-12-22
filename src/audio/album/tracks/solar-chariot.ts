@@ -117,7 +117,7 @@ const SKY: SynthOpts = {
   attack: 0.02, decay: 0.5, sustain: 0.85, release: 0.5, glide: 0.02, glideMode: 'fingered', vibDepth: 12, vibRate: 5.6, vibDelay: 0.4, level: 4,
 };
 
-export default defineTrack({ id: 'solar-chariot', title: 'Solar Chariot', genre: 'Goa trance', bpm: 143, bars: 120, tail: 4 }, (s) => {
+export default defineTrack({ id: 'solar-chariot', title: 'Solar Chariot', genre: 'Goa trance', bpm: 143, bars: 120, tail: 4, album: 1, side: 'A', track: 9 }, (s) => {
   s.key('A', 'phrygian dominant');
   const S = s.sections({ intro: 8, groove: 16, theme: 16, journey: 16, float: 8, build: 8, peak: 16, climax: 16, outro: 16 });
 

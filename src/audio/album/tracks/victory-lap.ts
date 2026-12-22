@@ -202,7 +202,7 @@ const SWITCH_BASS = ['X---............', 'X---............'];
 const KICK_DROP = 'X.........x..... | X.....x...x.....';
 const KICK_VERSE = 'X.........x..... | X...............';
 
-export default defineTrack({ id: 'victory-lap', title: 'Victory Lap', genre: 'Melodic dubstep', bpm: 150, bars: 112, tail: 4 }, (s) => {
+export default defineTrack({ id: 'victory-lap', title: 'Victory Lap', genre: 'Melodic dubstep', bpm: 150, bars: 112, tail: 4, album: 1, side: 'A', track: 10 }, (s) => {
   s.key('Ab', 'major');
   const S = s.sections({ intro: 8, verse: 8, build: 8, drop: 16, break: 16, build2: 8, drop2: 16, switch: 8, finale: 16, outro: 8 });
 

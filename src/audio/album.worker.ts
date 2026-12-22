@@ -10,7 +10,7 @@
  *
  * Protocol: see album-protocol.ts.
  */
-import { ALBUM, ALBUM_NAME, createTrackRenderer } from './album';
+import { ALBUM, createTrackRenderer } from './album';
 import type { LinkDown, LinkUp, WorkerIn, WorkerOut } from './album-protocol';
 import { AlbumStreamer } from './album-stream';
 
@@ -81,7 +81,7 @@ function init(m: Extract<WorkerIn, { type: 'init' }>): void {
     onError: (id, e) => fail(`track ${id}`, e),
   });
   // (plain copies: the album's own objects are not ours to send)
-  post({ type: 'ready', album: ALBUM.map((t) => ({ id: t.id, title: t.title, genre: t.genre, bpm: t.bpm, seconds: t.seconds })), name: ALBUM_NAME });
+  post({ type: 'ready', album: ALBUM.map((t) => ({ id: t.id, title: t.title, genre: t.genre, bpm: t.bpm, seconds: t.seconds, album: t.album, side: t.side, track: t.track })) });
 }
 
 function schedule(ms: number): void {
