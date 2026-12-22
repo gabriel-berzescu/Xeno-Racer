@@ -236,7 +236,10 @@ export const alice: TrackDef = {
     marshals: ['Lily', 'Gnat', 'Tweedledum', 'Tweedledee', 'Wool', 'Humpty', 'Lion', 'Unicorn', 'Knight', 'Queen', 'Shaking', 'Waking'],
     lamps: [
       { from: m('main0', 420), to: m('Lily', -30), spacing: 38, side: 'L' },
-      { from: m('Lily', -20), to: m('main0', 250), spacing: 46, side: 'B', stagger: true },
+      { from: m('Lily', -20), to: m('Queen', -40), spacing: 46, side: 'B', stagger: true },
+      // (closer together in the wood: the crowns keep the galaxy's light off the road)
+      { from: m('Queen', -40), to: m('Waking/e', 20), spacing: 28, side: 'B', stagger: true },
+      { from: m('Waking/e', 20), to: m('main0', 250), spacing: 46, side: 'B', stagger: true },
     ],
     boards: [
       // (none before Lily: the poem's boards stand there)

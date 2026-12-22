@@ -16,7 +16,7 @@ export const aliceCountry = (board: BoardDef): CountryDef => ({
   board,
   reach: 1500,
   // the wood stands on the squares the road crosses between the Knight and Waking
-  keep: [{ files: [4.9, 8.08], ranks: [2.8, 4.48] }],
+  keep: [{ files: [5.0, 7.56], ranks: [2.69, 4.48] }],
   brooks: {
     width: 5.2,
     beside: [
