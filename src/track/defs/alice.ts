@@ -186,6 +186,8 @@ const terrain: TerrainParams = {
   lake: { x: -1280, z: 1272, rx: 104, rz: 130, rot: 0, level: 6.4, depth: 4, shore: 12 },
   // the far downs: the board goes up their flanks, and a square on a hillside can be seen from anywhere
   mountains: { start: 1050, full: 2900, amp: 330, scale: 2300 },
+  // a shallow vale along the right of the Red Queen, for her brook to lie in: from the cockpit the water is then a ribbon, not a line
+  bumpsAt: [60, 130, 200, 270, 340, 410, 480, 550, 620].map((d) => ({ at: m('S1', d), d: -36, r: 52, h: -2.8 })),
   reach: 100,
   falloff: 70,
 };
@@ -237,7 +239,7 @@ export const alice: TrackDef = {
       { from: m('Lily', -20), to: m('main0', 250), spacing: 46, side: 'B', stagger: true },
     ],
     boards: [
-      { at: m('Lily', -150), side: 'L', gap: 34, brand: 0 },
+      // (none before Lily: the poem's boards stand there)
       { at: m('Wool', 40), side: 'L', gap: 34, brand: 5 },
       { at: m('Knight', 40), side: 'L', gap: 36, brand: 7 },
     ],
