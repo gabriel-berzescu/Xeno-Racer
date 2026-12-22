@@ -9,7 +9,8 @@
  * sees a car change hands. Close to the eye the reflection goes over to plain silver, which the picture keeps for a blink on the other
  * side (FinalEffect.silver).
  *
- * The hoop is a plain ring of metal, to be restyled: `HOOP`.
+ * The hoop is a plain ring of bright metal, `HOOP`: nothing on it says who made it or how it works. The glass has a bevel round its
+ * edge (the fragment shader), so that it is seen to be a glass.
  */
 import { CircleGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderMaterial, TorusGeometry, Uniform, Vector2, Vector3, Vector4, type Texture, type WebGLRenderer } from 'three';
 import { Matrix4 } from 'three';
@@ -55,6 +56,7 @@ uniform float uSilver; // 0 a mirror .. 1 silver
 uniform vec3 uSky;
 uniform vec3 uHaze;
 uniform vec3 uPlate;
+uniform float uRadius;
 varying vec2 vP;
 varying vec3 vW;
 
@@ -71,6 +73,10 @@ void main() {
       col = mix(col, m * vec3(0.93, 0.955, 0.97), uLive);
     }
   }
+  // A bevel: the last three metres of the glass lean back a little and show the sky's own light instead of the road, and the whole of
+  // it has a breath of silver on it. From a way off the disc is then a thing with an edge and a face, not a hole in a hoop.
+  float rim = smoothstep(uRadius - 3.2, uRadius - 0.3, length(vP));
+  col = mix(mix(col, uPlate, 0.04), uPlate * 0.8 + col * 0.3, rim * 0.62);
   gl_FragColor = vec4(mix(col, uPlate, uSilver), 1.0);
 }
 `;
@@ -126,6 +132,7 @@ export class AliceMirror {
         uSky: new Uniform(new Vector3(0.3, 0.4, 0.5)),
         uHaze: new Uniform(new Vector3(0.5, 0.5, 0.5)),
         uPlate: new Uniform(new Vector3(0.6, 0.65, 0.7)),
+        uRadius: new Uniform(p.radius),
       },
       vertexShader: vertex,
       fragmentShader: fragment,
