@@ -2,7 +2,7 @@
  * The flute's measurements: tuning over each preset's register, the harmonics against the preset's table (and `hollow`), breath that follows
  * the pitch, the chiff of a tongued note against a slur, the scoop, brightness against breath pressure, the cost.
  *   node sandbox/album/run.mjs sandbox/album/lab/flute-lab.ts [section]
- * Sections: tuning harmonics breath chiff scoop bright cpu (default: all). The helpers are exported for tests/album-flute.test.ts.
+ * Sections: tuning harmonics breath chiff scoop bright articulation cpu (default: all). The helpers are exported for tests/album-flute.test.ts.
  *
  * The breath alone: at `human` 0 the tone is the same for every seed (its oscillator starts at phase 0 and nothing random moves it) while
  * the noise is seeded, so half the difference of two renders with different seeds is the noise of one render (in power: the two noises are
@@ -313,6 +313,54 @@ export function brightReport(name = 'concert-flute', note = 72, opts: FluteOpts 
   return { row: `${name} ${midiName(note)}${opts.breath === 0 ? '' : ' (with its breath)'}: centroid at velocity 1 ${c1.toFixed(0)} Hz, at 0.3 ${c03.toFixed(0)} Hz: ${oct.toFixed(2)} octaves`, octaves: oct };
 }
 
+/**
+ * 6b. Articulations: the tongue's dip on a repeated note (its lowest 4 ms against the 100 ms before), the overblown octave of an accent
+ * (the second harmonic against the fundamental in the first 70 ms, with the chiff against without it), and how long a slur takes to come
+ * within 20 cents of its note for each preset (`glide`).
+ */
+export function articulationReport(): string[] {
+  const rows: string[] = [];
+  {
+    const ctx = fluteCtx();
+    const x = play(new Flute(ctx, { preset: 'concert-flute', ...STILL, breath: 0, chiff: 0 }), ctx, [{ t: 0, kind: 'on', note: 72 }, { t: 0.5, kind: 'on', note: 72 }, { t: 1, kind: 'off', note: 72 }], 1.1);
+    let m = Infinity;
+    let at = 0;
+    for (let k = Math.round(0.5 * SR); k < 0.56 * SR; k += 96) {
+      const d = rmsDb(x, k, k + 192);
+      if (d < m) {
+        m = d;
+        at = k / SR - 0.5;
+      }
+    }
+    rows.push(`the tongue on a repeated note (concert-flute C5): the level dips ${(rmsDb(x, Math.round(0.4 * SR), Math.round(0.5 * SR)) - m).toFixed(1)} dB, lowest ${(at * 1000).toFixed(0)} ms after the new note`);
+  }
+  {
+    const h2 = (chiff: number): number => {
+      const ctx = fluteCtx();
+      const x = play(new Flute(ctx, { preset: 'concert-flute', ...STILL, breath: 0, chiff }), ctx, held(72, 0.8, FLAG.ACCENT, 1), 0.9);
+      const a = Math.round(0.01 * SR);
+      const b = Math.round(0.07 * SR);
+      return 20 * Math.log10(amplitudeAt(x, 2 * mtof(72), a, b) / amplitudeAt(x, mtof(72), a, b));
+    };
+    const on = h2(0.4);
+    const off = h2(0);
+    rows.push(`an accent's overblown octave (concert-flute C5, 10 to 70 ms): the 2nd harmonic ${on.toFixed(1)} dB against the fundamental, ${off.toFixed(1)} without the chiff (+${(on - off).toFixed(1)} dB)`);
+  }
+  const slur: string[] = [];
+  for (const name of Object.keys(FLUTE_PRESETS)) {
+    const [lo] = REGISTER[name];
+    const from = lo + 7;
+    const to = lo + 10;
+    const ctx = fluteCtx();
+    const x = play(new Flute(ctx, { preset: name, ...STILL, breath: 0 }), ctx, [{ t: 0, kind: 'on', note: from }, { t: 0.5, kind: 'on', note: to, flags: FLAG.SLIDE }, { t: 1.2, kind: 'off', note: to }], 1.3);
+    let reached = -1;
+    for (let k = 0; k < 60 && reached < 0; k++) if (Math.abs(cents(yinPitch(x, Math.round((0.5 + k * 0.01) * SR), 1920, 150, 2500), mtof(to))) < 20) reached = k * 10;
+    slur.push(`${name} ${reached} ms`);
+  }
+  rows.push(`a slur up a minor third comes within 20 cents of its note after (40 ms windows from the join): ${slur.join(', ')}`);
+  return rows;
+}
+
 /** 7. CPU: ms per second of audio (best of three), one flute with these notes held. */
 export function cpu(preset: string, notes: number[], seconds = 6, opts: FluteOpts = {}): number {
   let best = Infinity;
@@ -377,6 +425,10 @@ if (isMain) {
       console.log('   ' + brightReport(p, n).row);
       console.log('   ' + brightReport(p, n, {}).row);
     }
+  }
+  if (want('articulation')) {
+    console.log('6b. articulations');
+    for (const r of articulationReport()) console.log('   ' + r);
   }
   if (want('cpu')) {
     console.log('7. CPU (ms per second of audio, best of three)');

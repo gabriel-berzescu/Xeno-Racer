@@ -77,7 +77,11 @@ const CB = 8;
  */
 const CHIFF_PITCH = 0.25;
 const CHIFF_RISE = 0.0025;
-/** The overblown octave at the top of a hard attack: how much the second harmonic grows (x(1 + OB) at its peak, `chiff` 1, an accent). */
+/**
+ * The overblown octave at the top of a hard attack (an accent): how much the second harmonic grows, x(1 + OB) at its peak at `chiff` 1. It
+ * rises with the tone's attack, peaks where the attack ends and is gone a few attack times later: u e^(1 - u), u the time since the tone
+ * began over the attack.
+ */
 const OB = 3;
 /** Breath noise into the band-passes at `breath` 1 (against the tone's amplitude), the open air above 4 kHz, and the chiff's bursts. */
 const BREATH_K = 9;
@@ -188,6 +192,9 @@ class Pipe {
   chiffF = 0;
   chiffTau = 0.015;
   obF = 0;
+  /** When the tone of the current tongued note begins (s, in its age) and its attack time (s): the overblown octave follows them. */
+  toneAt = 0;
+  obT = 0.02;
   boostF = 0;
   scoopD = 0;
   scoopT = 0.1;
@@ -289,7 +296,7 @@ export class Flute extends ParamBase<typeof FLUTE_SPECS> implements Instrument {
       v.slideNote = note;
       v.glideF = 1;
       v.chiffF = p.chiff * (acc ? 2 : ghost ? 0.4 : 1);
-      v.obF = acc ? 1 : 0.25;
+      v.obF = acc ? 1 : 0;
       v.boostF = BOOST * (acc ? 2.5 : 1);
       v.scoopD = p.scoop * (1 + 0.2 * h * hashRand(b + 1));
       v.scoopT = clamp((0.1 + 0.03 * p.scoop) * (1 + 0.15 * h * hashRand(b + 2)), 0.08, 0.2);
@@ -301,12 +308,15 @@ export class Flute extends ParamBase<typeof FLUTE_SPECS> implements Instrument {
         v.stage = DIP_ST;
         v.dipFrom = v.E;
         v.dipN = 0;
+        v.toneAt = DIP_S;
       } else {
         // from silence (or nearly): the tone speaks a little after the chiff starts
         v.stage = ATTACK;
         v.e0 = v.E;
         v.ap = -Math.min(0.025, SPEAK_S * v.chiffF) * sr * v.apInc / CH;
+        v.toneAt = Math.min(0.025, SPEAK_S * v.chiffF);
       }
+      v.obT = Math.max(atk, 0.01);
       if (!v.active) {
         // a fresh pipe: its own randomness, the oscillator from phase 0 (the same tone for every seed at human 0), silence to ramp from
         v.vibPh = (hashRand(b + 3) + 1) * 0.5 * h;
@@ -521,7 +531,10 @@ export class Flute extends ParamBase<typeof FLUTE_SPECS> implements Instrument {
         g *= r;
       }
       // the overblown octave at the top of a hard attack
-      if (C > 0) w[1] *= 1 + OB * v.chiffF * v.obF * C;
+      if (v.obF > 0) {
+        const u = (t - v.toneAt) / v.obT;
+        if (u > 0 && u < 10) w[1] *= 1 + OB * v.chiffF * v.obF * u * Math.exp(1 - u);
+      }
       for (let j = 0; j < NH; j++) {
         let q = 0;
         for (let k = j; k < NH; k++) q += w[k] * UP[k * NH + j];
