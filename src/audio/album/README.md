@@ -426,6 +426,7 @@ automation paths and reports; otherwise it is called after the factory and a sec
 | `s.bassGuitar(...)` | `bass` | notes (mono) | A plucked-string model (picked or fingered) through a bass amp with compression, overdrive and an 8x10 cabinet. |
 | `s.voice(...)` | `voice` | notes and chords; a vowel per note with `{oo}` `{oh}` `{ah}` `{eh}` `{ee}` `{mm}` | Wordless singers: a formant singing synthesiser (vowels, not words). |
 | `s.brass(...)` | `brass` | notes and chords; `{fall}` and `{doit}` at the end of a note | Trumpets, trombones, french horns and a tuba, alone and in sections: FM brass in the classic way, a carrier and a modulator at the same frequency (the modulator with a little feedback of its own), the index following the loudness of every note so that a note is brighter exactly when it is louder, with an overshoot at the attack (the "blat"). |
+| `s.flute(...)` | `flute` | one line (`voices` 2-4: chords); `~` slurs, every other note is tongued | Flutes of several countries: a shakuhachi, a bansuri, a pan flute, a ney, a tin whistle, a concert flute, an ocarina. |
 <!-- /gen -->
 
 **Levels.** Every preset is calibrated so that, alone at channel `gain: 0`, it measures about the same loudness as its relatives
@@ -2438,6 +2439,59 @@ Presets:
 | `horns-epic` | Four french horns in unison, wide: the theme over a storm. Lines and open fifths, C3 to F5. | horn french, players 4, bright 1.1, blat 0.8, attack 0.12, decay 0.5, sustain 0.9, release 0.6, ensemble 10, spread 1, scatter 20, vibDepth 5, vibRate 5, vibDelay 0.8, scoop 0.3, breath 0.2, human 0.6 |
 | `tuba` | A tuba: low, round and short: the oom of an oom-pah (short notes on the beat), and slow bass lines. F1 to F3, one note at a time. | horn tuba, players 1, mode mono, bright 1, blat 0.8, attack 0.03, decay 0.25, sustain 0.6, release 0.1, vibDepth 0, scoop 0.3, breath 0.2, human 0.5 |
 | `plunger-trumpet` | A trumpet with a plunger: automate `wah` (0 closed, 1 open; set `wahLfo: 0` first), or leave its slow default LFO (a wah every two beats), for a talking, comic line. G3 to C6. | horn trumpet, mute plunger, players 1, mode legato, wah 0.5, wahLfo 0.5, wahRate 0.5, bright 1, blat 1, attack 0.03, decay 0.25, sustain 0.8, release 0.1, vibDepth 10, vibRate 5.5, vibDelay 0.4, scoop 0.6, breath 0.15, human 0.5 |
+<!-- /gen -->
+
+### Flute
+
+<!-- gen:instrument:flute -->
+Flutes of several countries: a shakuhachi, a bansuri, a pan flute, a ney, a tin whistle, a concert flute, an ocarina. A tone of eight harmonics (from pure to reedy with `tone`, the even ones weakened by `hollow`) that brightens with the breath pressure, breath noise that follows the pitch, and the chiff of a tongued note: a burst of breath, an overshoot of pitch and brightness, on an accent a moment of the octave. A slur (`~`) glides without any of it.
+
+Example (`S.drop` is a section declared with `s.sections({ ... })`):
+
+```ts
+s.flute('bansuri', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - D5~ - C5 - . .'), S.drop); // the slurs glide, the rest are tongued
+s.flute('tin-whistle', { reverb: 0.15 }).play(s.notes('D6 - F#6 - A6 - D7 - E6 D6~ - - B5 - A5 -', { res: 8 }), S.drop); // eighths at res 8; E6 is a cut, a 32nd slurred into D6
+```
+
+- Tonguing and slurs are the flute's whole expression. Every note is tongued (its chiff, its `scoop`, and when it follows a sounding note a short dip of the air) unless it carries `~` and follows the note before directly: then it is slurred, gliding to its pitch in `glide` s with no chiff and no new attack (the vibrato goes on). Ornaments (cuts, taps, the bansuri's slides) are short grace notes slurred into the main note.
+- `!` a hard, breathy attack: twice the chiff, a burst of breath, a moment of the overblown octave, a quicker attack. `?` half breath: quieter and purer, with as much breath as a full note. `{stac}` (or `'`) short: at most 0.1 s, with a release of at most 0.04 s.
+- Velocity is breath pressure: it raises the level and the brightness together (`@0.4` soft and nearly pure, `@1` bright, near overblowing). `human` (0..1) scales everything random (the vibrato's irregularity, a slow drift, the scoops); 0 is a machine.
+- Mono: the channel strip pans it (`pan` in the mix options).
+
+| option | meaning |
+|---|---|
+| `voices` | 1 (the default): one line, a new note stops the one before and `~` slurs; 2-4: that many pipes, for chords and duets (every note tongued, `~` ignored) |
+
+Parameters (all automatable; also usable as options):
+
+| parameter | default | range | unit | what it does |
+|---|---|---|---|---|
+| `level` | 0 | -40 .. 24 | dB | Trim in dB on top of the preset's calibrated loudness (0 = as calibrated; the fader is the channel's `gain` in the mix). |
+| `tone` | 0.6 | 0 .. 1 |  | The tone from pure (0: nearly a sine, the ocarina) to reedy (1: the ney): how fast the harmonics fall, 28 dB a harmonic at 0, 4 at 1, at velocity 0.8. Breath pressure (velocity, the envelope, the vibrato) moves it. |
+| `hollow` | 0 | 0 .. 1 |  | Weakens the even harmonics: a stopped pipe (the pan flute). At 1 every even harmonic is 20 dB under the odd one above it. |
+| `breath` | 0.2 | 0 .. 1 |  | Breath noise: band-passed round the fundamental and its next two harmonics (it follows the pitch), and a little open air above 4 kHz. Strongest at the start of a tongued note. 1 is about 4 dB under the tone. |
+| `chiff` | 0.4 | 0 .. 1 |  | The chiff of a tongued note: a burst of breath noise in its first 20 to 60 ms, a brief overshoot of pitch (up to 25 cents) and brightness, and on an accent a moment of the octave (overblowing). A slurred note has none. |
+| `attack` | 0.04 | 0.002 .. 2 | s | The breath's attack: level and brightness rise together (a smooth curve, from a pure tone to the full one). |
+| `release` | 0.12 | 0.01 .. 4 | s | The breath's release after the note ends (the tone darkens as it fades). |
+| `vibDepth` | 15 | 0 .. 100 | cents | Breath vibrato depth, with a matching small tremolo (20 cents moves the level 6 %, and the brightness with it). It fades in over 0.4 s after `vibDelay`. |
+| `vibRate` | 5 | 0.5 .. 10 | Hz | Vibrato speed (a little irregular, by `human`). |
+| `vibDelay` | 0.3 | 0 .. 3 | s | Time from a tongued note's start before the vibrato fades in (a slur does not restart it). |
+| `scoop` | 0 | 0 .. 5 | semitones | Every tongued note begins this far below its pitch and rises into it over 80 to 200 ms (the shakuhachi's scoop; a slurred note glides instead). |
+| `glide` | 0.06 | 0.005 .. 1.5 | s | How long a slur (`~`) takes to glide to its pitch (to within about 5 % of the interval): long for the bansuri's and the ney's slides, short for a finger change. |
+| `bend` | 0 | -24 .. 24 | semitones | Pitch bend of the whole instrument (automatable). |
+| `human` | 0.5 | 0 .. 1 |  | Scales everything random: the vibrato's irregular rate and depth, a slow drift of pitch (up to 4 cents), the spread of the scoops. 0 is a machine. |
+
+Presets:
+
+| preset | what it is for | its settings (the rest are the defaults) |
+|---|---|---|
+| `shakuhachi` | Much breath, a strong chiff, a scoop from a semitone below, a deep slow vibrato that arrives late: the lonely cry. Slow phrases with rests, D4 to D6; `!` for its burst. | tone 0.65, hollow 0.15, breath 0.7, chiff 0.75, attack 0.05, release 0.2, vibDepth 35, vibRate 4.2, vibDelay 0.6, scoop 1, glide 0.12, human 0.6 |
+| `bansuri` | Warm and round, a little breath, long slides (`~`), a gentle vibrato: the lead of a raga. A3 to A5. | tone 0.6, hollow 0.1, breath 0.3, chiff 0.35, attack 0.06, release 0.2, vibDepth 18, vibRate 5, vibDelay 0.4, scoop 0, glide 0.25, human 0.5 |
+| `pan-flute` | Hollow (a stopped pipe: weak even harmonics), very breathy, a soft chiff, no slides: short, airy notes. G4 to G6. | tone 0.7, hollow 0.85, breath 0.65, chiff 0.6, attack 0.04, release 0.15, vibDepth 8, vibRate 5.5, vibDelay 0.3, scoop 0, glide 0.04, human 0.5 |
+| `ney` | Reedy and very breathy, between a note and the air round it, long slides (`~`): the Middle East (`phrygian dominant`, `harmonic minor`). A3 to A5. | tone 0.9, hollow 0, breath 0.85, chiff 0.5, attack 0.08, release 0.25, vibDepth 22, vibRate 5, vibDelay 0.5, scoop 0.3, glide 0.3, human 0.6 |
+| `tin-whistle` | Pure and bright, quick, almost no breath, a crisp chiff: jigs and reels, ornaments as very short slurred grace notes. D5 to D7; carries over a dense mix. | tone 0.6, hollow 0, breath 0.08, chiff 0.7, attack 0.012, release 0.06, vibDepth 10, vibRate 6, vibDelay 0.35, scoop 0, glide 0.015, human 0.4 |
+| `concert-flute` | Balanced: a clear tone, light breath, an even vibrato. Melodies C4 to C7; the one that carries over a dense mix. | tone 0.7, hollow 0, breath 0.2, chiff 0.4, attack 0.04, release 0.15, vibDepth 16, vibRate 5.2, vibDelay 0.15, scoop 0, glide 0.06, human 0.4 |
+| `ocarina` | Nearly a sine, round, no breath, a soft start: a toy, a child's tune. C5 to C7. | tone 0.05, hollow 0.5, breath 0, chiff 0.1, attack 0.06, release 0.12, vibDepth 6, vibRate 5, vibDelay 0.4, scoop 0, glide 0.05, human 0.3 |
 <!-- /gen -->
 
 ## Reference B. Insert effects: parameters

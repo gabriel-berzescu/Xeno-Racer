@@ -31,9 +31,10 @@ export const SOUND_CHECK_MAP = [
   { name: 'sidechain', bar: 37, bars: 2, what: 'pad pumping under a four-on-the-floor kick' },
   { name: 'voice', bar: 39, bars: 8, what: 'the voice, preset by preset: three choirs, monks, a soloist and the breathy one, a robot, vocal chops, chopped chords, a gang shout, a whoa, overtone singing' },
   { name: 'brass', bar: 47, bars: 10, what: 'the brass, preset by preset: a trumpet fanfare, trumpet stabs with a fall, the muted soloist, a trombone slide, trombone chords, the ska horn section, a french horn, the epic horns, a tuba oom-pah, the plunger trumpet' },
+  { name: 'flute', bar: 57, bars: 7, what: 'the flute, preset by preset: the shakuhachi\'s cry, a bansuri\'s slides, short pan flute notes, a ney in phrygian dominant, a tin whistle reel with a cut, a concert flute melody, an ocarina tune' },
 ] as const;
 
-export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 57, tail: 3.5 }, (s) => {
+export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Test', bpm: 140, bars: 64, tail: 3.5 }, (s) => {
   s.key('A', 'minor');
   s.setMaster({ trim: 3.0 }); // found with the probe's AUTOTRIM=1: integrated about -14 LUFS
   s.setReverb({ time: 2.4, return: -9 });
@@ -240,4 +241,15 @@ export default defineTrack({ id: 'sound-check', title: 'Sound Check', genre: 'Te
   bc('horns-epic', { reverb: 0.35 }).play(s.notes('A3 - - - - - E4 - D4 - C4 - A3 - . .'), b0 + 7, 1);
   bc('tuba', { reverb: 0.1 }).play(s.notes('A1 . . . E2 . . . A1 . . . E2 . . .'), b0 + 8, 1); // oom on the beats
   bc('plunger-trumpet').play(s.notes('E4 - - - G4 - - - A4 - - - G4 - . .'), b0 + 9, 1); // the wah LFO talks
+
+  // ── the flute, preset by preset (the order of the preset table) ───────────
+  const f0 = T.flute.bar;
+  const fl = (preset: string, mix: Record<string, number> = {}) => s.flute(preset, { name: preset, gain: 0, reverb: 0.25, ...mix });
+  fl('shakuhachi', { reverb: 0.4 }).play(s.notes('D5! - - - - - - - F5 - - - E5~ - . .'), f0, 1); // the burst, then E5~ slurs down from F5
+  fl('bansuri', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - D5~ - C5 - . .'), f0 + 1, 1); // long slides
+  fl('pan-flute', { reverb: 0.3 }).play(s.notes("G5' . A5' . B5 - D6 - B5' . A5' . G5 - . ."), f0 + 2, 1); // short, airy notes
+  fl('ney', { reverb: 0.4 }).play(s.notes('A4 - - Bb4~ - - C#5 - - D5~ - - - - . .'), f0 + 3, 1); // phrygian dominant, slurred
+  fl('tin-whistle', { reverb: 0.15 }).play(s.notes('D6 - E6 - F#6 - D6 - A6 - - - F#6 - - - G6 - F#6 - A6 G6 F#6~ - - - E6 - D6 - . .', { res: 8 }), f0 + 4, 1); // G6 F#6~ is a cut
+  fl('concert-flute').play(s.notes('E5 - - - A5 - - - G5 - F5 - E5 - . .'), f0 + 5, 1);
+  fl('ocarina').play(s.notes('C6 - D6 - E6 - C6 - G6 - - - E6 - . .'), f0 + 6, 1); // a child's tune
 });

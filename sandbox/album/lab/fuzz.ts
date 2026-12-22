@@ -24,6 +24,7 @@ const FEATURES: Record<string, Record<string, unknown>> = {
   synth: { click: 0.8, glideMode: 'fingered' },
   voice: { singers: 8, mode: 'legato', onset: 'h', voiceType: 'bass' },
   brass: { players: 6, octaves: [0, -12, 12], mute: 'plunger', mode: 'legato', horn: 'tuba' },
+  flute: { voices: 4 },
 };
 let bad = 0;
 let runs = 0;

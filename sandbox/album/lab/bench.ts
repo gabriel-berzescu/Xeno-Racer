@@ -16,6 +16,8 @@ import { DarkBass, GrowlBass, AcidBass, ReeseBass } from '../../../src/audio/alb
 import { MasterBus } from '../../../src/audio/album/mixer';
 import { Voice } from '../../../src/audio/album/instruments/voice';
 import { Brass } from '../../../src/audio/album/instruments/brass';
+import { Flute } from '../../../src/audio/album/instruments/flute';
+import type { FluteOpts } from '../../../src/audio/album/instruments/flute';
 
 const sr = 48000;
 const SEG = 64;
@@ -213,3 +215,21 @@ brassBench('brass horn-section, 3-note chord (18 players)', 'horn-section', [67,
 brassBench('brass horns-epic, 2 notes (8 players)', 'horns-epic', [57, 64]);
 brassBench('brass muted-trumpet, mono', 'muted-trumpet', [69]);
 brassBench('brass plunger-trumpet, mono with the wah', 'plunger-trumpet', [67]);
+
+// the flute: one line (the usual case), and four pipes holding a chord. Warmed up first, like the brass.
+{
+  const w = new Flute({ ...ctx, transport: new Transport() }, 'concert-flute');
+  w.noteOn(72, 0.8, 0, 0);
+  const l = new Float64Array(SEG);
+  const r = new Float64Array(SEG);
+  for (let i = 0; i < (2 * sr) / SEG; i++) w.process(l, r, SEG);
+}
+function fluteBench(label: string, preset: string | FluteOpts, notes: number[]): void {
+  const f = new Flute({ ...ctx, transport: new Transport() }, preset);
+  for (const nt of notes) f.noteOn(nt, 0.8, 0, 0);
+  time(label, 8, (l, r, n) => f.process(l, r, n));
+}
+fluteBench('flute concert-flute, one note', 'concert-flute', [72]);
+fluteBench('flute shakuhachi, one note', 'shakuhachi', [74]);
+fluteBench('flute ocarina, one note (no breath)', 'ocarina', [84]);
+fluteBench('flute concert-flute with voices 4, a 4-note chord', { preset: 'concert-flute', voices: 4 }, [60, 64, 67, 72]);

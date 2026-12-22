@@ -1,6 +1,6 @@
 /**
  * A deliberately dense track for speed and headroom tests: about a dozen busy channels at once (drums, bass, pad, chords,
- * arp, lead, acid, guitars, a choir, a horn section) with reverb, delay, sidechain and a master chain: what a full composition asks of the engine.
+ * arp, lead, acid, guitars, a choir, a horn section, a flute) with reverb, delay, sidechain and a master chain: what a full composition asks of the engine.
  */
 import { defineTrack, fx } from '../../../src/audio/album/song';
 
@@ -50,5 +50,7 @@ export function stressTrack(bars = 16, bpm = 128) {
     choir.play(s.chords(prog, { octave: 3, lead: true }), 0, bars);
     const horns = s.brass('horn-section', { gain: -10, reverb: 0.15 });
     horns.play(s.notes('. . A4! . . . A4 . C5 . A4 . E5{fall} - . .'), 0, bars);
+    const flute = s.flute('concert-flute', { gain: -8, reverb: 0.25, delay: 0.1 });
+    flute.play(s.notes('E5 - - - A5 - G5~ - E5 - - - D5 - C5~ -'), 0, bars);
   });
 }

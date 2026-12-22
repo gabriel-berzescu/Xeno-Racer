@@ -12,6 +12,7 @@ import { IMPACT_PRESETS, IMPACT_SPECS, RISER_PRESETS, RISER_SPECS, ZAP_PRESETS, 
 import { SYNTH_PRESETS, SYNTH_SPECS } from './instruments/synth';
 import { VOICE_PRESETS, VOICE_SPECS } from './instruments/voice';
 import { BRASS_PRESETS, BRASS_SPECS } from './instruments/brass';
+import { FLUTE_PRESETS, FLUTE_SPECS } from './instruments/flute';
 import { AMP_SPECS, CHORUS_SPECS, CRUSH_SPECS, DELAY_SPECS, DRIVE_SPECS, FILTER_SPECS, GATE_SPECS, PHASER_SPECS, PUMP_SPECS, REVERB_FX_SPECS, WIDEN_SPECS } from './fx';
 import { DELAY_RETURN_SPECS, DUCK_SPECS, MASTER_SPECS, REVERB_RETURN_SPECS, STRIP_SPECS } from './mixer';
 
@@ -372,6 +373,24 @@ export const CATALOG: InstrumentDoc[] = [
       'In `mode: \'legato\'` (the `trumpet`, `muted-trumpet`, `trombone`, `french-horn` and `plunger-trumpet` presets) `~` on a note that follows another directly slurs into it: no new attack, no blat, no scoop, a glide of `glide` s (at least 60 ms; the trombone\'s is 0.18 s). In the poly default every note is tongued.',
       '`bright` scales the FM index (0 a sine, 2 blaring); velocity raises both the level and the index, so `@0.4` is soft and dark, `@1` loud and brassy. `human` (0..1) scales everything random; 0 is a machine.',
       'The plunger: `mute: \'plunger\'` with `wah` 0 (closed, dark) to 1 (open). Automate `wah` (set `wahLfo: 0` first), or leave the `plunger-trumpet` preset\'s LFO (a wah every two beats, `wahRate` in cycles per beat).',
+    ],
+  },
+  {
+    factory: 'flute',
+    channel: 'flute',
+    plays: 'one line (`voices` 2-4: chords); `~` slurs, every other note is tongued',
+    example: 's.flute(\'bansuri\', { reverb: 0.3, delay: 0.15 }).play(s.notes(\'A4 - - - C5~ - - - E5 - D5~ - C5 - . .\'), S.drop); // the slurs glide, the rest are tongued\ns.flute(\'tin-whistle\', { reverb: 0.15 }).play(s.notes(\'D6 - F#6 - A6 - D7 - E6 D6~ - - B5 - A5 -\', { res: 8 }), S.drop); // eighths at res 8; E6 is a cut, a 32nd slurred into D6',
+    title: 'Flute',
+    summary:
+      'Flutes of several countries: a shakuhachi, a bansuri, a pan flute, a ney, a tin whistle, a concert flute, an ocarina. A tone of eight harmonics (from pure to reedy with `tone`, the even ones weakened by `hollow`) that brightens with the breath pressure, breath noise that follows the pitch, and the chiff of a tongued note: a burst of breath, an overshoot of pitch and brightness, on an accent a moment of the octave. A slur (`~`) glides without any of it.',
+    specs: FLUTE_SPECS,
+    options: [['voices', '1 (the default): one line, a new note stops the one before and `~` slurs; 2-4: that many pipes, for chords and duets (every note tongued, `~` ignored)']],
+    presets: FLUTE_PRESETS,
+    notes: [
+      'Tonguing and slurs are the flute\'s whole expression. Every note is tongued (its chiff, its `scoop`, and when it follows a sounding note a short dip of the air) unless it carries `~` and follows the note before directly: then it is slurred, gliding to its pitch in `glide` s with no chiff and no new attack (the vibrato goes on). Ornaments (cuts, taps, the bansuri\'s slides) are short grace notes slurred into the main note.',
+      '`!` a hard, breathy attack: twice the chiff, a burst of breath, a moment of the overblown octave, a quicker attack. `?` half breath: quieter and purer, with as much breath as a full note. `{stac}` (or `\'`) short: at most 0.1 s, with a release of at most 0.04 s.',
+      'Velocity is breath pressure: it raises the level and the brightness together (`@0.4` soft and nearly pure, `@1` bright, near overblowing). `human` (0..1) scales everything random (the vibrato\'s irregularity, a slow drift, the scoops); 0 is a machine.',
+      'Mono: the channel strip pans it (`pan` in the mix options).',
     ],
   },
 ];

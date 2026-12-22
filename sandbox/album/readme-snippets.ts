@@ -296,57 +296,63 @@ export function readmeSnippets(p: ReadmePrelude, mark: (block: number) => void):
     s.brass('muted-trumpet', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - - - D5 - - -'), S.drop);
   }
 
-  mark(42); // example: fx.drive
+  mark(42); // example: s.flute
+  {
+    s.flute('bansuri', { reverb: 0.3, delay: 0.15 }).play(s.notes('A4 - - - C5~ - - - E5 - D5~ - C5 - . .'), S.drop); // the slurs glide, the rest are tongued
+    s.flute('tin-whistle', { reverb: 0.15 }).play(s.notes('D6 - F#6 - A6 - D7 - E6 D6~ - - B5 - A5 -', { res: 8 }), S.drop); // eighths at res 8; E6 is a cut, a 32nd slurred into D6
+  }
+
+  mark(43); // example: fx.drive
   {
     s.darkBass('darksynth-bass', { fx: [fx.drive({ mode: 'tube', drive: 14 })] }).play(s.notes('A1:8 C2:8'), S.drop);
   }
 
-  mark(43); // example: fx.chorus
+  mark(44); // example: fx.chorus
   {
     s.synth('supersaw-pad', { fx: [fx.chorus({ rate: 0.4, depth: 5 })] }).play(s.chords('Am', { octave: 3 }), S.drop);
   }
 
-  mark(44); // example: fx.phaser
+  mark(45); // example: fx.phaser
   {
     s.synth('warm-pad', { fx: [fx.phaser({ stages: 6, rate: 0.2 })] }).play(s.chords('Am', { octave: 3 }), S.drop);
   }
 
-  mark(45); // example: fx.crusher
+  mark(46); // example: fx.crusher
   {
     s.synth('square-lead', { fx: [fx.crusher({ bits: 8, rate: 4 })] }).play(s.notes('A4:8 E5:8'), S.drop);
   }
 
-  mark(46); // example: fx.widener
+  mark(47); // example: fx.widener
   {
     s.synth('supersaw-pad', { fx: [fx.widener({ width: 1.5 })] }).play(s.chords('Am', { octave: 3 }), S.drop);
   }
 
-  mark(47); // example: fx.gate
+  mark(48); // example: fx.gate
   {
     s.synth('supersaw-pad', { fx: [fx.gate({ pattern: 'x.xx.x.x', res: 4 })] }).play(s.chords('Am', { octave: 3 }), S.drop);
   }
 
-  mark(48); // example: fx.pump
+  mark(49); // example: fx.pump
   {
     s.synth('supersaw-chord', { fx: [fx.pump({ pattern: 'x...x...x...x...', depth: 0.8, release: 0.3 })] }).play(s.chords('Am | F', { octave: 3 }), S.drop);
   }
 
-  mark(49); // example: fx.filter
+  mark(50); // example: fx.filter
   {
     s.synth('saw-lead', { fx: [fx.filter({ mode: 'lp', cutoff: 800, lfoRate: 0.5, lfoDepth: 2 })] }).play(s.notes('A3:8 E3:8'), S.drop);
   }
 
-  mark(50); // example: fx.delay
+  mark(51); // example: fx.delay
   {
     s.synth('pluck', { fx: [fx.delay({ time: '1/8.', feedback: 0.4 })] }).play(s.notes('A4 . . . . . . . E5 . . . . . . .'), S.drop);
   }
 
-  mark(51); // example: fx.reverb
+  mark(52); // example: fx.reverb
   {
     s.snare('darksynth-snare', { fx: [fx.reverb({ gated: true })] }).play(s.hits('....X.......X...'), S.drop);
   }
 
-  mark(52); // example: fx.amp
+  mark(53); // example: fx.amp
   {
     s.synth('saw-lead', { fx: [fx.amp({ gain: 0.8, cab: '4x12' })] }).play(s.notes('A3:8 E3:8'), S.drop);
   }
@@ -354,4 +360,4 @@ export function readmeSnippets(p: ReadmePrelude, mark: (block: number) => void):
 }
 
 export const SNIPPET_BLOCKS = 19;
-export const EXAMPLE_BLOCKS = 33;
+export const EXAMPLE_BLOCKS = 34;
