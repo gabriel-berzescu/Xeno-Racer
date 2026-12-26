@@ -264,6 +264,8 @@ npm test           # vitest: physics, AI, handling, tracks, session, UI, audio, 
 npm run typecheck
 ```
 
+- The whole suite takes six to twelve minutes, three quarters of it in a dozen files that drive whole laps and races. `npx vitest run --changed` runs only the tests that your uncommitted changes can reach by their imports (`--changed main`: everything since main). A push to main is tested the same way before it is published (`.github/workflows/pages.yml`), and the whole suite runs on the night after a day with commits (`tests.yml`). `src/core/contracts.ts` holds types only, so that a change to it re-runs nothing: the type check is what covers it.
+
 - The version is written in one place, `package.json`; the title screen and the credits read it from there. Bump it with `npm version patch` (or `minor`, `major`), which also updates `package-lock.json`.
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) describes the subsystems and the shared contracts in `src/core`.
 - `sandbox/*.html` holds standalone labs for the car models, tracks, rendering, audio and UI.

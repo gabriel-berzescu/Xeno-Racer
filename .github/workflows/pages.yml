@@ -1,5 +1,12 @@
 # Publishes the game to GitHub Pages (https://gabriel-berzescu.github.io/Xeno-Racer/) on every push to main: the same static build
-# play.bat serves, built for the repository's subfolder. Nothing deploys unless the type check and the tests pass.
+# play.bat serves, built for the repository's subfolder. Nothing deploys unless the type check passes, and with it the tests the push
+# can reach.
+#
+# Which tests those are: `vitest --changed` follows the imports from the files changed since the last push to the tests that load them.
+# A change to a menu runs the menus' tests and is live in a few minutes; a change to the physics, the AI, a circuit or a car runs every
+# lap and race, a quarter of an hour of them. The whole suite runs in tests.yml on the night after a day with commits, and here when the
+# run is started by hand.
+#
 # A pull request into main runs the same checks without deploying: `build` is the status check main's ruleset asks for before a merge.
 name: Pages
 
@@ -23,13 +30,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # (the whole history: the tests are chosen by what changed since the commit main was at before the push)
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx tsc --noEmit
-      - run: npm test
+      - name: Tests the change can reach
+        env:
+          # (what the push replaced; for a pull request, the commit of main it is compared with)
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "Changed since $BEFORE:"
+            git diff --stat "$BEFORE" HEAD | tail -n 1
+            npx vitest run --changed "$BEFORE" --passWithNoTests
+          else
+            # (started by hand, or no earlier commit to compare with: a new branch, a rewritten history)
+            echo "The whole suite"
+            npm test
+          fi
       - run: npx vite build --base=/${{ github.event.repository.name }}/
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5

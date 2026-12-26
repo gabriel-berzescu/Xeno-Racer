@@ -1,0 +1,38 @@
+# The whole test suite, on the night after a day with commits, and whenever it is started by hand.
+#
+# pages.yml runs, on a push, only the tests the push can reach by its imports. That is nearly always all that can break. This is the net
+# under it: every lap and every race, whatever was changed, so that what slipped through is known the next morning and not weeks later.
+# It publishes nothing. A night that fails is reported by GitHub to whoever last changed this file.
+name: Tests
+
+on:
+  schedule:
+    # (02:23 UTC: off the hour, when the shared runners are less busy)
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  whole-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: fresh
+        name: Is there anything new to test?
+        run: |
+          # (the newest commit is under 25 hours old, or somebody asked: else the last night already tested this very code)
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$age" -lt 90000 ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; echo "Nothing new since the last night."; fi
+      - if: steps.fresh.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.fresh.outputs.run == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.fresh.outputs.run == 'true'
+        run: npx tsc --noEmit
+      - if: steps.fresh.outputs.run == 'true'
+        run: npm test

@@ -1,7 +1,7 @@
 # Xeno-Racer — architecture
 
-A realistic racing game for the browser, built to be played with a gamepad (any pad the browser
-reports with the `standard` mapping: the Xbox layout). TypeScript + Vite + three.js (WebGL2), with a custom
+A driving simulation for the browser, played on a gamepad (any pad the browser reports with the
+`standard` mapping: the Xbox layout) or on the keyboard, by one player or two. TypeScript + Vite + three.js (WebGL2), with a custom
 vehicle-dynamics engine running at a fixed 1000 Hz.
 
 Reference machine, for which the budgets below are set and on which the measurements in this document were
