@@ -8,7 +8,7 @@ export interface PaddockPane {
   prompts(): Prompt[];
   /** The tab opens. */
   show(): void;
-  /** The best laps changed. */
+  /** The best laps, the songs or what is playing changed. */
   refresh(): void;
   nav(n: InputFrame['nav']): void;
 }

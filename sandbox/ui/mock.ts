@@ -2,7 +2,7 @@
  * Mock data for the UI sandbox: fictional tracks, a procedural circuit for the minimap, and an animated
  * HudState driven by a curvature-based speed profile (so speed, gears, g-forces and tire load look right).
  */
-import type { HudState, HudStanding, KeyboardHalf, MinimapTrack, PlayersInfo, RaceResultEntry, RaceResults, Seat, SeatDevice, TrackInfo, UIIntent } from '../../src/core/contracts';
+import type { AlbumSong, HudState, HudStanding, JukeboxInfo, KeyboardHalf, MinimapTrack, PlayersInfo, RaceResultEntry, RaceResults, Seat, SeatDevice, TrackInfo, UIIntent } from '../../src/core/contracts';
 import { SEAT_COLOR } from '../../src/core/split';
 
 export const MOCK_TRACKS: TrackInfo[] = [
@@ -25,7 +25,7 @@ export const MOCK_TRACKS: TrackInfo[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The Paddock: a full calendar, a player's best laps
+// The Paddock: a full calendar, a player's best laps, the albums
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** As many circuits as the game has, by the game's names (the Records table has to fit them). */
@@ -45,6 +45,28 @@ export function mockBestLaps(tracks: readonly TrackInfo[], carIds: readonly stri
     });
   });
   return best;
+}
+
+const SIDES: [album: string, side: 'A' | 'B', titles: string[]][] = [
+  ['Vol. 1', 'A', ['Redline Protocol', 'Slipstream', 'Third Eye Highway', 'Gumdrop Grand Prix', 'Flat Out', 'Sodium Rain', 'Black Ice Circuit', 'Storm Chaser', 'Solar Chariot', 'Victory Lap']],
+  ['Vol. 1', 'B', ['Neon Overdrive', 'Harbour Chicane', 'Switchback Sutra', 'Blue Hour', 'Mammoth', 'Late Braker', 'Orbital Resonance', 'Ghost Lap', 'Home Straight', 'Photo Finish']],
+  ['Vol. 2', 'A', ['Radio Check', 'Raga for a Rolling Start', 'Stop-Go Penalty', 'Lantern District', 'Rubber Duck Rally', 'Sârba Turbo', 'Campfire at Turn Six', 'Safety Car', 'Paddock Kids', 'Champagne Shower']],
+  ['Vol. 2', 'B', ['Seventh Gear', "Marshals' Jig", 'Empty Grandstands', 'Trading Paint', 'Five-Minute Day', 'Stomp the Kerbs', 'Halcyon Tide', 'Twelve Cylinders', 'Nine Shades', 'Edge of the World']],
+];
+const GENRES = ['Cyberpunk', 'Goa trance', 'Melodic dubstep', 'Punk'];
+export const MOCK_SONGS: AlbumSong[] = SIDES.flatMap(([album, side, titles]) =>
+  titles.map((title, i) => ({ id: title.toLowerCase().replace(/[^a-z]+/g, '-'), title, genre: GENRES[i % 4], seconds: 171 + ((i * 37) % 80), album, side, track: i + 1 })),
+);
+
+/** The game's side of the Music tab, silent: it answers the pane's asks as the game does. */
+export class MockJukebox {
+  info: JukeboxInfo;
+  constructor(state: JukeboxInfo['state'], playing: string | null) {
+    this.info = { state, songs: state === 'ready' ? MOCK_SONGS : [], playing };
+  }
+  intent(i: Extract<UIIntent, { type: 'jukebox' }>): void {
+    if (i.action !== 'open') this.info = { ...this.info, playing: i.action === 'play' ? i.id : null };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

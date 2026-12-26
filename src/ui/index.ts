@@ -23,7 +23,7 @@ import './styles/screens.css';
 import './styles/hud.css';
 import './styles/paddock.css';
 
-import type { ChampionshipSetup, ChampionshipView, HudState, InputFrame, MinimapTrack, NowPlaying, PlayersInfo, RaceConfig, RaceResults, Seat, Settings, SplitLayout, UIIntent, UiSound } from '../core/contracts';
+import type { ChampionshipSetup, ChampionshipView, HudState, InputFrame, JukeboxInfo, MinimapTrack, NowPlaying, PlayersInfo, RaceConfig, RaceResults, Seat, Settings, SplitLayout, UIIntent, UiSound } from '../core/contracts';
 import type { ReplayInfo, ScreenId, UIDeps, UISystem } from '../core/systems';
 import { nonStandardPadWarning, prettyPadName } from '../input/processing';
 import { loadKeyCaps } from './keycaps';
@@ -131,6 +131,7 @@ class UiImpl implements XenoUI {
       championshipDef: deps.championshipDef ?? null,
       players: { devices: [null, null], seats: [{ kind: 'off' }, { kind: 'off' }], pads: 0, joined: false, owner: null, missing: null },
       nowPlaying: null,
+      jukebox: { state: 'loading', songs: [], playing: null },
       split: null,
       pxScale: 1,
       sound: (s: UiSound) => this.playSound(s),
@@ -395,6 +396,11 @@ class UiImpl implements XenoUI {
     this.ctx.nowPlaying = np;
     this.huds[0].nowPlaying(np);
     this.screens.get('pause')?.refresh();
+  }
+
+  setJukebox(j: JukeboxInfo): void {
+    this.ctx.jukebox = j;
+    this.screens.get('paddock')?.refresh();
   }
 
   setSoundLocked(locked: boolean): void {

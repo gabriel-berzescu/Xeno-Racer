@@ -3,6 +3,7 @@
  * lookups and the declarative settings schema the Settings screen is generated from.
  */
 import type {
+  AlbumSong,
   CameraMode,
   CarDefinition,
   ChampionshipDef,
@@ -192,6 +193,31 @@ export function recordsTable(best: Record<string, number>, tracks: readonly Trac
 /** The line under the table; `other` is how many laps are set in the other conditions (none in either is a table nobody has written in). */
 export const recordsLine = (t: Pick<RecordsTable, 'set' | 'total'>, other: number): string =>
   t.set + other === 0 ? 'No laps yet. Every best lap you set, in any mode, is kept here for its circuit and car.' : `${t.set} of ${t.total} laps set`;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The albums
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** A side of an album, as the list of songs heads it. */
+export interface SongGroup {
+  title: string;
+  songs: AlbumSong[];
+}
+
+/** "Xeno-Racer Vol. 1 · Side A" */
+export const albumSide = (s: Pick<AlbumSong, 'album' | 'side'>): string => `Xeno-Racer ${s.album} · Side ${s.side}`;
+
+/** The songs under the album and side they are on. They come in album order and stay in it. */
+export function songGroups(songs: readonly AlbumSong[]): SongGroup[] {
+  const groups: SongGroup[] = [];
+  for (const s of songs) {
+    const title = albumSide(s);
+    const last = groups[groups.length - 1];
+    if (last?.title === title) last.songs.push(s);
+    else groups.push({ title, songs: [s] });
+  }
+  return groups;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Setup wizard
@@ -859,7 +885,7 @@ export const SETTINGS_TABS: TabDef[] = [
       { kind: 'slider', id: 'music', label: 'Menu music', min: 0, max: 1, step: 0.05, desc: 'The menu theme.', get: (s) => s.audio.music, set: (s, v) => { s.audio.music = v; }, fmt: pct },
       {
         kind: 'slider', id: 'raceMusic', label: 'Race music', min: 0, max: 1, step: 0.05,
-        desc: 'The two albums, Xeno‑Racer Vol. 1 and Vol. 2, play shuffled while you drive. D‑pad right or N skips to the next song. 0 turns it off.',
+        desc: 'The two albums, Xeno‑Racer Vol. 1 and Vol. 2, play shuffled while you drive. D‑pad right or N skips to the next song. It is the level of the songs in the Paddock too. 0 turns it off.',
         get: (s) => s.audio.raceMusic, set: (s, v) => { s.audio.raceMusic = v; }, fmt: pct,
       },
       { kind: 'slider', id: 'ui', label: 'Interface', min: 0, max: 1, step: 0.05, desc: 'Menu clicks and race beeps.', get: (s) => s.audio.ui, set: (s, v) => { s.audio.ui = v; }, fmt: pct },

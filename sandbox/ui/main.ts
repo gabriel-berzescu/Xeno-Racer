@@ -9,8 +9,9 @@
  * HUD:   &telemetry=1 &units=mph &mode=timeTrial|freeRoam &cars=12 &laps=5 &t=20 &freeze=1 &hudvis=0 &car=1
  *        &countdown=3 &banner=FINAL%20LAP &toast=FASTEST%20LAP%201:32.481 &wrongway=1 &limiter=1 &lap=5 &delta=-0.482
  * Results: &pb=1 &pos=3      Loading: &p=0.62     Misc: &guides=1 (3D-area box) &still=1 (no backdrop pan) &warn=1 (F310 D-mode)
- * Paddock: &tab=records|credits   the tab it opens on
+ * Paddock: &tab=records|music|credits   the tab it opens on
  *        &laps=some|all|none  the best laps there are (keys=right for the wet ones)
+ *        &albums=ready|loading|unavailable  &song=blue-hour  the songs' list and the one that is playing   &racemusic=0  the slider at 0
  * Two players (the setup's players step; the game's answers about the devices are stood in for by MockPlayers):
  *        ?screen=setup&players=2&keys=tabR,tabR   the setup for two, stepped to the players step (&mode=freeRoam for free roam)
  *        &pads=2              controllers connected (1 with device=pad, else 0)
@@ -23,7 +24,7 @@
  */
 import { CAR_LINEUP, CARS } from '../../src/cars';
 import { DEFAULT_SETTINGS } from '../../src/core/settings';
-import type { HudState, InputFrame, RaceConfig, SplitLayout, UIIntent } from '../../src/core/contracts';
+import type { HudState, InputFrame, JukeboxInfo, RaceConfig, SplitLayout, UIIntent } from '../../src/core/contracts';
 import { splitGeometry } from '../../src/core/split';
 import type { UIDeps } from '../../src/core/systems';
 import { createInputSystem, type PadLike } from '../../src/input';
@@ -31,7 +32,7 @@ import { prettyPadName } from '../../src/input/processing';
 import { createUI, type XenoUI } from '../../src/ui';
 import type { SetupMode, SetupOpts } from '../../src/ui/model';
 import { benchHud, benchSplit } from './bench';
-import { MOCK_CALENDAR, MOCK_TRACKS, mockBestLaps, MockPlayers, MockRace, mockMinimap, mockResults, splitState, type MockOptions, type MockSeat } from './mock';
+import { MOCK_CALENDAR, MOCK_TRACKS, mockBestLaps, MockJukebox, MockPlayers, MockRace, mockMinimap, mockResults, splitState, type MockOptions, type MockSeat } from './mock';
 
 declare global {
   interface Window {
@@ -105,6 +106,7 @@ players.seats = [seatFlag('s1'), seatFlag('s2')];
 window.__intents = [];
 window.__sounds = [];
 const paddock = screen === 'paddock';
+const jukebox = new MockJukebox((q.get('albums') as JukeboxInfo['state'] | null) ?? 'ready', q.get('song'));
 const deps: UIDeps = {
   cars: paddock ? CAR_LINEUP : CARS,
   tracks: paddock ? MOCK_CALENDAR : MOCK_TRACKS,
@@ -123,6 +125,10 @@ const deps: UIDeps = {
       players.intent(i);
       ui.setPlayers(players.info());
     }
+    if (i.type === 'jukebox') {
+      jukebox.intent(i);
+      ui.setJukebox(jukebox.info);
+    }
   },
   sound: (s) => {
     window.__sounds!.push(s);
@@ -130,6 +136,7 @@ const deps: UIDeps = {
 };
 if (q.has('name1')) deps.settings.playerName = q.get('name1')!;
 if (q.has('name2')) deps.settings.player2Name = q.get('name2')!;
+if (q.has('racemusic')) deps.settings.audio.raceMusic = num('racemusic', 0);
 
 const container = document.getElementById('ui')!;
 const ui = createUI(container, deps);
@@ -272,8 +279,9 @@ function openScreen(): void {
       else ui.show('setup');
       break;
     case 'paddock':
+      ui.setJukebox(jukebox.info);
       ui.show('paddock');
-      for (let i = ['records', 'credits'].indexOf(q.get('tab') ?? 'records'); i > 0; i--) feedToken('tabR');
+      for (let i = ['records', 'music', 'credits'].indexOf(q.get('tab') ?? 'records'); i > 0; i--) feedToken('tabR');
       break;
     default:
       ui.show(screen as never);

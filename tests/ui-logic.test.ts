@@ -16,12 +16,14 @@ import {
   recordsTable,
   recordTrackId,
   SETTINGS_TABS,
+  songGroups,
 } from '../src/ui/model';
 import {
   formatDelta,
   formatLapTime,
   formatLength,
   formatRaceTime,
+  formatSongLength,
   gearLabel,
   ordinal,
   speedUnitLabel,
@@ -56,7 +58,7 @@ import { autoCase, keyAtColumn } from '../src/ui/osk';
 import { CARS, getCar } from '../src/cars';
 import { MechState, mechanicalProfile, mechanicalReport } from '../src/core/mechanical';
 import { DEFAULT_SETTINGS, QUALITY_PRESETS } from '../src/core/settings';
-import type { HudStanding, Settings, TrackInfo } from '../src/core/contracts';
+import type { AlbumSong, HudStanding, Settings, TrackInfo } from '../src/core/contracts';
 
 const TRACKS: TrackInfo[] = [
   { id: 'a', name: 'Alpha', location: 'Here', description: '', difficulty: 2, defaultLaps: 5, defaultTimeOfDay: 'golden', lengthHint: 5000, color: '#fff' },
@@ -855,5 +857,22 @@ describe('the Records table', () => {
     expect(recordsLine({ set: 12, total: 80 }, 0)).toBe('12 of 80 laps set');
     expect(recordsLine({ set: 0, total: 80 }, 3)).toBe('0 of 80 laps set');
     expect(recordsLine({ set: 0, total: 80 }, 0)).toMatch(/^No laps yet\. /);
+  });
+});
+
+describe('the list of songs', () => {
+  const song = (id: string, album: string, side: 'A' | 'B', track: number): AlbumSong => ({ id, title: id, genre: 'Punk', seconds: 60, album, side, track });
+
+  it('groups the songs under their album and side, in album order', () => {
+    const g = songGroups([song('a', 'Vol. 1', 'A', 1), song('b', 'Vol. 1', 'A', 2), song('c', 'Vol. 1', 'B', 1), song('d', 'Vol. 2', 'B', 1)]);
+    expect(g.map((x) => x.title)).toEqual(['Xeno-Racer Vol. 1 · Side A', 'Xeno-Racer Vol. 1 · Side B', 'Xeno-Racer Vol. 2 · Side B']);
+    expect(g.map((x) => x.songs.map((s) => s.id))).toEqual([['a', 'b'], ['c'], ['d']]);
+    expect(songGroups([])).toEqual([]);
+  });
+
+  it('prints lengths as m:ss', () => {
+    expect(formatSongLength(187.2)).toBe('3:07');
+    expect(formatSongLength(59.6)).toBe('1:00');
+    expect(formatSongLength(0)).toBe('0:00');
   });
 });
