@@ -2,6 +2,7 @@ import type { ScreenId } from '../../core/systems';
 import type { UiCtx } from '../ctx';
 import { clearEl, h } from '../dom';
 import { formatConditions, formatLength, lapsLabel } from '../format';
+import { TrackPic } from '../trackpics';
 import { BaseScreen } from './base';
 
 export const LOADING_TIPS: readonly string[] = [
@@ -56,11 +57,15 @@ export class LoadingScreen extends BaseScreen {
   private tips: readonly string[] = LOADING_TIPS;
   private fraction = 0;
   private glow = h('div', 'load-glow');
+  /** The circuit's picture, full-bleed under a scrim of its own; without one the screen is the plain dark it always was. */
+  private readonly pic = new TrackPic((has) => this.el.classList.toggle('has-pic', has));
+  private picOf: string | null = null;
 
   constructor(ctx: UiCtx) {
     super(ctx, 'loading');
     this.el.append(
       h('div', 'load-bg'),
+      h('div', 'load-pic', this.pic.el),
       this.glow,
       h('div', 'load-stripes'),
       h('div', 'scrim scrim-vignette'),
@@ -107,6 +112,14 @@ export class LoadingScreen extends BaseScreen {
     this.rounds.style.display = ch ? '' : 'none';
     if (ch) for (let i = 1; i <= ch.rounds; i++) this.rounds.appendChild(h('i', i < ch.round ? 'done' : i === ch.round ? 'now' : null));
     this.glow.style.setProperty('--accent', track?.color ?? '#16e0bd');
+    const id = track?.id ?? null;
+    if (id !== this.picOf) {
+      // (the last race's circuit does not fade into this one's)
+      this.picOf = id;
+      this.el.classList.remove('has-pic');
+      this.pic.clear();
+      if (id !== null) this.pic.show(id);
+    }
     // a championship round leads with its own advice
     this.tips = ch ? [...CHAMPIONSHIP_TIPS, ...LOADING_TIPS] : duo ? [...SPLIT_TIPS, ...LOADING_TIPS] : LOADING_TIPS;
     this.tipIndex = ch ? Math.floor(Math.random() * CHAMPIONSHIP_TIPS.length) : duo ? Math.floor(Math.random() * SPLIT_TIPS.length) : Math.floor(Math.random() * this.tips.length);
