@@ -988,6 +988,9 @@ export class SetupScreen extends BaseScreen {
     const c = this.state.champ;
     clearEl(this.csRounds);
     this.csRounds.classList.toggle('compact', def.rounds.length > 4);
+    // (a calendar of more than eight rounds is a line a round here, so that the car, the field and the points stay on the screen:
+    // each round's light and weather are on the Calendar step, one back)
+    this.csRounds.classList.toggle('dense', def.rounds.length > 8);
     def.rounds.forEach((r, i) => {
       const t = this.ctx.deps.tracks.find((x) => x.id === r.trackId);
       this.csRounds.appendChild(

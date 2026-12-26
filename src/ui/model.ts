@@ -822,7 +822,7 @@ export const SETTINGS_TABS: TabDef[] = [
       { kind: 'slider', id: 'music', label: 'Menu music', min: 0, max: 1, step: 0.05, desc: 'The menu theme.', get: (s) => s.audio.music, set: (s, v) => { s.audio.music = v; }, fmt: pct },
       {
         kind: 'slider', id: 'raceMusic', label: 'Race music', min: 0, max: 1, step: 0.05,
-        desc: 'The album that plays, shuffled, while you drive. D‑pad right or N skips to the next song. 0 turns it off.',
+        desc: 'The two albums, Xeno‑Racer Vol. 1 and Vol. 2, play shuffled while you drive. D‑pad right or N skips to the next song. 0 turns it off.',
         get: (s) => s.audio.raceMusic, set: (s, v) => { s.audio.raceMusic = v; }, fmt: pct,
       },
       { kind: 'slider', id: 'ui', label: 'Interface', min: 0, max: 1, step: 0.05, desc: 'Menu clicks and race beeps.', get: (s) => s.audio.ui, set: (s, v) => { s.audio.ui = v; }, fmt: pct },

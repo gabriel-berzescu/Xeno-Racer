@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Xeno-Racer — a realistic racing game for the browser, built for a gamepad.",
+  "description": "Xeno-Racer: a driving simulation for the browser. Real physics, strange roads.",
   "scripts": {
     "dev": "vite --port 5199 --strictPort",
     "build": "tsc --noEmit && vite build",

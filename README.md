@@ -1,10 +1,18 @@
 # Xeno-Racer
 
-A realistic racing game for the browser, built for a gamepad. A from-scratch vehicle simulation
-running at 1000 Hz, AI drivers that race wheel to wheel, ten hand-built circuits from a mountain
-pass to a floodlit harbour street circuit, a frozen lake, a megacity after dark, the inside of an orbital ring, an atoll on a ring 3.7 million km across, the canyons of a ring that goes round its star and a chessboard of downland with a looking-glass across the road, rain and snow that you can feel through
-the tyres, procedurally sculpted cars that crumple when they hit something, working mirrors,
-synthesized engine sound, and a TV director that films the race.
+A driving simulation for the browser: real physics, strange roads.
+
+Underneath is a vehicle simulation written from scratch and run at 1000 Hz, with rain and snow that you can feel
+through the tyres. On it stand eight cars, from a 240 hp coupé to a V10 single-seater, AI drivers that race wheel to
+wheel, and ten hand-built circuits. Five are on the ground: a lake in the hills, a mountain pass, a deep forest,
+a floodlit harbour street circuit and a frozen lake. Five go further each time: a megacity after dark,
+the inside of an orbital ring at Saturn, an atoll on a ring 3.7 million km across, the canyons of a ring that goes
+round its star, and a chessboard of downland with a looking-glass across the road, six hundred thousand light years
+from home.
+
+With them come a split screen for two (on gamepads, or sharing one keyboard), a championship of ten rounds, cars
+that crumple where they are hit, working mirrors, synthesized engines, a TV director that films the race, and two
+albums of music composed in code.
 
 ![Racing up Kuroyama Pass](docs/img/kuroyama.jpg)
 

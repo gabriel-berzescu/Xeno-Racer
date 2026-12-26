@@ -23,7 +23,7 @@ export class TitleScreen extends BaseScreen {
       h('div', 'scrim scrim-vignette'),
       h('div', 'scrim scrim-top'),
       h('div', 'scrim scrim-bottom'),
-      h('div', { cls: 'title-logo in', style: { '--d': '120', '--tx': '-90px' } }, wordmark(), h('div', 'title-tag', h('span', null, 'PHOTOREAL MOTORSPORT'), h('i'), h('span', null, 'BUILT FOR THE GAMEPAD'))),
+      h('div', { cls: 'title-logo in', style: { '--d': '120', '--tx': '-90px' } }, wordmark(), h('div', 'title-tag', h('span', null, 'REAL PHYSICS'), h('i'), h('span', null, 'STRANGE ROADS'))),
       h('div', { cls: 'title-meta in', style: { '--d': '500', '--ty': '-20px', '--tx': '0px' } }, h('div', 'tag', 'VERSION ', h('b', null, ctx.deps.version))),
       h('div', { cls: 'title-device in', style: { '--d': '560', '--ty': '-20px', '--tx': '0px' } }, this.deviceEl, this.warnEl),
       press,

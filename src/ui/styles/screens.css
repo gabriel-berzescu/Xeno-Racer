@@ -29,7 +29,7 @@
 
 .scr-title .title-logo { position: absolute; left: 92px; top: 150px; }
 .scr-title .title-logo::before { content: ''; position: absolute; inset: -140px -240px -90px -200px; background: radial-gradient(55% 58% at 42% 48%, rgba(3, 4, 7, 0.62), rgba(3, 4, 7, 0.3) 55%, rgba(3, 4, 7, 0) 78%); z-index: -1; pointer-events: none; }
-.scr-title .title-tag { display: inline-flex; align-items: center; gap: 20px; margin-top: 30px; padding: 12px 34px 12px 30px; font: 600 27px / 1 var(--f-display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--text); background: rgba(4, 5, 8, 0.66); clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.scr-title .title-tag { display: flex; width: fit-content; align-items: center; gap: 20px; margin-top: 30px; padding: 12px 34px 12px 30px; font: 600 27px / 1 var(--f-display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--text); background: rgba(4, 5, 8, 0.66); clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
 .scr-title .title-tag i { display: block; width: 38px; height: 11px; background: var(--pink); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 .scr-title .title-meta { position: absolute; left: 72px; top: 44px; }
 .scr-title .title-device { position: absolute; right: 72px; top: 44px; display: flex; flex-direction: column; align-items: flex-end; }
@@ -97,7 +97,7 @@
 .scr-credits .credits-brand .wm { --fs: 64px; }
 .scr-credits .credits-brand .wm-rule { display: none; }
 .scr-credits .credits-window { position: absolute; left: 50%; top: 150px; bottom: 120px; width: 1000px; margin-left: -500px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
-.scr-credits .credits-roll { animation: xr-roll 38s linear infinite; padding: 0 0 60px; }
+.scr-credits .credits-roll { animation: xr-roll var(--roll, 60s) linear infinite; padding: 0 0 60px; }
 /* starts with the first block already entering the window, scrolls off the top, then loops */
 @keyframes xr-roll { from { transform: translateY(420px); } to { transform: translateY(-100%); } }
 .scr-credits .credits-block { text-align: center; margin: 0 0 84px; }
@@ -594,6 +594,10 @@
 .cs-rounds.compact .cs-round .n { font-size: 25px; }
 .cs-rounds.compact .cs-round b { font-size: 26px; }
 .cs-rounds.compact .cs-round em { margin-top: 4px; font-size: 15px; }
+/* more than eight rounds: a line a round (name and laps), or the panel runs off the bottom of the screen */
+.cs-rounds.dense .cs-round { padding: 6px 0; }
+.cs-rounds.dense .cs-round b { font-size: 25px; }
+.cs-rounds.dense .cs-round em { display: none; }
 .cs-laps { font-size: 22px; color: var(--muted); }
 .cs-points { font-size: 22px; line-height: 1.4; letter-spacing: 0.02em; color: var(--text); }
 .cs-help { min-height: 88px; margin: 26px 36px 0; padding: 4px 0 4px 18px; border-left: 4px solid var(--teal); font: 500 24px / 1.35 var(--f-body); color: var(--muted); }
