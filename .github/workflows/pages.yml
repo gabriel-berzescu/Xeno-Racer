@@ -2,7 +2,8 @@
 # play.bat serves, built for the repository's subfolder. Nothing deploys unless the type check passes, and with it the tests the push
 # can reach.
 #
-# Which tests those are: `vitest --changed` follows the imports from the files changed since the last push to the tests that load them.
+# Which tests those are: `vitest --changed` follows the imports from the files changed since the last commit that passed and was
+# published, to the tests that load them.
 # A change to a menu runs the menus' tests and is live in a few minutes; a change to the physics, the AI, a circuit or a car runs every
 # lap and race, a quarter of an hour of them. The whole suite runs in tests.yml on the night after a day with commits, and here when the
 # run is started by hand.
@@ -19,6 +20,8 @@ on:
 
 permissions:
   contents: read
+  # (to ask which commit the last run that passed was at: the tests are chosen against it)
+  actions: read
 
 # (a pull request's runs only replace that pull request's older runs: they never cancel a deploy of main)
 concurrency:
@@ -41,15 +44,24 @@ jobs:
       - run: npx tsc --noEmit
       - name: Tests the change can reach
         env:
-          # (what the push replaced; for a pull request, the commit of main it is compared with)
-          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "Changed since $BEFORE:"
+          # What to compare with: the commit of the last run of this workflow on main that passed, which is the code that is published.
+          # Not the commit main was at before this push: a run that failed, or that a newer push replaced before it ended, leaves
+          # changes that no run has tested, and they have to be counted with this push's. (A pull request: the main it would merge into.)
+          BEFORE=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BEFORE="$PR_BASE"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            BEFORE=$(gh run list --repo "${{ github.repository }}" --workflow pages.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+          fi
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "Changed since $BEFORE, the last commit that passed:"
             git diff --stat "$BEFORE" HEAD | tail -n 1
             npx vitest run --changed "$BEFORE" --passWithNoTests
           else
-            # (started by hand, or no earlier commit to compare with: a new branch, a rewritten history)
+            # (started by hand, or nothing to compare with: no run has passed yet, or the history was rewritten)
             echo "The whole suite"
             npm test
           fi
