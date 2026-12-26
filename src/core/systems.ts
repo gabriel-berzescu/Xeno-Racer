@@ -277,7 +277,9 @@ export interface UIDeps {
 }
 
 export type ScreenId =
-  | 'title' | 'main' | 'setup' | 'settings' | 'pause' | 'results' | 'loading' | 'credits'
+  | 'title' | 'main' | 'setup' | 'settings' | 'pause' | 'results' | 'loading'
+  /** The best laps, the two albums and the credits, a tab each. */
+  | 'paddock'
   /** Championship standings between rounds (also the hub a saved championship resumes at). */
   | 'standings'
   /** The final table of a finished championship: podium, champion celebration, season summary. */

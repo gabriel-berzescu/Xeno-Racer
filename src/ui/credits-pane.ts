@@ -1,8 +1,10 @@
-import type { InputFrame } from '../../core/contracts';
-import type { UiCtx } from '../ctx';
-import { h } from '../dom';
-import { wordmark } from '../wordmark';
-import { BaseScreen } from './base';
+/**
+ * The Paddock's Credits tab: a roll that goes by on its own.
+ */
+import type { UiCtx } from './ctx';
+import { h } from './dom';
+import type { PaddockPane } from './paddock-pane';
+import type { Prompt } from './widgets';
 
 interface Block {
   head: string;
@@ -13,12 +15,11 @@ interface Block {
 const ROLL_SPEED = 65;
 const ROLL_LEAD = 420;
 
-export class CreditsScreen extends BaseScreen {
-  readonly id = 'credits' as const;
+export class CreditsPane implements PaddockPane {
+  readonly el: HTMLElement;
   private readonly roll = h('div', 'credits-roll');
 
   constructor(ctx: UiCtx) {
-    super(ctx, 'credits');
     // (the circuits and the cars are read from the game, so the roll names whatever it has)
     const blocks: Block[] = [
       {
@@ -40,23 +41,14 @@ export class CreditsScreen extends BaseScreen {
     for (const b of blocks) {
       this.roll.appendChild(h('section', 'credits-block', h('h2', null, b.head), ...b.lines.map((l) => h('p', null, l))));
     }
-    this.el.append(
-      h('div', 'scrim scrim-flat'),
-      h('div', 'scrim scrim-vignette'),
-      h('div', { cls: 'credits-brand in', style: { '--d': '60', '--tx': '-60px' } }, wordmark()),
-      h('div', 'credits-window', this.roll),
-      this.prompts.el,
-    );
-    this.prompts.set([{ action: 'back', label: 'Back' }]);
-    this.el.addEventListener('click', () => this.close());
+    this.el = h('div', 'pd-credits', this.roll);
   }
 
-  private close(): void {
-    this.ctx.sound('back');
-    this.ctx.go('main');
+  prompts(): Prompt[] {
+    return [];
   }
 
-  enter(): void {
+  show(): void {
     // restart the roll animation
     this.roll.style.animation = 'none';
     void this.roll.offsetWidth;
@@ -66,7 +58,7 @@ export class CreditsScreen extends BaseScreen {
     this.roll.style.setProperty('--roll', Math.round((height + ROLL_LEAD) / ROLL_SPEED) + 's');
   }
 
-  nav(f: InputFrame): void {
-    if (f.nav.back || f.nav.confirm) this.close();
-  }
+  refresh(): void {}
+
+  nav(): void {}
 }

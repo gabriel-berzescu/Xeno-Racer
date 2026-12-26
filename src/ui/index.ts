@@ -21,6 +21,7 @@
 import './styles/base.css';
 import './styles/screens.css';
 import './styles/hud.css';
+import './styles/paddock.css';
 
 import type { ChampionshipSetup, ChampionshipView, HudState, InputFrame, MinimapTrack, NowPlaying, PlayersInfo, RaceConfig, RaceResults, Seat, Settings, SplitLayout, UIIntent, UiSound } from '../core/contracts';
 import type { ReplayInfo, ScreenId, UIDeps, UISystem } from '../core/systems';
@@ -31,9 +32,9 @@ import { createHud, type HudView } from './hud';
 import { dividerBackground, paneLayout } from './hud/panes';
 import type { BaseScreen, ActiveScreenId } from './screens/base';
 import { ChampionScreen } from './screens/champion';
-import { CreditsScreen } from './screens/credits';
 import { LoadingScreen } from './screens/loading';
 import { MainScreen } from './screens/main';
+import { PaddockScreen } from './screens/paddock';
 import { PauseScreen } from './screens/pause';
 import { ResultsScreen } from './screens/results';
 import { SettingsScreen } from './screens/settings';
@@ -61,7 +62,7 @@ const MIN_LOGICAL_W = 1500;
 /** Below this logical width (about 16:10 and narrower) the dense layouts switch to their compact form. */
 const NARROW_W = 1720;
 /** The screens that show the sound hint (not the loading screen, not a race). */
-const SOUND_HINT_SCREENS: ReadonlySet<ScreenId> = new Set(['title', 'main', 'setup', 'settings', 'pause', 'results', 'credits', 'standings', 'champion']);
+const SOUND_HINT_SCREENS: ReadonlySet<ScreenId> = new Set(['title', 'main', 'setup', 'settings', 'pause', 'results', 'paddock', 'standings', 'champion']);
 /** How long the sound has to stay held back before the hint shows (where the browser lets it start by itself it is running long before). */
 const SOUND_HINT_DELAY_MS = 1200;
 
@@ -260,7 +261,7 @@ class UiImpl implements XenoUI {
         case 'pause': s = new PauseScreen(this.ctx); break;
         case 'results': s = new ResultsScreen(this.ctx); break;
         case 'loading': s = new LoadingScreen(this.ctx); break;
-        case 'credits': s = new CreditsScreen(this.ctx); break;
+        case 'paddock': s = new PaddockScreen(this.ctx); break;
         case 'standings': s = new StandingsScreen(this.ctx); break;
         case 'champion': s = new ChampionScreen(this.ctx); break;
       }
@@ -273,7 +274,7 @@ class UiImpl implements XenoUI {
 
   private prewarm(): void {
     if (this.disposed) return;
-    for (const id of ['title', 'main', 'setup', 'settings', 'pause', 'results', 'loading', 'credits', 'standings', 'champion'] as ActiveScreenId[]) this.screenFor(id);
+    for (const id of ['title', 'main', 'setup', 'settings', 'pause', 'results', 'loading', 'paddock', 'standings', 'champion'] as ActiveScreenId[]) this.screenFor(id);
   }
 
   private switchTo(next: ScreenId, fromUi: boolean): void {

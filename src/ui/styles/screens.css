@@ -48,13 +48,6 @@
 .scr-main .main-brand .wm-rule { display: none; }
 .scr-main .main-driver { position: absolute; right: 72px; top: 44px; }
 .scr-main .main-menu { position: absolute; left: 72px; top: 250px; width: 760px; }
-.scr-main .main-pb { position: absolute; right: 72px; bottom: 124px; width: 600px; padding: 4px 0 8px; }
-.scr-main .pb-head { padding: 20px 30px 12px; font: 700 21px / 1 var(--f-display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--teal); }
-.scr-main .pb-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 30px; border-top: 1px solid var(--line); }
-.scr-main .pb-what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.scr-main .pb-what b { font: 800 italic 30px / 1 var(--f-display); text-transform: uppercase; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scr-main .pb-what em { font: 600 20px / 1 var(--f-display); font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
-.scr-main .pb-row .t-num { font-size: 30px; color: var(--teal); }
 .scr-main .main-hintwrap { position: absolute; left: 72px; bottom: 132px; width: 820px; }
 .scr-main .main-hint { padding-left: 24px; border-left: 5px solid var(--teal); font: 500 29px / 1.35 var(--f-body); color: var(--text); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); min-height: 78px; }
 
@@ -97,19 +90,6 @@
 .scr-loading .load-pct { font-family: var(--f-num); letter-spacing: 0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
 .scr-loading .load-track { position: relative; height: 12px; background: rgba(255, 255, 255, 0.12); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); overflow: hidden; }
 .scr-loading .load-track i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--teal-d), var(--teal) 70%, #b8fff0); transform-origin: 0 50%; transform: scaleX(0); transition: transform 0.25s var(--ease); box-shadow: 0 0 18px rgba(22, 224, 189, 0.8); }
-
-/* ── credits ───────────────────────────────────────────────────────────────── */
-
-.scr-credits .credits-brand { position: absolute; left: 72px; top: 40px; }
-.scr-credits .credits-brand .wm { --fs: 64px; }
-.scr-credits .credits-brand .wm-rule { display: none; }
-.scr-credits .credits-window { position: absolute; left: 50%; top: 150px; bottom: 120px; width: 1000px; margin-left: -500px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
-.scr-credits .credits-roll { animation: xr-roll var(--roll, 60s) linear infinite; padding: 0 0 60px; }
-/* starts with the first block already entering the window, scrolls off the top, then loops */
-@keyframes xr-roll { from { transform: translateY(420px); } to { transform: translateY(-100%); } }
-.scr-credits .credits-block { text-align: center; margin: 0 0 84px; }
-.scr-credits h2 { margin: 0 0 22px; font: 700 italic 30px / 1 var(--f-display); letter-spacing: 0.34em; text-transform: uppercase; color: var(--teal); }
-.scr-credits p { margin: 0 0 12px; font: 500 38px / 1.25 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); }
 
 /* ── setup ─────────────────────────────────────────────────────────────────── */
 
@@ -675,8 +655,6 @@
 .xr-stage[data-narrow] .lap-row { grid-template-columns: 100px 1fr 90px; padding: 0 24px; }
 .xr-stage[data-narrow] .res-sum { padding: 6px 24px 16px; }
 .xr-stage[data-narrow] .scr-main .main-hintwrap { width: 700px; }
-.xr-stage[data-narrow] .scr-main .main-pb { width: 500px; }
-.xr-stage[data-narrow] .scr-main .pb-what b { font-size: 26px; }
 .xr-stage[data-narrow] .track-card .tc-name { font-size: 40px; }
 .xr-stage[data-narrow] .track-card .tc-side { display: none; }
 .xr-stage[data-narrow] .track-card { grid-template-columns: 10px 62px minmax(0, 1fr); }

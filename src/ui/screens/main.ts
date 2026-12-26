@@ -1,7 +1,6 @@
 import type { InputFrame, RaceMode } from '../../core/contracts';
 import type { UiCtx } from '../ctx';
-import { clearEl, h } from '../dom';
-import { formatLapTime } from '../format';
+import { h } from '../dom';
 import { championshipHint, MODE_INFO, SPLIT_BLURB } from '../model';
 import { FocusList, type FocusRow } from '../nav';
 import { wordmark } from '../wordmark';
@@ -23,7 +22,6 @@ export class MainScreen extends BaseScreen {
   private readonly items: Item[];
   private readonly badges: (HTMLElement | null)[] = [];
   private readonly driver = h('b');
-  private readonly pb = h('div', { cls: 'panel chamfer edge main-pb in', style: { '--d': '700', '--tx': '60px' } });
 
   constructor(ctx: UiCtx) {
     super(ctx, 'main');
@@ -52,7 +50,7 @@ export class MainScreen extends BaseScreen {
       modeItem('Time Trial', 'timeTrial'),
       modeItem('Free Roam', 'freeRoam'),
       { label: 'Settings', hint: () => 'Graphics, audio, controls, driving assists, the rules of the race, the HUD and the camera.', run: () => ctx.go('settings') },
-      { label: 'Credits', hint: () => 'The people and projects behind Xeno-Racer.', run: () => ctx.go('credits') },
+      { label: 'Paddock', hint: () => 'Your best laps, the two albums, and the people and projects behind Xeno-Racer.', run: () => ctx.go('paddock') },
     );
     const menu = h('nav', 'menu');
     const rows: FocusRow[] = this.items.map((it, i) => {
@@ -85,7 +83,6 @@ export class MainScreen extends BaseScreen {
       h('div', { cls: 'main-driver in', style: { '--d': '260', '--ty': '-24px', '--tx': '0px' } }, h('div', 'tag', 'DRIVER ', this.driver)),
       // (seven entries, the championship's included, are set a little tighter so the list still ends above the hint)
       h('div', this.items.length > 6 ? 'main-menu dense' : 'main-menu', menu),
-      this.pb,
       h('div', { cls: 'main-hintwrap in', style: { '--d': '640', '--ty': '20px', '--tx': '0px' } }, this.hint),
       this.prompts.el,
     );
@@ -105,7 +102,6 @@ export class MainScreen extends BaseScreen {
 
   refresh(): void {
     this.driver.textContent = this.ctx.settings.playerName;
-    this.renderBests();
     this.items.forEach((it, i) => {
       const el = this.badges[i];
       if (!el || !it.badge) return;
@@ -116,25 +112,6 @@ export class MainScreen extends BaseScreen {
     });
     const cur = this.list.index >= 0 ? this.items[this.list.index] : null;
     if (cur) this.hint.textContent = cur.hint(); // a saved championship changes its own line
-  }
-
-  /** Up to three personal bests (track order), or nothing at all before the first lap. */
-  private renderBests(): void {
-    const { tracks, cars } = this.ctx.deps;
-    clearEl(this.pb);
-    const rows: { track: string; car: string; time: number }[] = [];
-    for (const t of tracks) {
-      for (const [rec, note] of [[t.id, ''], [`${t.id}~wet`, '  ·  wet']]) {
-        for (const c of cars) {
-          const time = this.ctx.bestLaps[`${rec}/${c.id}`];
-          if (time !== undefined && Number.isFinite(time)) rows.push({ track: t.name, car: c.name + note, time });
-        }
-      }
-    }
-    this.pb.style.display = rows.length ? '' : 'none';
-    if (!rows.length) return;
-    this.pb.appendChild(h('div', 'pb-head', 'Personal bests'));
-    for (const r of rows.slice(0, 3)) this.pb.appendChild(h('div', 'pb-row', h('div', 'pb-what', h('b', null, r.track), h('em', null, r.car)), h('span', 't-num', formatLapTime(r.time))));
   }
 
   enter(): void {
