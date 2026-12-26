@@ -119,7 +119,7 @@ describe('damage from real wall hits', () => {
   });
 
   it('calibrates: strength in, dent out, on the measured scale', () => {
-    // (closing speeds measured in tests/damage-probe.test.ts: graze 3, 60 km/h at 25 degrees 6, 100 km/h at 25 degrees 11,
+    // (closing speeds measured in tests/probes/damage-probe.test.ts: graze 3, 60 km/h at 25 degrees 6, 100 km/h at 25 degrees 11,
     // head on at 60 km/h 14, at 100 km/h 27, at 200 km/h 56)
     const table = [3, 6, 11, 14, 27, 56].map((s) => ({ s, ...hitLook(s) }));
     expect(table[0].depth).toBeLessThan(0.05);

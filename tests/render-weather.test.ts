@@ -73,8 +73,7 @@ describe('wet-weather environment', () => {
     expect(Math.abs(noon.glow[0] - noon.glow[2])).toBeLessThan(Math.abs(dusk.glow[0] - dusk.glow[2]));
   }, 60000);
 
-  it('dumps the solved numbers on demand', async () => {
-    if (!process.env.DUMP) return;
+  it.skipIf(!process.env.DUMP)('dumps the solved numbers on demand (DUMP=1)', async () => {
     const f = (c: ArrayLike<number>) => Array.from(c).map((x) => x.toFixed(3)).join(', ');
     for (const w of ['overcast', 'rain', 'storm'] as Weather[]) {
       for (const t of TODS) {

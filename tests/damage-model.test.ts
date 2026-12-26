@@ -66,7 +66,7 @@ describe('damage calibration', () => {
   });
 
   it('gives a tap a scuff, a 60 km/h wall hit a crumpled corner and a 200 km/h one the cap', () => {
-    // the closing speeds measured with tests/damage-probe.test.ts
+    // the closing speeds measured with tests/probes/damage-probe.test.ts
     expect(hitLook(2.0)).toMatchObject({ depth: 0, lamp: 'intact' }); // pack-race tap, graze at 100 km/h
     expect(hitLook(3.0).depth).toBeGreaterThan(0.02);
     expect(hitLook(3.0).depth).toBeLessThan(0.05);

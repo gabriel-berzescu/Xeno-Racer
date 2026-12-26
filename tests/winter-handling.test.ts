@@ -11,7 +11,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Quaternion, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { CARS } from '../src/cars';
 import type { Assists, CarDefinition, SurfaceType } from '../src/core/contracts';
 import { DEFAULT_SETTINGS } from '../src/core/settings';
@@ -347,7 +347,8 @@ describe('winter surfaces and tyres', () => {
     expect(road.car.state.wheels[0].tempC).toBeGreaterThan(15);
   });
 
-  it('writes the numbers', () => {
+  // (the numbers the tests above measured, for reading: .cache/winter-handling.txt)
+  afterAll(() => {
     mkdirSync('.cache', { recursive: true });
     writeFileSync('.cache/winter-handling.txt', rows.join('\n') + '\n');
   });

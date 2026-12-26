@@ -1,7 +1,7 @@
 /**
  * Damage calibration probe: what do the physics' impact strengths look like for real hits?
  *
- *   DMG=1 npx vitest run tests/damage-probe.test.ts        → .cache/dmg/probe-*.txt
+ *   DMG=1 npx vitest run tests/probes/damage-probe.test.ts        → .cache/dmg/probe-*.txt
  *
  * Scenarios: a car coasting into the barrier at a set speed and angle, one car running into another, and
  * AI packs racing (the way the game sets them up). Skipped unless DMG is set.
@@ -9,11 +9,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { it } from 'vitest';
-import { AIDriver } from '../src/ai';
-import { CARS, getCar } from '../src/cars';
-import type { CarDefinition, Difficulty, TrackFrame, TrackPoint, VehicleState } from '../src/core/contracts';
-import { PhysicsWorld, type Vehicle } from '../src/physics';
-import { loadTrackRuntime } from '../src/track';
+import { AIDriver } from '../../src/ai';
+import { CARS, getCar } from '../../src/cars';
+import type { CarDefinition, Difficulty, TrackFrame, TrackPoint, VehicleState } from '../../src/core/contracts';
+import { PhysicsWorld, type Vehicle } from '../../src/physics';
+import { loadTrackRuntime } from '../../src/track';
 
 const OUT = '.cache/dmg';
 

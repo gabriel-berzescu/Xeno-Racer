@@ -83,7 +83,7 @@ describe('what a hit counts for', () => {
   });
 
   it('gives a pack race next to nothing, a 60 km/h tap a little, and a real crash a good deal', () => {
-    // (closing speeds measured in tests/damage-probe.test.ts: 25 degrees at 60 km/h 6 m/s, at 100 km/h 11, head on at 60 km/h 14,
+    // (closing speeds measured in tests/probes/damage-probe.test.ts: 25 degrees at 60 km/h 6 m/s, at 100 km/h 11, head on at 60 km/h 14,
     // 25 degrees at 200 km/h 23, head on at 100 km/h 27 and at 200 km/h 56)
     const table = [6, 11, 14, 23, 27, 56].map((s) => hitWear(s));
     expect(table[0]).toBeGreaterThan(0.03);

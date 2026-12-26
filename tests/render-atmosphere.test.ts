@@ -52,7 +52,8 @@ describe('atmosphere model', () => {
   });
 });
 
-describe('print values (informational)', () => {
+// (DUMP=1 npx vitest run tests/render-atmosphere.test.ts prints the solved skies)
+describe.skipIf(!process.env.DUMP)('print values (informational)', () => {
   it('dumps', async () => {
     const fmt = (c: number[]) => c.map((x) => x.toFixed(4)).join(', ');
     for (const el of [64, 24, 9, 3, 0.8, -2.5]) {

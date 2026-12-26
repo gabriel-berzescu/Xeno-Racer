@@ -372,7 +372,7 @@ describe('the Dieci\'s nitro is the bottle', () => {
 // ── the Dieci on a lap ───────────────────────────────────────────────────────────
 
 describe('the Dieci on a lap', () => {
-  // The AI drivers' laps (alien, standing start): the character of the car in lap times. tests/ai.test.ts has every car on all five circuits,
+  // The AI drivers' laps (alien, standing start): the character of the car in lap times. tests/ai.test.ts has every car on every circuit,
   // dry and in a storm, and holds every one of them to two clean laps; here what the promise gives.
   it('never strikes its floor, hits nothing and needs no reset, on any circuit at full speed, dry or in a storm', () => {
     // (6 cm of travel at 5 cm off the ground: at 332 km/h on the flat the plank is still 30 mm off the road)

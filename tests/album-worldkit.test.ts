@@ -256,8 +256,9 @@ describe('the recipes, measured', () => {
     expect(tail(te.m)).toBeLessThan(tail(tun.m) / 100);
   });
 
-  // A timing test: it holds on a quiet machine and says nothing on a shared one, so the build server skips it (the lab's bench.ts is where CPU is measured).
-  it.skipIf(!!process.env.CI)('stays within its CPU budget: a busy bar of every kit under 8 ms per second of audio here (5 on a quiet machine)', () => {
+  // A timing test, run on demand (BUDGET=1 npx vitest run <this file>): it holds on a quiet machine and says nothing on a busy one, and the whole
+  // suite running beside it is what makes a machine busy (the lab's bench.ts is where CPU is measured).
+  it.skipIf(!process.env.BUDGET)('stays within its CPU budget: a busy bar of every kit under 8 ms per second of audio here (5 on a quiet machine)', () => {
     for (const kit of KITS) expect(cpu(kit), kit).toBeLessThan(8);
   }, 60000);
 });

@@ -308,7 +308,7 @@ describe('the Mammoth on a lap', () => {
 });
 
 describe('a whole grid of Mammoths', () => {
-  // The lap times of the seven cars are in tests/ai.test.ts' tables; here the one-make race, 2.45 t cars two abreast. A grid of twelve of them
+  // The lap times of every car are in tests/ai.test.ts' tables; here the one-make race, 2.45 t cars two abreast. A grid of twelve of them
   // bumps more than a grid of Vantas does (Isvik, six seeds, dry and in the snow: 8-50 contacts a race and 0-6 "hard" ones, which count a
   // collision twice, once for each car, and are 3-4 m/s a time: a Vanta field has 6-34 and 0-4), but it hits no wall, needs no reset and stays on the road.
   it('races Isvik, dry and in the snow, without a wall hit or a reset', () => {
