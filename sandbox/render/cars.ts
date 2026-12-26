@@ -16,7 +16,8 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three';
-import { bodyCgZ, type CarDefinition, type GroundSample, type TrackFrame, type TrackRuntime, type VehicleState, type WheelState } from '../../src/core/contracts';
+import type { CarDefinition, GroundSample, TrackFrame, TrackRuntime, VehicleState, WheelState } from '../../src/core/contracts';
+import { bodyCgZ } from '../../src/core/values';
 
 export interface Anchors {
   hood: Object3D;

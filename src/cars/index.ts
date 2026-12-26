@@ -1,7 +1,8 @@
 /**
  * The car roster. All makes and models are fictional.
  */
-import { bodyCgZ, type CarDefinition, type CarVisualSpec, type EngineSoundProfile } from '../core/contracts';
+import type { CarDefinition, CarVisualSpec, EngineSoundProfile } from '../core/contracts';
+import { bodyCgZ } from '../core/values';
 import type { TireSpec, VehicleSpec } from '../physics/spec';
 
 const DEG = Math.PI / 180;

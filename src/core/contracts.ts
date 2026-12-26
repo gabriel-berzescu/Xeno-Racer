@@ -20,6 +20,8 @@
  *    Visual wheel orientation = chassisQuat * rotY(steerAngle) * rotX(spin).
  *  - Physics runs at a fixed rate (1000 Hz by default); everything else runs per rendered frame.
  */
+
+// Types only: nothing here exists at run time. The two values that go with these types, `bodyCgZ` and `WEATHER_WATER`, are in ./values.ts.
 import type { Object3D, Quaternion, Vector3 } from 'three';
 import type { VehicleSpec } from '../physics/spec';
 
@@ -424,16 +426,6 @@ export interface CarVisualSpec {
 }
 
 /**
- * Where the center of mass sits along the body, from the body origin (the middle of the wheelbase), +z forward. `cgToFrontAxle` is
- * measured back from the front axle, so a car heavier at the front has its center of mass ahead of the middle. Every conversion between
- * the physics frame (centred on the center of mass, the wheels at +cgToFrontAxle and -(wheelbase - cgToFrontAxle)) and the body frame
- * goes through this.
- */
-export function bodyCgZ(v: { wheelbase: number; cgToFrontAxle: number }): number {
-  return v.wheelbase / 2 - v.cgToFrontAxle;
-}
-
-/**
  * A piece of live mirror glass on the player's car (src/carvis/mirrors.ts), drawn into by the render system's mirror pass
  * (src/render/mirrors.ts). The car builds the meshes (a flat plane, local +Z the face the driver sees, local +X its right,
  * UV 0..1 over the glass) with a placeholder material and keeps them hidden outside the cockpit view; the render system
@@ -672,15 +664,6 @@ export interface EnvironmentState {
    */
   peakDarkness?: number;
 }
-
-/** Rain and track water per weather preset (shared by render, physics, AI and audio). */
-export const WEATHER_WATER: Record<Weather, { rain: number; wetness: number }> = {
-  clear: { rain: 0, wetness: 0 },
-  cloudy: { rain: 0, wetness: 0 },
-  overcast: { rain: 0, wetness: 0 },
-  rain: { rain: 0.55, wetness: 0.75 },
-  storm: { rain: 1, wetness: 1 },
-};
 
 /**
  * How the weather of a race moves while it is run (the timeline is src/game/weather.ts). 'rainLater': it starts dry and rain

@@ -12,7 +12,8 @@
  * The sky, rain and wetness are separate because they move at different speeds: the clouds lead the rain, the water on the road
  * trails it. Races start the change from the leader's race progress; free roam, which has no race distance, from the clock.
  */
-import { WEATHER_WATER, type Forecast, type RaceMode, type Weather, type WeatherState } from '../core/contracts';
+import type { Forecast, RaceMode, Weather, WeatherState } from '../core/contracts';
+import { WEATHER_WATER } from '../core/values';
 import { DRY_BELOW, isWetWeather, sanitizeForecast } from '../core/forecast';
 
 // (what makes a legal forecast, shared with the setup screen, is in src/core/forecast.ts)

@@ -1,4 +1,5 @@
-import { WEATHER_WATER, type ChampionshipRoundDef, type Forecast, type InputFrame, type MinimapTrack, type RaceMode, type Seat, type TrackInfo, type UIIntent } from '../../core/contracts';
+import type { ChampionshipRoundDef, Forecast, InputFrame, MinimapTrack, RaceMode, Seat, TrackInfo, UIIntent } from '../../core/contracts';
+import { WEATHER_WATER } from '../../core/values';
 import { lapStep } from '../../core/alice';
 import { sanitizeForecast } from '../../core/forecast';
 import type { ScreenId } from '../../core/systems';

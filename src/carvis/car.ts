@@ -37,7 +37,8 @@ import {
   SpotLight,
   Vector3,
 } from 'three';
-import { bodyCgZ, type CarDefinition, type DamageMode, type EnvironmentState, type Livery, type QualityLevel, type VehicleState } from '../core/contracts';
+import type { CarDefinition, DamageMode, EnvironmentState, Livery, QualityLevel, VehicleState } from '../core/contracts';
+import { bodyCgZ } from '../core/values';
 import { CarDamage, ImpactObserver, MAX_DENTS, hullOf, turnOverEvent, type CarDamageControl, type DamageEvent } from '../core/damage';
 import { mechanicalEffects, mechanicalProfile, neutralEffects } from '../core/mechanical';
 import type { CarVisual } from '../core/systems';

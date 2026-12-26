@@ -2,7 +2,8 @@
  * Environment solver (owner: render). Pure maths, no three.js: turns (TimeOfDay, Weather) into the
  * numbers the sky shader, light rig, fog and tone mapper consume. Cached per (tod, weather).
  */
-import { WEATHER_WATER, type EnvironmentSettings, type HomeGalaxy, type OrbitalRing } from '../core/contracts';
+import type { EnvironmentSettings, HomeGalaxy, OrbitalRing } from '../core/contracts';
+import { WEATHER_WATER } from '../core/values';
 import { computeSkyModel, FOG_TABLE_SIZE, type RGB, type SkyModel } from './atmosphere';
 import { GREAT, GREAT_PHASE, greatHour, ORBITAL, ORBITAL_PHASE, orbitalHour, orbitalLight, orbitalLook, orbitalRingLight, orbitalSun, orbitalTurn, shadeHour, SHADE_PHASE, SOLAR, type OrbitalLook } from './orbital';
 import { directionFromAngles, TOD, TOD_WINTER, WEATHER, WEATHER_WINTER, type TodPreset, type WeatherPreset } from './presets';

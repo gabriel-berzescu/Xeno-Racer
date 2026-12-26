@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TimeOfDay, Weather } from '../src/core/contracts';
-import { WEATHER_WATER } from '../src/core/contracts';
+import { WEATHER_WATER } from '../src/core/values';
 import { lightningStrength, solveEnvironment } from '../src/render/environment';
 import { WEATHER } from '../src/render/presets';
 

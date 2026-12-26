@@ -1,7 +1,8 @@
 import { Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { getCar } from '../src/cars';
-import { bodyCgZ, type GraphicsSettings, type VehicleState } from '../src/core/contracts';
+import type { GraphicsSettings, VehicleState } from '../src/core/contracts';
+import { bodyCgZ } from '../src/core/values';
 import type { RenderSystem } from '../src/core/systems';
 import { createEffects } from '../src/render/effects';
 import { ContactShadows } from '../src/render/fx/contactShadow';

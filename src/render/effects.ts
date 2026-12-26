@@ -23,7 +23,8 @@ import {
   type Camera,
   type Scene,
 } from 'three';
-import { bodyCgZ, type CarDefinition, type CarVisualSpec, type EnvironmentState, type QualityLevel, type SurfaceType, type TrackPoint, type TrackRuntime, type VehicleState } from '../core/contracts';
+import type { CarDefinition, CarVisualSpec, EnvironmentState, QualityLevel, SurfaceType, TrackPoint, TrackRuntime, VehicleState } from '../core/contracts';
+import { bodyCgZ } from '../core/values';
 import type { CarDamageControl } from '../core/damage';
 import type { EffectsSystem, RenderSystem } from '../core/systems';
 import { makeSmokeAtlas } from './noise';

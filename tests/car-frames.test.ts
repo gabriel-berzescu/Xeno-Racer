@@ -6,7 +6,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/cars';
-import { bodyCgZ } from '../src/core/contracts';
+import { bodyCgZ } from '../src/core/values';
 import { hullOf } from '../src/core/damage';
 import { PhysicsWorld, createFlatTrack } from '../src/physics';
 

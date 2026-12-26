@@ -4,7 +4,8 @@
  * weather log, how the setup screen offers and builds a forecast, and the audio voices that are armed behind the loading screen.
  */
 import { describe, expect, it } from 'vitest';
-import { WEATHER_WATER, type Forecast, type RaceMode, type Weather, type WeatherState } from '../src/core/contracts';
+import type { Forecast, RaceMode, Weather, WeatherState } from '../src/core/contracts';
+import { WEATHER_WATER } from '../src/core/values';
 import { DRY_BELOW, FORECASTS, forecastAllowed, forecastOptions, FORECAST_MIN_LAPS, sanitizeForecast, wetnessBars } from '../src/core/forecast';
 import {
   CALL_PROGRESS,

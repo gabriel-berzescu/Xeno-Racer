@@ -15,7 +15,8 @@
  */
 import * as THREE from 'three';
 import { getCar } from '../../src/cars';
-import { bodyCgZ, type CarDefinition, type EnvironmentState, type Livery, type QualityLevel, type VehicleState } from '../../src/core/contracts';
+import type { CarDefinition, EnvironmentState, Livery, QualityLevel, VehicleState } from '../../src/core/contracts';
+import { bodyCgZ } from '../../src/core/values';
 import { createCarVisual } from '../../src/carvis';
 import { hullOf, type DamageEvent, type V3 } from '../../src/core/damage';
 import { createStudioScene } from './studio';

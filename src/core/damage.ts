@@ -16,7 +16,8 @@
  * m/s. A 4 degree graze of a barrier at 200 km/h reads 3 m/s, a 25 degree one 23 m/s, head on at 60 km/h 14 m/s and at
  * 200 km/h 56 m/s. The hits between AI cars in a pack race read 1.3 to 3.2 m/s.
  */
-import { bodyCgZ, type CarVisualSpec, type DamageMode, type VehicleState } from './contracts';
+import type { CarVisualSpec, DamageMode, VehicleState } from './contracts';
+import { bodyCgZ } from './values';
 import { FULL_CAR, MechState, axleShare, hitEnergy, type MechProfile } from './mechanical';
 
 export type V3 = [number, number, number];

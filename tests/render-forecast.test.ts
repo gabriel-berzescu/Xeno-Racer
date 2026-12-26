@@ -4,7 +4,8 @@
  * with the rain and the clouds with the sky, and cost nothing but arithmetic.
  */
 import { describe, expect, it } from 'vitest';
-import { WEATHER_WATER, type TimeOfDay, type Weather } from '../src/core/contracts';
+import type { TimeOfDay, Weather } from '../src/core/contracts';
+import { WEATHER_WATER } from '../src/core/values';
 import { blendInto, cloneSolution, rainFogFor, skyCurves, solveEnvironment, type EnvSolution } from '../src/render/environment';
 import { WEATHER } from '../src/render/presets';
 import { skyFragmentShader } from '../src/render/skyShader';

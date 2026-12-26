@@ -52,7 +52,7 @@ import type {
   Weather,
   WeatherState,
 } from '../core/contracts';
-import { WEATHER_WATER } from '../core/contracts';
+import { WEATHER_WATER } from '../core/values';
 import { splitGeometry, splitGraphics, type Rect, type SplitGeometry } from '../core/split';
 import type { RenderSystem, TerrainSource } from '../core/systems';
 import { FOG_TABLE_SIZE } from './atmosphere';
