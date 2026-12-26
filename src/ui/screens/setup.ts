@@ -10,12 +10,13 @@ import { keyCap, onKeyCaps } from '../keycaps';
 import { KeyDiagram } from '../keydiagram';
 import {
   applyTrackDefaults, bestLapFor, BOTH_SEATS, buildChampionshipSetup, buildRaceConfig, carStatBars, CHAMP_OPPONENTS_MIN, defaultSetup, DIFFICULTIES, FORECAST_CHOICES, forecastNow, forecastOffered, GRID_RULES,
-  keyboardHolder, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, playersView, seatName, seatsOn, setupLaps, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
+  keyboardHolder, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, playersView, recordTrackId, seatName, seatsOn, setupLaps, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
   type PlayersView, type SeatsOn, type SetupMode, type SetupOpts, type SetupState, type SetupStep, type WizardStep,
 } from '../model';
 import { FocusList, type FocusRow } from '../nav';
 import { Osk } from '../osk';
-import { drawTrack, MENU_MAP_STYLE, sizeCanvas } from '../trackmap';
+import { drawTrack, INSET_MAP_STYLE, MENU_MAP_STYLE, sizeCanvas } from '../trackmap';
+import { loadTrackPic, TrackPic } from '../trackpics';
 import type { MapFit } from '../hudlogic';
 import { chevron, editInline, keyGlyph, padGlyph, pips, selectRow, stepperRow, StatBars, TabBar, type RowHandle } from '../widgets';
 import { BaseScreen } from './base';
@@ -32,6 +33,9 @@ const CHAMP_STEP_TITLE: Record<SetupStep, string> = { track: 'The calendar', car
 
 const MAP_W = 576;
 const MAP_H = 330;
+/** The map over a circuit's picture (the inside of its plate, see .map-wrap.pic .map-plate). */
+const INSET_W = 234;
+const INSET_H = 134;
 
 /** The panes of the wizard: the second player's car step shows the first's car picker. */
 type ViewKey = SetupStep | 'players';
@@ -83,6 +87,10 @@ export class SetupScreen extends BaseScreen {
   /** Championship: the round whose track is on show. */
   private roundIndex = 0;
   private readonly mapCanvas = h('canvas', 'map-canvas');
+  /** The frame at the top of the detail panel: the circuit's picture with the map in its corner, or the map alone where there is no picture. */
+  private readonly mapWrap = h('div', 'map-wrap pic');
+  private readonly pic = new TrackPic((has) => this.setHasPic(has));
+  private hasPic = true;
   private mapCache = new Map<string, { canvas: HTMLCanvasElement; fit: MapFit; px: number }>();
   private readonly tName = h('h2', 'sd-name');
   private readonly tPlace = h('div', 'sd-place');
@@ -207,12 +215,17 @@ export class SetupScreen extends BaseScreen {
   // ── public ─────────────────────────────────────────────────────────────────
 
   /**
-   * Reset the wizard for a mode (keeps the last track / car / livery). `opts.players` is how many humans it is for (one when absent): a
+   * Reset the wizard for a mode (keeps the last track / car / livery; `opts.trackId` picks the track instead). `opts.players` is how many humans it is for (one when absent): a
    * second player left over from an earlier split-screen setup goes home when this one is for one.
    */
   configure(mode: SetupMode, opts: SetupOpts = {}): void {
     const dealt = this.seatsDealt();
     this.state = defaultSetup(mode, this.ctx.deps.tracks, this.ctx.deps.cars, { ...this.state, players: opts.players ?? 1 });
+    const at = this.ctx.deps.tracks.findIndex((t) => t.id === opts.trackId);
+    if (at >= 0 && at !== this.state.trackIndex) {
+      this.state.trackIndex = at;
+      applyTrackDefaults(this.state, this.ctx.deps.tracks[at]);
+    }
     this.roundIndex = 0;
     this.step = 'track';
     this.seated = false;
@@ -412,7 +425,11 @@ export class SetupScreen extends BaseScreen {
     this.beginPlayers();
     this.updatePrompts();
     this.renderAll();
-    if (step === 'track') this.lists.track.focus(this.champMode() ? this.roundIndex : this.state.trackIndex);
+    if (step === 'track') {
+      this.lists.track.focus(this.champMode() ? this.roundIndex : this.state.trackIndex);
+      // (every picture at once, behind the one on show, so that browsing does not wait for them)
+      for (const t of this.ctx.deps.tracks) void loadTrackPic(t.id);
+    }
     this.drawMaps();
   }
 
@@ -469,10 +486,11 @@ export class SetupScreen extends BaseScreen {
       return h('div', 'kv', k, v);
     };
     this.sdGrid.append(kv('Length', this.tLength), kv('Difficulty', this.tDiff), kv('Default laps', this.tLaps), kv('Best lap', this.tBest));
+    this.mapWrap.append(this.pic.el, h('div', 'map-plate', this.mapCanvas, this.mapUnavailable));
     const detail = h(
       'div',
       { cls: 'panel chamfer edge track-detail in', style: { '--d': '260', '--tx': '70px' } },
-      h('div', 'map-wrap', this.mapCanvas, this.mapUnavailable),
+      this.mapWrap,
       h('div', 'sd-head', h('div', 'sd-titles', this.tName, this.tPlace), this.mapTag),
       this.tDesc,
       this.sdGrid,
@@ -542,6 +560,8 @@ export class SetupScreen extends BaseScreen {
     const t = this.track();
     const round = this.round();
     const def = this.ctx.championshipDef;
+    // (not while the wizard is only being set up behind another screen: the pictures are loaded when they are first looked at)
+    if (this.open) this.pic.show(t.id);
     this.tName.textContent = t.name;
     this.tPlace.textContent = t.location;
     this.mapTag.style.display = round && def ? '' : 'none';
@@ -948,7 +968,7 @@ export class SetupScreen extends BaseScreen {
   }
 
   private recordTrack(trackId: string): string {
-    return this.wet() ? `${trackId}~wet` : trackId;
+    return recordTrackId(trackId, this.wet());
   }
 
   private renderSummary(): void {
@@ -1245,8 +1265,16 @@ export class SetupScreen extends BaseScreen {
     if (sound) this.ctx.sound('back');
   }
 
+  /** A circuit with a picture has the map in the corner of it; one without has the map alone, in a box of its own. */
+  private setHasPic(has: boolean): void {
+    if (has === this.hasPic) return;
+    this.hasPic = has;
+    this.mapWrap.classList.toggle('pic', has);
+    this.drawMaps();
+  }
+
   /** Static track image per (track, canvas size), cached; the moving dot is drawn on top every frame. */
-  private staticMap(id: string, w: number, h_: number): { canvas: HTMLCanvasElement; map: MinimapTrack | null; fit: MapFit } | null {
+  private staticMap(id: string, w: number, h_: number, inset: boolean): { canvas: HTMLCanvasElement; map: MinimapTrack | null; fit: MapFit } | null {
     const map = this.ctx.deps.minimapFor(id);
     if (!map) return null;
     const px = this.ctx.pxScale;
@@ -1256,7 +1284,7 @@ export class SetupScreen extends BaseScreen {
       const canvas = document.createElement('canvas');
       const g = sizeCanvas(canvas, w, h_, px);
       const fit: MapFit = { scale: 1, ox: 0, oy: 0, minX: 0, minZ: 0 };
-      drawTrack(g, map, w, h_, 26, MENU_MAP_STYLE, fit);
+      drawTrack(g, map, w, h_, inset ? 14 : 26, inset ? INSET_MAP_STYLE : MENU_MAP_STYLE, fit);
       e = { canvas, fit, px };
       this.mapCache.set(key, e);
       if (this.mapCache.size > 24) this.mapCache.delete(this.mapCache.keys().next().value as string);
@@ -1265,21 +1293,25 @@ export class SetupScreen extends BaseScreen {
   }
 
   private drawMaps(): void {
-    this.drawOne(this.mapCanvas, this.track().id, MAP_W, MAP_H, this.mapUnavailable);
+    this.drawDetailMap();
     if (!this.champMode()) this.drawOne(this.sumCanvas, this.track().id, 440, 250);
   }
 
-  private drawOne(canvas: HTMLCanvasElement, id: string, w: number, hh: number, na?: HTMLElement): void {
+  private drawDetailMap(): void {
+    this.drawOne(this.mapCanvas, this.track().id, this.hasPic ? INSET_W : MAP_W, this.hasPic ? INSET_H : MAP_H, this.mapUnavailable, this.hasPic);
+  }
+
+  private drawOne(canvas: HTMLCanvasElement, id: string, w: number, hh: number, na?: HTMLElement, inset = false): void {
     const g = sizeCanvas(canvas, w, hh, this.ctx.pxScale);
     g.clearRect(0, 0, w, hh);
-    const m = this.staticMap(id, w, hh);
+    const m = this.staticMap(id, w, hh, inset);
     if (na) na.style.display = m ? 'none' : '';
     if (!m) return;
     g.drawImage(m.canvas, 0, 0, w, hh);
-    this.drawDot(g, m.map!, m.fit, performance.now());
+    this.drawDot(g, m.map!, m.fit, performance.now(), inset ? 0.64 : 1);
   }
 
-  private drawDot(g: CanvasRenderingContext2D, map: MinimapTrack, fit: MapFit, now: number): void {
+  private drawDot(g: CanvasRenderingContext2D, map: MinimapTrack, fit: MapFit, now: number, size: number): void {
     const n = map.points.length;
     if (n < 4) return;
     const t = (now / 1000) * 0.11;
@@ -1291,12 +1323,12 @@ export class SetupScreen extends BaseScreen {
       const x = fit.ox + (p.x - fit.minX) * fit.scale;
       const y = fit.oy + (p.z - fit.minZ) * fit.scale;
       g.beginPath();
-      g.arc(x, y, k === 0 ? 7 : 4.2 * (1 - k / (trail + 2)), 0, Math.PI * 2);
+      g.arc(x, y, size * (k === 0 ? 7 : 4.2 * (1 - k / (trail + 2))), 0, Math.PI * 2);
       g.fillStyle = k === 0 ? '#16e0bd' : `rgba(22,224,189,${0.5 * (1 - k / (trail + 1))})`;
       g.fill();
       if (k === 0) {
         g.strokeStyle = '#03211b';
-        g.lineWidth = 2;
+        g.lineWidth = 2 * size;
         g.stroke();
       }
     }
@@ -1306,7 +1338,7 @@ export class SetupScreen extends BaseScreen {
     this.stopAnim();
     const loop = (): void => {
       this.animRaf = requestAnimationFrame(loop);
-      if (this.step === 'track') this.drawOne(this.mapCanvas, this.track().id, MAP_W, MAP_H, this.mapUnavailable);
+      if (this.step === 'track') this.drawDetailMap();
       else if (this.step === 'race' && !this.champMode()) this.drawOne(this.sumCanvas, this.track().id, 440, 250);
     };
     this.animRaf = requestAnimationFrame(loop);

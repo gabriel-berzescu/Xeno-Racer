@@ -60,8 +60,8 @@ describe('mirror and spotter settings', () => {
     });
   });
 
-  it('has a row for each in the gameplay tab, next to the other HUD options', () => {
-    const rows = SETTINGS_TABS.find((t) => t.id === 'gameplay')!.rows;
+  it('has a row for each in the HUD & Camera tab, next to the other HUD options', () => {
+    const rows = SETTINGS_TABS.find((t) => t.id === 'view')!.rows;
     const ids = rows.map((r) => r.id);
     expect(ids).toContain('mirror');
     expect(ids).toContain('spotter');

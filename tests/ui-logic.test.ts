@@ -12,13 +12,18 @@ import {
   matchQuality,
   MODE_INFO,
   powerToWeight,
+  recordsLine,
+  recordsTable,
+  recordTrackId,
   SETTINGS_TABS,
+  songGroups,
 } from '../src/ui/model';
 import {
   formatDelta,
   formatLapTime,
   formatLength,
   formatRaceTime,
+  formatSongLength,
   gearLabel,
   ordinal,
   speedUnitLabel,
@@ -53,7 +58,7 @@ import { autoCase, keyAtColumn } from '../src/ui/osk';
 import { CARS, getCar } from '../src/cars';
 import { MechState, mechanicalProfile, mechanicalReport } from '../src/core/mechanical';
 import { DEFAULT_SETTINGS, QUALITY_PRESETS } from '../src/core/settings';
-import type { HudStanding, Settings, TrackInfo } from '../src/core/contracts';
+import type { AlbumSong, HudStanding, Settings, TrackInfo } from '../src/core/contracts';
 
 const TRACKS: TrackInfo[] = [
   { id: 'a', name: 'Alpha', location: 'Here', description: '', difficulty: 2, defaultLaps: 5, defaultTimeOfDay: 'golden', lengthHint: 5000, color: '#fff' },
@@ -381,7 +386,7 @@ describe('settings schema', () => {
   const rowIds = (tab: string): string[] => SETTINGS_TABS.find((t) => t.id === tab)!.rows.map((r) => r.id);
 
   it('has the tabs in order (the Assists tab of player 2 is shown only while a second player matters)', () => {
-    expect(SETTINGS_TABS.map((t) => t.id)).toEqual(['graphics', 'audio', 'controls', 'assists', 'assists2', 'gameplay']);
+    expect(SETTINGS_TABS.map((t) => t.id)).toEqual(['graphics', 'audio', 'controls', 'assists', 'assists2', 'gameplay', 'view']);
     expect(SETTINGS_TABS.filter((t) => t.split).map((t) => t.id)).toEqual(['assists2']);
   });
 
@@ -393,8 +398,10 @@ describe('settings schema', () => {
     // (each human's aids: every field of them, and the preset row that sets them all at once)
     expect(rowIds('assists').sort()).toEqual(['preset', ...Object.keys(s.assists)].sort());
     expect(rowIds('assists2').sort()).toEqual(['preset', ...Object.keys(s.assists2)].sort());
-    // (the split-screen settings: the second driver's name and how the screen divides)
-    expect(rowIds('gameplay').sort()).toEqual(['units', ...Object.keys(s.hud), 'fov', 'shake', 'defaultMode', 'damage', 'nitro', 'playerName', 'player2Name', 'splitLayout'].sort());
+    // (the rules of the race and who drives; the split-screen settings are one in each: the second driver's name here, how the screen divides in the next)
+    expect(rowIds('gameplay').sort()).toEqual(['units', 'damage', 'nitro', 'playerName', 'player2Name'].sort());
+    // (what is on the screen while driving, and from where it is seen)
+    expect(rowIds('view').sort()).toEqual([...Object.keys(s.hud), 'fov', 'shake', 'defaultMode', 'splitLayout'].sort());
   });
 
   it('shows the damage indicator for five seconds after what is drawn changes, and never on a sound car', () => {
@@ -819,5 +826,53 @@ describe('championship menu text', () => {
     expect(leadText(1, 0, 0)).toBe('level on points');
     expect(leadText(2, 0, 0)).toBe('level on points'); // level on points but behind on countback
     expect(leadText(5, 12, 0)).toBe('12 behind the lead');
+  });
+});
+
+describe('the Records table', () => {
+  const cars = [{ id: 'x' }, { id: 'y' }, { id: 'z' }];
+  const tracks: TrackInfo[] = [TRACKS[0], { ...TRACKS[1], winter: true }];
+  const best = { 'a/x': 90.5, 'a/z': 88.25, 'b/y': 70, 'b~wet/x': 81, 'gone/x': 1, 'a/gone': 1, 'b/x': NaN };
+
+  it('is a row for each circuit and a column for each car, in the order of the menus, with the quickest of each row', () => {
+    const t = recordsTable(best, tracks, cars, false);
+    expect(t.rows.map((r) => r.track.id)).toEqual(['a', 'b']);
+    expect(t.rows.map((r) => r.times)).toEqual([[90.5, null, 88.25], [null, 70, null]]);
+    expect(t.rows.map((r) => r.quickest)).toEqual([88.25, 70]);
+    // (laps of a circuit or a car the game no longer has, and a broken one, are not counted)
+    expect([t.set, t.total]).toEqual([3, 6]);
+  });
+
+  it('keeps the wet laps apart, and calls them snow at a winter circuit', () => {
+    const t = recordsTable(best, tracks, cars, true);
+    expect(t.rows.map((r) => r.times)).toEqual([[null, null, null], [81, null, null]]);
+    expect(t.rows.map((r) => r.quickest)).toEqual([null, 81]);
+    expect(t.rows.map((r) => r.note)).toEqual(['', 'Snow']);
+    expect(recordsTable(best, tracks, cars, false).rows.map((r) => r.note)).toEqual(['', '']);
+    expect(recordTrackId('b', true)).toBe('b~wet');
+    expect(recordTrackId('b', false)).toBe('b');
+  });
+
+  it('says how many laps are set, and what the table is for while there are none at all', () => {
+    expect(recordsLine({ set: 12, total: 80 }, 0)).toBe('12 of 80 laps set');
+    expect(recordsLine({ set: 0, total: 80 }, 3)).toBe('0 of 80 laps set');
+    expect(recordsLine({ set: 0, total: 80 }, 0)).toMatch(/^No laps yet\. /);
+  });
+});
+
+describe('the list of songs', () => {
+  const song = (id: string, album: string, side: 'A' | 'B', track: number): AlbumSong => ({ id, title: id, genre: 'Punk', seconds: 60, album, side, track });
+
+  it('groups the songs under their album and side, in album order', () => {
+    const g = songGroups([song('a', 'Vol. 1', 'A', 1), song('b', 'Vol. 1', 'A', 2), song('c', 'Vol. 1', 'B', 1), song('d', 'Vol. 2', 'B', 1)]);
+    expect(g.map((x) => x.title)).toEqual(['Xeno-Racer Vol. 1 · Side A', 'Xeno-Racer Vol. 1 · Side B', 'Xeno-Racer Vol. 2 · Side B']);
+    expect(g.map((x) => x.songs.map((s) => s.id))).toEqual([['a', 'b'], ['c'], ['d']]);
+    expect(songGroups([])).toEqual([]);
+  });
+
+  it('prints lengths as m:ss', () => {
+    expect(formatSongLength(187.2)).toBe('3:07');
+    expect(formatSongLength(59.6)).toBe('1:00');
+    expect(formatSongLength(0)).toBe('0:00');
   });
 });

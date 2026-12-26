@@ -15,10 +15,15 @@ export interface MapStyle {
   maxWidth: number;
   /** Extra stroke added for the outline on each side. */
   edge: number;
+  /** Half length of the sector ticks beyond the road, in CSS px, and their stroke (the start line is a little more of both). */
+  tick?: number;
+  tickWidth?: number;
 }
 
 export const HUD_MAP_STYLE: MapStyle = { outline: 'rgba(3,4,7,0.88)', body: 'rgba(238,240,243,0.82)', minWidth: 4, maxWidth: 7, edge: 2.5 };
 export const MENU_MAP_STYLE: MapStyle = { outline: 'rgba(3,4,7,0.9)', body: 'rgba(238,240,243,0.92)', minWidth: 5, maxWidth: 10, edge: 3 };
+/** The small map over a circuit's picture: the same drawing with a finer pen. */
+export const INSET_MAP_STYLE: MapStyle = { outline: 'rgba(3,4,7,0.9)', body: 'rgba(238,240,243,0.94)', minWidth: 3, maxWidth: 5, edge: 1.5, tick: 3, tickWidth: 1.75 };
 
 /** Size a canvas for crisp output: backing store = css size x pxScale. Returns its 2D context. */
 export function sizeCanvas(c: HTMLCanvasElement, cssW: number, cssH: number, pxScale: number): CanvasRenderingContext2D {
@@ -83,12 +88,13 @@ export function drawTrack(g: CanvasRenderingContext2D, map: MinimapTrack, w: num
   g.lineWidth = roadW;
   g.stroke();
   // sector ticks
-  const half = roadW / 2 + 5;
-  tick(g, map, fit, map.sectorIndices[0], half, COLORS.teal, 2.5);
-  tick(g, map, fit, map.sectorIndices[1], half, COLORS.teal, 2.5);
+  const half = roadW / 2 + (style.tick ?? 5);
+  const tw = style.tickWidth ?? 2.5;
+  tick(g, map, fit, map.sectorIndices[0], half, COLORS.teal, tw);
+  tick(g, map, fit, map.sectorIndices[1], half, COLORS.teal, tw);
   // start / finish: a white bar with a pink cap
-  tick(g, map, fit, map.startIndex, half + 2, '#ffffff', 4);
-  tick(g, map, fit, map.startIndex, half + 2, COLORS.pink, 1.5);
+  tick(g, map, fit, map.startIndex, half + 2, '#ffffff', tw * 1.6);
+  tick(g, map, fit, map.startIndex, half + 2, COLORS.pink, tw * 0.6);
 }
 
 /** The pulse ring of the player's marker, by age (index = pulse * 24), for each seat's colour (one player: seat 0's, the game's teal). */

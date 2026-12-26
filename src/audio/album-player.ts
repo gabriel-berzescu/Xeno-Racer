@@ -8,12 +8,14 @@
  *   fade -> duck -> dest         two gain stages of this class: the fade in and out, and the pause menu's duck; `dest` is the
  *                                graph's raceMusicBus, which carries the Race music slider
  *
- * This class decides what plays and when: the shuffle bag (album-shuffle.ts), which track follows, the skips, the fades. It does
+ * This class decides what plays and when: the shuffle bag (album-shuffle.ts), which track follows, the skips, the fades. A song can
+ * also be chosen (`play`, the Paddock's Music tab): the album goes on from it in its own order, and the bag is not touched. It does
  * next to nothing per frame: it has no tick at all, only messages from the two threads and a timer at the end of a fade-out.
  *
  * Life cycle. `prime()` (behind the loading screen) gets the worker, the worklet and the first seconds of the first track ready
  * without a sound; `start()` (as the race begins) fades them in; `stop()` fades out and then lets go of the worklet, the worker
- * stays up, asleep. A `start()` while a session is up does not begin a new one: a restart keeps the song that is playing.
+ * stays up, asleep. A `start()` while a session is up does not begin a new one: a restart keeps the song that is playing (but for a
+ * song that was chosen: a race does not carry that on, it has the shuffle's).
  * Where anything fails (no AudioWorklet, no Worker, the worker throws) the album gives up for the rest of the session and the
  * game goes on without it.
  *
@@ -119,6 +121,8 @@ export class AlbumPlayer {
   onTrack: ((np: NowPlaying | null) => void) | null = null;
   /** Told once when the album gives up for the session (no worklet, no worker, the worker died): the menu theme may have the music again. */
   onFail: (() => void) | null = null;
+  /** Told the songs of the album, in album order, once the worker has said them (`list`, or the first session). */
+  onSongs: ((songs: readonly AlbumTrack[]) => void) | null = null;
   /** The worklet's last report (debugging, and the figures QA looks at). */
   stats: PlaybackStats | null = null;
   /** The worker's last report: the audio it rendered over the time it took (x real time). */
@@ -137,6 +141,12 @@ export class AlbumPlayer {
   private tracks: AlbumTrack[] = [];
   private byId = new Map<string, AlbumTrack>();
   private bag: ShuffleBag | null = null;
+  /** The session follows the album's own order from a chosen song (`play`); otherwise the bag's. */
+  private inOrder = false;
+  /** The song of the album's order committed last (while `inOrder`), or the one chosen for the session being brought up. */
+  private at: string | null = null;
+  /** `prime` was asked for while a chosen song is still fading out: it is done when that has let go. */
+  private primeNext = false;
   private current: NowPlaying | null = null;
   /** Playing was asked for (start) and not undone (stop). */
   private wanted = false;
@@ -187,9 +197,32 @@ export class AlbumPlayer {
     return this.failed;
   }
 
+  /** The songs of the album, in album order (none until the worker has said them). */
+  get songs(): readonly AlbumTrack[] {
+    return this.tracks;
+  }
+
   /** Seconds of music buffered ahead of the playhead, as of the last report. */
   get buffered(): number {
     return this.stats ? this.stats.fill / this.ctx.sampleRate : 0;
+  }
+
+  /**
+   * Ask for the songs of the album (told to `onSongs`): the worker comes up for it, and nothing is rendered. The worklet's module is
+   * loaded meanwhile, so that where the album cannot play it says so now and not when a song is chosen.
+   */
+  list(): void {
+    if (this.disposed || this.failed) return;
+    if (this.tracks.length) {
+      this.onSongs?.(this.tracks);
+      return;
+    }
+    try {
+      if (!this.o.makeNode) loadModule(this.ctx).catch((e: unknown) => this.fail('could not start', e));
+      this.ensureWorker().postMessage({ type: 'list' });
+    } catch (e) {
+      this.fail('could not start', e);
+    }
   }
 
   /**
@@ -198,25 +231,51 @@ export class AlbumPlayer {
    */
   prime(): void {
     if (this.disposed || this.failed) return;
-    this.boot();
+    if (this.sessionUp && this.inOrder && !this.wanted) this.primeNext = true; // (a chosen song is fading out: see stop's timer)
+    else this.boot();
   }
 
   /** The music begins, or comes back: it fades in over 1.5 s. A session in progress goes on (the song is not restarted). */
   start(): void {
     if (this.disposed || this.failed) return;
     const was = this.wanted;
+    this.want();
+    const chosen = this.inOrder;
+    this.inOrder = false;
+    if (this.sessionUp) {
+      if (this.playing) {
+        rampParam(this.ctx, this.fade.gain, 1, ALBUM_FADE_IN_S); // (it was fading out: back in, from wherever it had got to)
+        if (chosen) this.cutToNext();
+        else if (!was && this.lastTrack) this.setCurrent(this.lastTrack.id);
+      } else this.engage();
+    } else this.boot();
+  }
+
+  /**
+   * Play the song `id` now, and the album from there in its own order, the last song going on to the first. What plays is cut to it with
+   * the short fade of a skip; from silence it fades in like a `start()`.
+   */
+  play(id: string): void {
+    if (this.disposed || this.failed) return;
+    this.want();
+    if (this.sessionUp && !this.playing) this.teardown(); // (primed with a song of the bag, and not heard)
+    this.inOrder = true;
+    this.at = id;
+    if (this.sessionUp) {
+      rampParam(this.ctx, this.fade.gain, 1, ALBUM_FADE_IN_S);
+      this.cutTo(id);
+    } else this.boot();
+  }
+
+  /** The music is wanted: a stop in progress is off, and the level is the one the pause menu asks for. */
+  private want(): void {
     this.wanted = true;
+    this.primeNext = false;
     if (this.stopTimer) {
       clearTimeout(this.stopTimer);
       this.stopTimer = 0;
     }
     this.syncDuck();
-    if (this.sessionUp) {
-      if (this.playing) {
-        rampParam(this.ctx, this.fade.gain, 1, ALBUM_FADE_IN_S); // (it was fading out: back in, from wherever it had got to)
-        if (!was && this.lastTrack) this.setCurrent(this.lastTrack.id);
-      } else this.engage();
-    } else this.boot();
   }
 
   /** The music stops: it fades out over 1.5 s, and the worklet is let go of after that. */
@@ -232,16 +291,26 @@ export class AlbumPlayer {
     if (this.stopTimer) clearTimeout(this.stopTimer);
     this.stopTimer = setTimeout(() => {
       this.stopTimer = 0;
-      if (!this.wanted) this.teardown();
+      if (this.wanted) return;
+      const prime = this.primeNext;
+      this.teardown();
+      if (prime) this.boot();
     }, ALBUM_FADE_OUT_S * 1000 + 150);
   }
 
-  /** Skip to the next song of the bag, with a short fade. */
+  /** Skip to the next song, with a short fade. */
   skip(): void {
-    if (!this.sessionUp || !this.playing || !this.wanted || !this.bag || !this.worker || !this.node) return;
-    const id = this.bag.take();
-    if (id === null) return;
-    saveBag(this.bag, this.storage);
+    if (this.sessionUp && this.playing && this.wanted) this.cutToNext();
+  }
+
+  private cutToNext(): void {
+    const id = this.take();
+    if (id !== null) this.cutTo(id);
+  }
+
+  /** Cut from what is playing to a song that has been committed (`take`, or chosen). */
+  private cutTo(id: string): void {
+    if (!this.worker || !this.node) return;
     const n = this.seq++;
     this.epoch++;
     const frames = Math.round(ALBUM_SKIP_FADE_S * this.ctx.sampleRate);
@@ -330,9 +399,12 @@ export class AlbumPlayer {
   private onWorker(m: WorkerOut): void {
     switch (m.type) {
       case 'ready':
-        this.tracks = m.album;
-        this.byId = new Map(m.album.map((t) => [t.id, t]));
+        this.setSongs(m.album);
         this.beginSession();
+        break;
+      case 'album':
+        this.setSongs(m.album);
+        if (m.album.length === 0) this.fail('the album has no tracks', undefined, true);
         break;
       case 'error':
         this.errors++;
@@ -342,6 +414,12 @@ export class AlbumPlayer {
         this.xRealtime = m.ms > 0 ? m.frames / this.ctx.sampleRate / (m.ms / 1000) : 0;
         break;
     }
+  }
+
+  private setSongs(album: AlbumTrack[]): void {
+    this.tracks = album;
+    this.byId = new Map(album.map((t) => [t.id, t]));
+    this.onSongs?.(album);
   }
 
   /** The worker has read the album and the worklet is linked: begin a stream with the next track of the bag. */
@@ -358,9 +436,8 @@ export class AlbumPlayer {
       this.rng,
       FIRST_RELEASE, // a save from the first build with music does not list its album: it had these five songs
     );
-    const first = this.bag.take();
+    const first = this.inOrder ? this.at : this.take();
     if (first === null) return;
-    saveBag(this.bag, this.storage);
     this.session++;
     this.epoch++;
     this.seq = 1;
@@ -381,8 +458,25 @@ export class AlbumPlayer {
   }
 
   private sendQueue(): void {
-    if (!this.bag || !this.worker) return;
-    this.worker.postMessage({ type: 'queue', base: this.seq, ids: this.bag.peek(4) });
+    this.worker?.postMessage({ type: 'queue', base: this.seq, ids: this.ahead(4) });
+  }
+
+  // ── which song follows: the bag's, or in the album's order from a chosen one ───────────────────────────────────────
+
+  /** The next `n` songs. Nothing is taken. */
+  private ahead(n: number): string[] {
+    if (!this.inOrder) return this.bag?.peek(n) ?? [];
+    const from = this.tracks.findIndex((t) => t.id === this.at) + 1;
+    return Array.from({ length: Math.min(n, this.tracks.length) }, (_, i) => this.tracks[(from + i) % this.tracks.length].id);
+  }
+
+  /** Commit the next song (`expect`: the one that is known to be playing) and say which it is; null when there is none. */
+  private take(expect?: string): string | null {
+    if (this.inOrder) return (this.at = expect ?? this.ahead(1)[0] ?? null);
+    if (!this.bag) return null;
+    const id = this.bag.take(expect);
+    if (id !== null) saveBag(this.bag, this.storage);
+    return id;
   }
 
   // ── the worklet's reports ──────────────────────────────────────────────────────────────────────────────────────────
@@ -395,10 +489,9 @@ export class AlbumPlayer {
     }
     const mark = m.mark;
     if (!this.sessionUp || mark.epoch !== this.epoch) return; // a leftover of a track that has been skipped
-    if (mark.kind === 'next' && this.bag) {
+    if (mark.kind === 'next') {
       // the album went on by itself: this is the track it is on now
-      this.bag.take(mark.id);
-      saveBag(this.bag, this.storage);
+      this.take(mark.id);
       this.seq = Math.max(this.seq, mark.n + 1);
       this.sendQueue();
     }
@@ -416,6 +509,8 @@ export class AlbumPlayer {
 
   private teardown(): void {
     this.gen++;
+    this.primeNext = false;
+    this.inOrder = false;
     if (this.stopTimer) {
       clearTimeout(this.stopTimer);
       this.stopTimer = 0;

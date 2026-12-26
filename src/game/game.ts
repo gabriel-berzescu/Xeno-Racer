@@ -20,7 +20,7 @@ import { AIDriver } from '../ai';
 import { fitLaps, glassPlane, handed, isMirrored, pastGlass, throughGlass, type GlassPlane } from '../core/alice';
 import { NITRO_PER_LAP, NITRO_SECONDS, NitroTank } from '../core/nitro';
 import { CAR_LINEUP, CARS, getCar } from '../cars';
-import { armWeather, createAudioSystem, onAlbumTrack, onLightning, primeAlbum, primeCarVoices, setDriving, setWiper, skipTrack } from '../audio';
+import { armWeather, createAudioSystem, onAlbumTrack, onJukebox, onLightning, openJukebox, playSong, primeAlbum, primeCarVoices, setDriving, setWiper, skipTrack, stopSong } from '../audio';
 import { createCarVisual } from '../carvis';
 import type {
   CameraMode,
@@ -316,6 +316,8 @@ export class Game {
       championshipDef: championshipDef(TRACKS.map((t) => t.info)),
       championship: this.championshipView(),
     });
+    // the albums on the menus: the Paddock lists their songs and plays one
+    if (!onJukebox(this.audio, (j) => this.ui.setJukebox(j))) this.ui.setJukebox({ state: 'unavailable', songs: [], playing: null });
     this.applyMaxFps();
     const unlock = () => void this.audio.unlock();
     window.addEventListener('pointerdown', unlock);
@@ -1142,6 +1144,11 @@ export class Game {
         break;
       case 'nextTrack':
         skipTrack(this.audio);
+        break;
+      case 'jukebox':
+        if (i.action === 'open') openJukebox(this.audio);
+        else if (i.action === 'play') playSong(this.audio, i.id);
+        else stopSong(this.audio);
         break;
       case 'startChampionship':
         void this.beginChampionship(i.setup);

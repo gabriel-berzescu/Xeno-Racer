@@ -27,6 +27,12 @@ export function formatRaceTime(sec: number | null | undefined): string {
   return hr > 0 ? hr + ':' + pad2(m) + ':' + pad2(s) + '.' + pad3(ms) : m + ':' + pad2(s) + '.' + pad3(ms);
 }
 
+/** The length of a song: "3:07". */
+export function formatSongLength(sec: number): string {
+  const total = Math.max(0, Math.round(sec));
+  return Math.floor(total / 60) + ':' + pad2(total % 60);
+}
+
 /** Signed delta "+0.482" / "-1.117"; null -> "-.---". Magnitudes >= 100 s are clamped for layout. */
 export function formatDelta(sec: number | null | undefined): string {
   if (sec === null || sec === undefined || !Number.isFinite(sec)) return '-.---';

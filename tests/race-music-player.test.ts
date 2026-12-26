@@ -9,7 +9,7 @@ import { ALBUM_DUCK_GAIN, ALBUM_FADE_IN_S, ALBUM_FADE_OUT_S, ALBUM_SKIP_FADE_S, 
 import { BAG_KEY, type BagStorage } from '../src/audio/album-shuffle';
 import { createAudioSystemOn } from '../src/audio';
 import { DEFAULT_SETTINGS } from '../src/core/settings';
-import type { NowPlaying } from '../src/core/contracts';
+import type { JukeboxInfo, NowPlaying } from '../src/core/contracts';
 
 // ── stand-ins ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -679,6 +679,92 @@ describe('album player', () => {
     warn.mockRestore();
   });
 
+  it('says what songs there are without beginning a session, and once it knows them does not ask again', async () => {
+    const r = await makeRig();
+    const told: string[][] = [];
+    r.player.onSongs = (s) => told.push(s.map((t) => t.id));
+    r.player.list();
+    await flush();
+    expect(r.worker.posts).toEqual([{ type: 'list' }]);
+    expect(r.nodes).toHaveLength(0);
+    r.worker.emit({ type: 'album', album: TRACKS });
+    r.player.list();
+    expect(r.worker.posts).toHaveLength(1);
+    expect(told).toEqual([TRACKS.map((t) => t.id), TRACKS.map((t) => t.id)]);
+    expect(r.storage.data.size).toBe(0); // (the shuffle has not moved)
+  });
+
+  it('plays a chosen song and goes on in album order, the last song on to the first, without touching the shuffle', async () => {
+    const r = await makeRig();
+    r.player.play('t-d');
+    await flush();
+    r.ready();
+    expect(r.worker.of('start')[0]).toMatchObject({ id: 't-d', n: 0 });
+    expect(r.node().of('play')).toHaveLength(1);
+    expect(r.worker.of('queue')[0]).toMatchObject({ base: 1, ids: ['t-e', 't-a', 't-b', 't-c'] });
+    r.heardTrack({ id: 't-d', n: 0, kind: 'start', epoch: 1 });
+    r.heardTrack({ id: 't-e', n: 1, kind: 'next', epoch: 1 });
+    r.heardTrack({ id: 't-a', n: 2, kind: 'next', epoch: 1 });
+    expect(r.worker.of('queue').pop()).toMatchObject({ base: 3, ids: ['t-b', 't-c', 't-d', 't-e'] });
+    expect(r.player.track?.id).toBe('t-a');
+    r.player.skip();
+    expect(r.worker.of('skip').pop()).toMatchObject({ id: 't-b', n: 3 });
+    expect(r.storage.data.size).toBe(0);
+  });
+
+  it('cuts to another chosen song in the same session, with the short fade of a skip', async () => {
+    const r = await makeRig();
+    r.player.play('t-a');
+    await flush();
+    r.ready();
+    r.heardTrack({ id: 't-a', n: 0, kind: 'start', epoch: 1 });
+    r.player.play('t-c');
+    expect(r.worker.of('start')).toHaveLength(1);
+    expect(r.node().of('cut')).toHaveLength(1);
+    expect(r.worker.of('skip')).toEqual([{ type: 'skip', epoch: 2, id: 't-c', n: 1, frames: Math.round(ALBUM_SKIP_FADE_S * SR) }]);
+    expect(r.worker.of('queue').pop()).toMatchObject({ base: 2, ids: ['t-d', 't-e', 't-a', 't-b'] });
+  });
+
+  it('a race loading behind a chosen song waits for its fade-out, then primes the shuffle, silently', async () => {
+    const r = await makeRig();
+    r.player.play('t-b');
+    await flush();
+    r.ready();
+    r.ctx.advance(2);
+    r.player.stop();
+    r.player.prime();
+    expect(r.nodes).toHaveLength(1);
+    r.ctx.advance(ALBUM_FADE_OUT_S + 0.2);
+    vi.advanceTimersByTime(2000);
+    await flush();
+    r.ready();
+    expect(r.nodes).toHaveLength(2);
+    expect(r.nodes[0].disposed).toBe(true);
+    expect(r.node().of('play')).toHaveLength(0);
+    expect(fadeOf(r).gain.value).toBe(0);
+    // the song it begins with is the bag's, and is taken from it
+    const first = r.worker.of('start')[1].id;
+    expect((JSON.parse(r.storage.getItem(BAG_KEY)!) as { last: string }).last).toBe(first);
+    r.player.start();
+    expect(r.node().of('play')).toHaveLength(1);
+    expect(r.worker.of('skip')).toHaveLength(0);
+  });
+
+  it('a race that starts before a chosen song has faded out cuts over to the shuffle', async () => {
+    const r = await makeRig();
+    r.player.play('t-b');
+    await flush();
+    r.ready();
+    r.player.stop();
+    r.player.prime();
+    r.player.start();
+    const skip = r.worker.of('skip');
+    expect(skip).toHaveLength(1);
+    expect((JSON.parse(r.storage.getItem(BAG_KEY)!) as { last: string }).last).toBe(skip[0].id);
+    vi.advanceTimersByTime(3000);
+    expect(r.node().disposed).toBe(false);
+  });
+
   it('works without any storage', async () => {
     const r = await makeRig({ storage: null as unknown as MemStorage });
     r.player.start();
@@ -853,6 +939,107 @@ describe('race music in the audio system', () => {
     s.sys.setPaused(false);
     s.ctx.advance(1);
     expect(duck.gain.value).toBe(1);
+  });
+
+  describe('a song chosen in the Paddock', () => {
+    async function onTheMenus(raceMusic = 0.45) {
+      const s = await makeSystem(raceMusic);
+      cleanup.push(s.sys);
+      const told: JukeboxInfo[] = [];
+      s.sys.setJukeboxListener((j) => told.push(j));
+      s.sys.setMusic(true);
+      s.sys.openJukebox();
+      const g = (s.sys as unknown as { graph: { musicGate: FGain; raceMusicBus: FGain } }).graph;
+      const fade = (): FGain => {
+        const duck = s.ctx.gains.find((x) => x.to.includes(g.raceMusicBus))!;
+        return s.ctx.gains.find((x) => x.to.includes(duck))!;
+      };
+      return { ...s, told, last: () => told[told.length - 1], gate: g.musicGate, fade };
+    }
+
+    it('the list comes from the worker, and nothing plays for it', async () => {
+      const s = await onTheMenus();
+      expect(s.last()).toEqual({ state: 'loading', songs: [], playing: null });
+      s.worker.emit({ type: 'album', album: TRACKS });
+      expect(s.last()).toEqual({ state: 'ready', songs: TRACKS, playing: null });
+      expect(s.internals.menuApplied).toBe(true);
+      expect(s.worker.of('init')).toHaveLength(0);
+    });
+
+    it('the menu theme steps aside for it and comes back when it stops; the two are never both at full level', async () => {
+      const s = await onTheMenus();
+      s.worker.emit({ type: 'album', album: TRACKS });
+      s.ctx.advance(3);
+      expect(s.gate.gain.value).toBe(1);
+      s.sys.playSong('t-c');
+      expect(s.last().playing).toBe('t-c');
+      await flush();
+      s.worker.emit({ type: 'ready', album: TRACKS });
+      let most = 0;
+      const run = (): void => {
+        for (let i = 0; i < 40; i++) {
+          s.ctx.advance(0.05);
+          most = Math.max(most, s.gate.gain.value + s.fade().gain.value);
+        }
+      };
+      run();
+      expect([s.gate.gain.value, s.fade().gain.value]).toEqual([0, 1]);
+      s.nodes[0].emit({ type: 'track', mark: { pos: 0, id: 't-c', n: 0, kind: 'start', epoch: 1 } });
+      // the album goes on by itself, and the list follows
+      s.nodes[0].emit({ type: 'track', mark: { pos: 9, id: 't-d', n: 1, kind: 'next', epoch: 1 } });
+      expect(s.last().playing).toBe('t-d');
+      s.sys.stopSong();
+      expect(s.last().playing).toBeNull();
+      run();
+      expect([s.gate.gain.value, s.fade().gain.value]).toEqual([1, 0]);
+      expect(most).toBeLessThan(1.15);
+    });
+
+    it('ends as a session starts loading, and the race has its shuffle as ever', async () => {
+      const s = await onTheMenus();
+      s.sys.playSong('t-c');
+      await flush();
+      s.worker.emit({ type: 'ready', album: TRACKS });
+      s.sys.setMusic(false); // startRace
+      s.sys.primeAlbum();
+      expect(s.last().playing).toBeNull();
+      expect(s.internals.albumApplied).toBe(false);
+      expect(s.internals.menuApplied).toBe(false);
+      s.ctx.advance(2);
+      vi.advanceTimersByTime(2000);
+      await flush();
+      s.worker.emit({ type: 'ready', album: TRACKS });
+      s.sys.setDriving(true);
+      expect(s.nodes[1].of('play')).toHaveLength(1);
+      expect(s.worker.of('skip')).toHaveLength(0);
+      s.sys.playSong('t-a'); // (not while someone drives)
+      expect(s.last().playing).toBeNull();
+      expect(s.worker.of('skip')).toHaveLength(0);
+    });
+
+    it('does not play with the Race music at 0, and is over when the slider gets there', async () => {
+      const s = await onTheMenus(0);
+      s.sys.playSong('t-c');
+      expect(s.last().playing).toBeNull();
+      expect(s.internals.menuApplied).toBe(true);
+      s.sys.setVolumes({ ...DEFAULT_SETTINGS.audio, raceMusic: 0.5 });
+      s.sys.playSong('t-c');
+      expect(s.internals.menuApplied).toBe(false);
+      s.sys.setVolumes({ ...DEFAULT_SETTINGS.audio, raceMusic: 0 });
+      expect(s.last().playing).toBeNull();
+      expect(s.internals.menuApplied).toBe(true);
+      expect(s.internals.albumApplied).toBe(false);
+    });
+
+    it('where the album gives up it says so, and the menu theme has the music back', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const s = await onTheMenus();
+      s.sys.playSong('t-c');
+      s.worker.onerror?.({ message: 'boom' } as ErrorEvent);
+      expect(s.last()).toMatchObject({ state: 'unavailable', playing: null });
+      expect(s.internals.menuApplied).toBe(true);
+      warn.mockRestore();
+    });
   });
 
   it('waits for the context to run: the stream is built and the audio is unlocked', async () => {

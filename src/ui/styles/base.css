@@ -98,7 +98,7 @@
 }
 
 .screen.is-active :is(.focusable, .panel, .modal, .prompts) { pointer-events: auto; }
-.screen.scr-title.is-active, .screen.scr-credits.is-active { pointer-events: auto; }
+.screen.scr-title.is-active { pointer-events: auto; }
 
 /* staggered entrance: anything marked .in slides + fades in when its screen becomes active */
 .screen .in { opacity: 0; }

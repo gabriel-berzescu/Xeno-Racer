@@ -28,6 +28,7 @@ import type {
   InputFrame,
   Livery,
   MinimapTrack,
+  JukeboxInfo,
   NowPlaying,
   PlayersInfo,
   QualityLevel,
@@ -277,7 +278,9 @@ export interface UIDeps {
 }
 
 export type ScreenId =
-  | 'title' | 'main' | 'setup' | 'settings' | 'pause' | 'results' | 'loading' | 'credits'
+  | 'title' | 'main' | 'setup' | 'settings' | 'pause' | 'results' | 'loading'
+  /** The best laps, the two albums and the credits, a tab each. */
+  | 'paddock'
   /** Championship standings between rounds (also the hub a saved championship resumes at). */
   | 'standings'
   /** The final table of a finished championship: podium, champion celebration, season summary. */
@@ -329,6 +332,8 @@ export interface UISystem {
    * any more.
    */
   setNowPlaying(np: NowPlaying | null): void;
+  /** The albums on the menus (the Paddock's Music tab): the songs there are, and the one that was chosen. */
+  setJukebox(j: JukeboxInfo): void;
   /**
    * The browser is holding the sound back: a page gets sound only after a click or a key press (a gamepad button does not count),
    * unless the browser was started to allow it (play.bat). Said every frame; the menus show how to turn the sound on.

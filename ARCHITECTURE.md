@@ -48,7 +48,7 @@ start straight with a looking-glass in it (see The looking-glass), and a night w
 | `src/track/` | track | track definitions, spline/runtime queries, road/terrain/scenery meshes |
 | `src/render/` | render | renderer, post-processing, sky/sun/env map, cameras, particle FX, skidmarks |
 | `src/carvis/` | carvis | procedural car models (`bodies/`: a blueprint per body style; the single-seater's two eras in `formula.ts` + `formulaParts.ts`, the Volta's 2026 car, and `formula04.ts` + `formula04Parts.ts`, the Dieci's 2004 one; the hypercar's body in `hyper.ts` + `hyperParts.ts`), the mesher (`polygonize.ts`: surface nets, and dual contouring with hard edges for a body that asks, `Blueprint.sharp`), wheels, lights, liveries, cockpit (`layouts.ts`: where a car's eye, cameras and lamps are, `formulaCockpit` for the single-seaters) |
-| `src/audio/` | audio | engine synthesis, tires, wind, impacts, UI sounds, music |
+| `src/audio/` | audio | engine synthesis, tires, wind, impacts, UI sounds, music: the menu theme (`music.ts`) and the albums, one player (`album-player.ts`) for the shuffle of whoever drives and for a song chosen in the Paddock; which of the three sources is heard is decided in one place (`applyMusic` in `index.ts`) |
 | `src/input/` | ui | gamepad + keyboard → `InputFrame` |
 | `src/ui/` | ui | HUD, menus, settings screens (DOM/CSS overlay in `#ui`) |
 | `src/ai/` | ai | racing line, AI drivers |

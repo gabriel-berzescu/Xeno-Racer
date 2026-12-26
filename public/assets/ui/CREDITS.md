@@ -11,6 +11,11 @@ then subset to Latin / Latin-1 / Latin Extended-A / general punctuation and conv
 | `Barlow-{500,600}.woff2` | Barlow | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | body copy and descriptions |
 | `Oxanium-var.woff2` (variable, wght 200-800) | Oxanium | Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium) | timing and telemetry numerals (fixed-width digits) |
 
+## Pictures of the circuits
+
+`tracks/<track id>.jpg` (1600x900, one per circuit) are screenshots of the game itself, taken without the HUD.
+The track picker and the loading screen show them.
+
 ## Sandbox-only image
 
 | File | Source | License |

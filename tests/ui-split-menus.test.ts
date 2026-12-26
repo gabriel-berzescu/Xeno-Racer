@@ -442,13 +442,15 @@ describe('the pause menu of two players', () => {
 });
 
 describe('the split-screen settings', () => {
+  // (the names are in the Gameplay tab, the layout of the screen in HUD & Camera)
   const gameplay = SETTINGS_TABS.find((t) => t.id === 'gameplay')!;
-  const row = (id: string) => gameplay.rows.find((r) => r.id === id)!;
+  const view = SETTINGS_TABS.find((t) => t.id === 'view')!;
+  const row = (id: string) => [...gameplay.rows, ...view.rows].find((r) => r.id === id)!;
 
   it('has a row for the second driver\'s name, right after the first\'s, and for the layout', () => {
     const ids = gameplay.rows.map((r) => r.id);
     expect(ids.indexOf('player2Name')).toBe(ids.indexOf('playerName') + 1);
-    expect(ids).toContain('splitLayout');
+    expect(view.rows.map((r) => r.id)).toContain('splitLayout');
     const name = row('player2Name');
     expect(name.kind).toBe('text');
     if (name.kind === 'text') {
@@ -477,12 +479,14 @@ describe('the split-screen settings', () => {
     expect(s.split.layout).toBe('columns');
   });
 
-  it('the gameplay tab resets both', () => {
+  it('each tab resets its own: the name with Gameplay, the layout with HUD & Camera', () => {
     const s = structuredClone(DEFAULT_SETTINGS);
     s.player2Name = 'Sam';
     s.split.layout = 'columns';
     gameplay.reset(s);
     expect(s.player2Name).toBe(DEFAULT_SETTINGS.player2Name);
+    expect(s.split.layout).toBe('columns');
+    view.reset(s);
     expect(s.split).toEqual(DEFAULT_SETTINGS.split);
     expect(s).toEqual(DEFAULT_SETTINGS);
   });

@@ -1,7 +1,7 @@
 /**
  * Shared context every screen receives.
  */
-import type { ChampionshipDef, ChampionshipSetup, ChampionshipView, HudState, InputFrame, NowPlaying, PlayersInfo, RaceConfig, RaceResults, Settings, SplitLayout, UIIntent, UiSound } from '../core/contracts';
+import type { ChampionshipDef, ChampionshipSetup, ChampionshipView, HudState, InputFrame, JukeboxInfo, NowPlaying, PlayersInfo, RaceConfig, RaceResults, Settings, SplitLayout, UIIntent, UiSound } from '../core/contracts';
 import type { ScreenId, UIDeps } from '../core/systems';
 import type { SetupMode, SetupOpts } from './model';
 
@@ -28,6 +28,8 @@ export interface UiCtx {
   players: PlayersInfo;
   /** The song of the race music being heard (the pause menu says so), or null; the game updates it through `setNowPlaying()`. */
   nowPlaying: NowPlaying | null;
+  /** The albums on the menus (the Paddock's Music tab); the game updates it through `setJukebox()`. */
+  jukebox: JukeboxInfo;
   /** Split screen: the layout the HUDs are in, or null while the screen is whole. */
   split: SplitLayout | null;
   /** Device pixels per stage CSS pixel (stage scale x devicePixelRatio) for crisp canvases. */

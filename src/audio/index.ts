@@ -25,9 +25,12 @@
  * album that plays, shuffled, while someone drives: rendered in a worker, played by a worklet, on a stage of its own on the master
  * graph (raceMusicBus) with its own slider. Which of the two is heard is decided in applyMusic: the album while someone drives and
  * the Race music slider is above 0, otherwise the menu theme if the menus want it. They cross-fade and never overlap at full level.
+ * There is a third source, and it is the album again: a song chosen in the Paddock (playSong). The same player plays it, in the album's
+ * order instead of the shuffle's, and the menu theme steps aside for it as it does for a race. It is the menus' music: it ends with
+ * them (setMusic(false), as a session starts loading), when it is stopped, and when the Race music slider reaches 0.
  */
 import type * as THREE from 'three';
-import type { AudioSettings, EngineSoundProfile, NowPlaying, Seat, UiSound } from '../core/contracts';
+import type { AudioSettings, EngineSoundProfile, JukeboxInfo, NowPlaying, Seat, UiSound } from '../core/contracts';
 import type { AudioSystem, CarSound, CreateAudioSystem } from '../core/systems';
 import workletUrl from './engine.worklet.ts?worker&url';
 import { AlbumPlayer, type AlbumPlayerOptions } from './album-player';
@@ -110,6 +113,9 @@ class AudioSystemImpl implements AudioSystem, CarHost {
   /** The race music; made the first time it is wanted. */
   private album: AlbumPlayer | null = null;
   private albumCb: ((np: NowPlaying | null) => void) | null = null;
+  /** The song chosen in the Paddock, or the one the album has gone on to from it; null when none is. */
+  private song: string | null = null;
+  private jukeboxCb: ((j: JukeboxInfo) => void) | null = null;
   private readonly albumOptions: AlbumPlayerOptions | undefined;
   private cars = new Set<CarSoundImpl>();
   /** The player's car (for the cabin / speed the rain ambience follows). */
@@ -403,7 +409,8 @@ class AudioSystemImpl implements AudioSystem, CarHost {
   setVolumes(v: AudioSettings): void {
     this.vols = v;
     this.graph.setVolumes(v);
-    // (the Race music slider reaching 0 turns the album off, and leaving 0 brings it back)
+    // (the Race music slider reaching 0 turns the album off, and leaving 0 brings it back; a chosen song is over then)
+    if (v.raceMusic <= 0) this.endSong();
     this.applyMusic();
   }
 
@@ -452,6 +459,7 @@ class AudioSystemImpl implements AudioSystem, CarHost {
 
   setMusic(on: boolean): void {
     this.musicWanted = on;
+    if (!on) this.endSong();
     this.applyMusic();
   }
 
@@ -459,7 +467,52 @@ class AudioSystemImpl implements AudioSystem, CarHost {
   setDriving(on: boolean): void {
     if (on === this.driving) return;
     this.driving = on;
+    if (on && this.song !== null) {
+      // (a song still playing as someone drives off: the album stays on, and goes over to the shuffle)
+      this.endSong();
+      if (this.albumApplied) this.album?.start();
+    }
     this.applyMusic();
+  }
+
+  /** The list of the albums' songs is wanted (told to the jukebox listener): it lives in the album's worker, which comes up for it. */
+  openJukebox(): void {
+    if (this.disposed) return;
+    this.getAlbum().list();
+    this.tellJukebox();
+  }
+
+  /** Play this song on the menus, and the album on from it in its own order. Not while someone drives, nor with the Race music at 0. */
+  playSong(id: string): void {
+    if (this.disposed || this.driving || this.vols.raceMusic <= 0 || this.album?.isFailed) return;
+    this.song = id;
+    if (this.albumApplied) this.album?.play(id);
+    this.applyMusic();
+    this.tellJukebox();
+  }
+
+  /** The chosen song stops, and the menu theme comes back. */
+  stopSong(): void {
+    this.endSong();
+    this.applyMusic();
+  }
+
+  /** No song is chosen any more (applyMusic decides what is heard instead). */
+  private endSong(): void {
+    if (this.song === null) return;
+    this.song = null;
+    this.tellJukebox();
+  }
+
+  /** Tell `cb` the songs of the albums when they are known, and which was chosen, whenever either changes. */
+  setJukeboxListener(cb: ((j: JukeboxInfo) => void) | null): void {
+    this.jukeboxCb = cb;
+  }
+
+  private tellJukebox(): void {
+    const a = this.album;
+    const songs = a?.songs ?? [];
+    this.jukeboxCb?.({ state: a?.isFailed ? 'unavailable' : songs.length ? 'ready' : 'loading', songs, playing: this.song });
   }
 
   /** Behind the loading screen: get the album ready without a sound, so that it starts the moment the race does. */
@@ -486,18 +539,29 @@ class AudioSystemImpl implements AudioSystem, CarHost {
   private getAlbum(): AlbumPlayer {
     if (!this.album) {
       const a = new AlbumPlayer(this.ctx, this.graph.raceMusicBus, this.albumOptions);
-      a.onTrack = (np) => this.albumCb?.(np);
+      a.onTrack = (np) => {
+        this.albumCb?.(np);
+        if (np && this.song !== null && np.id !== this.song) {
+          this.song = np.id; // (the album has gone on)
+          this.tellJukebox();
+        }
+      };
+      a.onSongs = () => this.tellJukebox();
       // (an album that cannot play leaves the music to the menu theme, as before there was one)
-      a.onFail = () => this.applyMusic();
+      a.onFail = () => {
+        this.song = null;
+        this.tellJukebox();
+        this.applyMusic();
+      };
       if (this.paused) a.setDucked(true);
       this.album = a;
     }
     return this.album;
   }
 
-  /** The album plays while someone drives and the Race music slider is above 0 (and it has not given up). */
+  /** The album plays while someone drives, or a song of it was chosen, and the Race music slider is above 0 (and it has not given up). */
   private albumWanted(): boolean {
-    return this.driving && this.vols.raceMusic > 0 && !this.album?.isFailed;
+    return (this.driving || this.song !== null) && this.vols.raceMusic > 0 && !this.album?.isFailed;
   }
 
   /**
@@ -526,7 +590,8 @@ class AudioSystemImpl implements AudioSystem, CarHost {
     if (album !== this.albumApplied) {
       this.albumApplied = album;
       if (album) {
-        this.getAlbum().start();
+        if (this.song !== null) this.getAlbum().play(this.song);
+        else this.getAlbum().start();
         // (the stream is built and buffered meanwhile; it is heard once the context runs)
         if (this.ctx.state !== 'running') void this.unlock();
       } else this.album?.stop();
@@ -636,6 +701,32 @@ export function onAlbumTrack(audio: AudioSystem, cb: ((np: NowPlaying | null) =>
   if (!a.setAlbumListener) return false;
   a.setAlbumListener(cb);
   return true;
+}
+
+/**
+ * The albums on the menus (the Paddock's Music tab): be told the songs, once `openJukebox` has asked for them, and which one was chosen.
+ * Returns false when this audio system has no albums (the silent fallback).
+ */
+export function onJukebox(audio: AudioSystem, cb: ((j: JukeboxInfo) => void) | null): boolean {
+  const a = audio as Partial<AudioSystemImpl>;
+  if (!a.setJukeboxListener) return false;
+  a.setJukeboxListener(cb);
+  return true;
+}
+
+/** Ask for the list of songs: the album's worker comes up for it (nothing is rendered) and it is told to the jukebox listener. */
+export function openJukebox(audio: AudioSystem): void {
+  (audio as Partial<AudioSystemImpl>).openJukebox?.();
+}
+
+/** Play this song on the menus, at the Race music level, and the album on from it; the menu theme steps aside. Ends as a session loads. */
+export function playSong(audio: AudioSystem, id: string): void {
+  (audio as Partial<AudioSystemImpl>).playSong?.(id);
+}
+
+/** Stop the chosen song: the menu theme comes back. */
+export function stopSong(audio: AudioSystem): void {
+  (audio as Partial<AudioSystemImpl>).stopSong?.();
 }
 
 /**

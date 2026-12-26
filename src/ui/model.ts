@@ -3,6 +3,7 @@
  * lookups and the declarative settings schema the Settings screen is generated from.
  */
 import type {
+  AlbumSong,
   CameraMode,
   CarDefinition,
   ChampionshipDef,
@@ -157,6 +158,67 @@ export function bestLapFor(best: Record<string, number>, trackId: string, carId?
   return out;
 }
 
+/** The circuit a lap is kept under: laps with water on the road are kept apart from the dry ones (game.ts recordTrack). */
+export const recordTrackId = (trackId: string, wet: boolean): string => (wet ? `${trackId}~wet` : trackId);
+
+/** A row of the Records table: a circuit and the best lap of each car there, in the order of the columns (null: none yet). */
+export interface RecordsRow {
+  track: TrackInfo;
+  /** What the wet is at this circuit when it is not rain ("Snow"), else ''. */
+  note: string;
+  times: (number | null)[];
+  /** The quickest of them, or null. */
+  quickest: number | null;
+}
+
+export interface RecordsTable {
+  rows: RecordsRow[];
+  /** Laps set, of how many there are to set, in these conditions. */
+  set: number;
+  total: number;
+}
+
+/** The best laps in the dry or in the wet: a row for each circuit, a column for each car. */
+export function recordsTable(best: Record<string, number>, tracks: readonly TrackInfo[], cars: readonly Pick<CarDefinition, 'id'>[], wet: boolean): RecordsTable {
+  let set = 0;
+  const rows = tracks.map((track): RecordsRow => {
+    const times = cars.map((c) => bestLapFor(best, recordTrackId(track.id, wet), c.id)?.time ?? null);
+    const laps = times.filter((t) => t !== null);
+    set += laps.length;
+    return { track, note: wet && track.winter ? 'Snow' : '', times, quickest: laps.length ? Math.min(...laps) : null };
+  });
+  return { rows, set, total: tracks.length * cars.length };
+}
+
+/** The line under the table; `other` is how many laps are set in the other conditions (none in either is a table nobody has written in). */
+export const recordsLine = (t: Pick<RecordsTable, 'set' | 'total'>, other: number): string =>
+  t.set + other === 0 ? 'No laps yet. Every best lap you set, in any mode, is kept here for its circuit and car.' : `${t.set} of ${t.total} laps set`;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The albums
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** A side of an album, as the list of songs heads it. */
+export interface SongGroup {
+  title: string;
+  songs: AlbumSong[];
+}
+
+/** "Xeno-Racer Vol. 1 · Side A" */
+export const albumSide = (s: Pick<AlbumSong, 'album' | 'side'>): string => `Xeno-Racer ${s.album} · Side ${s.side}`;
+
+/** The songs under the album and side they are on. They come in album order and stay in it. */
+export function songGroups(songs: readonly AlbumSong[]): SongGroup[] {
+  const groups: SongGroup[] = [];
+  for (const s of songs) {
+    const title = albumSide(s);
+    const last = groups[groups.length - 1];
+    if (last?.title === title) last.songs.push(s);
+    else groups.push({ title, songs: [s] });
+  }
+  return groups;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Setup wizard
 // ─────────────────────────────────────────────────────────────────────────────
@@ -174,9 +236,10 @@ export const SPLIT_SETUP_STEPS: readonly WizardStep[] = ['track', 'race', 'playe
 /** The setup wizard serves the three race modes and the championship. */
 export type SetupMode = RaceMode | 'championship';
 
-/** How a screen opens the setup: with how many humans (the Split screen entry of the main menu opens it with two). */
+/** How a screen opens the setup: with how many humans (the Split screen entry of the main menu opens it with two), and at which circuit (the Records table does; else the last one). */
 export interface SetupOpts {
   players?: 1 | 2;
+  trackId?: string;
 }
 
 /** The championship's own options (kept apart from the Race ones so each remembers its last choice). */
@@ -677,7 +740,7 @@ export interface TextDef extends RowBase {
 }
 export type RowDef = SliderDef | ToggleDef | SelectDef | TextDef;
 
-export type SettingsTabId = 'graphics' | 'audio' | 'controls' | 'assists' | 'assists2' | 'gameplay';
+export type SettingsTabId = 'graphics' | 'audio' | 'controls' | 'assists' | 'assists2' | 'gameplay' | 'view';
 export interface TabDef {
   id: SettingsTabId;
   label: string;
@@ -822,7 +885,7 @@ export const SETTINGS_TABS: TabDef[] = [
       { kind: 'slider', id: 'music', label: 'Menu music', min: 0, max: 1, step: 0.05, desc: 'The menu theme.', get: (s) => s.audio.music, set: (s, v) => { s.audio.music = v; }, fmt: pct },
       {
         kind: 'slider', id: 'raceMusic', label: 'Race music', min: 0, max: 1, step: 0.05,
-        desc: 'The two albums, Xeno‑Racer Vol. 1 and Vol. 2, play shuffled while you drive. D‑pad right or N skips to the next song. 0 turns it off.',
+        desc: 'The two albums, Xeno‑Racer Vol. 1 and Vol. 2, play shuffled while you drive. D‑pad right or N skips to the next song. It is the level of the songs in the Paddock too. 0 turns it off.',
         get: (s) => s.audio.raceMusic, set: (s, v) => { s.audio.raceMusic = v; }, fmt: pct,
       },
       { kind: 'slider', id: 'ui', label: 'Interface', min: 0, max: 1, step: 0.05, desc: 'Menu clicks and race beeps.', get: (s) => s.audio.ui, set: (s, v) => { s.audio.ui = v; }, fmt: pct },
@@ -890,13 +953,10 @@ export const SETTINGS_TABS: TabDef[] = [
     showDesc: false,
     reset: (s) => {
       s.units = DEFAULT_SETTINGS.units;
-      s.hud = structuredClone(DEFAULT_SETTINGS.hud);
-      s.camera = structuredClone(DEFAULT_SETTINGS.camera);
       s.damage = DEFAULT_SETTINGS.damage;
       s.nitro = DEFAULT_SETTINGS.nitro;
       s.playerName = DEFAULT_SETTINGS.playerName;
       s.player2Name = DEFAULT_SETTINGS.player2Name;
-      s.split = structuredClone(DEFAULT_SETTINGS.split);
     },
     rows: [
       { kind: 'text', id: 'playerName', label: 'Player 1 name', maxLength: NAME_MAX, desc: 'Your name: on your car, the tower, the standings and the results. You can also change it when you choose your car.', get: (s) => s.playerName, set: (s, v) => { s.playerName = v; } },
@@ -906,6 +966,29 @@ export const SETTINGS_TABS: TabDef[] = [
         options: opts([['kmh', 'km/h'], ['mph', 'mph']]),
         get: (s) => s.units, set: (s, v) => { s.units = v as Settings['units']; },
       },
+      {
+        kind: 'select', id: 'damage', label: 'Damage', desc: 'What crashes do to the cars. Off keeps every car pristine. Visual crumples panels, scrapes paint and breaks lamps on every car on track, and does not change how a car drives. Full: hard hits also hurt how the car drives: bent suspension, lost downforce on the cars that have any, and a tired engine from a smashed nose on the front-engined ones. Taps and light scrapes never do.',
+        options: opts([['off', 'Off'], ['visual', 'Visual'], ['full', 'Full']]),
+        get: (s) => s.damage, set: (s, v) => { s.damage = v as Settings['damage']; },
+      },
+      {
+        kind: 'toggle', id: 'nitro', label: 'Nitro',
+        desc: 'Two shots of nitro a lap for every car on track, the AI drivers too: B on a controller or the nitro key of your side of the keyboard fires one, for four seconds of extra power. Off: no car has nitro, and they do nothing.',
+        get: (s) => s.nitro, set: (s, v) => { s.nitro = v; },
+      },
+    ],
+  },
+  // (what is on the screen while driving, and from where it is seen: it was the longer half of Gameplay)
+  {
+    id: 'view',
+    label: 'HUD & Camera',
+    showDesc: false,
+    reset: (s) => {
+      s.hud = structuredClone(DEFAULT_SETTINGS.hud);
+      s.camera = structuredClone(DEFAULT_SETTINGS.camera);
+      s.split = structuredClone(DEFAULT_SETTINGS.split);
+    },
+    rows: [
       { kind: 'toggle', id: 'minimap', label: 'Minimap', desc: 'The track map with every car on it.', get: (s) => s.hud.minimap, set: (s, v) => { s.hud.minimap = v; } },
       { kind: 'toggle', id: 'standings', label: 'Standings tower', desc: 'The live order and gaps in the top-left corner.', get: (s) => s.hud.standings, set: (s, v) => { s.hud.standings = v; } },
       { kind: 'toggle', id: 'telemetry', label: 'Telemetry overlay', desc: 'Tire temperatures, load, g-meter and live pedal traces. Toggle in-race with D-pad down or T.', get: (s) => s.hud.telemetry, set: (s, v) => { s.hud.telemetry = v; } },
@@ -917,16 +1000,6 @@ export const SETTINGS_TABS: TabDef[] = [
         get: (s) => s.hud.mirror, set: (s, v) => { s.hud.mirror = v as Settings['hud']['mirror']; },
       },
       { kind: 'toggle', id: 'spotter', label: 'Car alongside indicator', desc: 'Lights the left or right edge of the screen when a car is alongside you or closing within a car length, brighter the closer it is.', get: (s) => s.hud.spotter, set: (s, v) => { s.hud.spotter = v; } },
-      {
-        kind: 'select', id: 'damage', label: 'Damage', desc: 'What crashes do to the cars. Off keeps every car pristine. Visual crumples panels, scrapes paint and breaks lamps on every car on track, and does not change how a car drives. Full: hard hits also hurt how the car drives: bent suspension, lost downforce on the cars that have any, and a tired engine from a smashed nose on the front-engined ones. Taps and light scrapes never do.',
-        options: opts([['off', 'Off'], ['visual', 'Visual'], ['full', 'Full']]),
-        get: (s) => s.damage, set: (s, v) => { s.damage = v as Settings['damage']; },
-      },
-      {
-        kind: 'toggle', id: 'nitro', label: 'Nitro',
-        desc: 'Two shots of nitro a lap for every car on track, the AI drivers too: B on a controller or the nitro key of your side of the keyboard fires one, for four seconds of extra power. Off: no car has nitro, and they do nothing.',
-        get: (s) => s.nitro, set: (s, v) => { s.nitro = v; },
-      },
       {
         kind: 'slider', id: 'fov', label: 'Field of view', min: 45, max: 100, step: 1,
         desc: 'The camera lens. Wider shows more of the road and feels faster.',

@@ -791,6 +791,30 @@ export interface NowPlaying {
   album: string;
 }
 
+/** A song of the two albums, as the Paddock's Music tab lists it. */
+export interface AlbumSong {
+  readonly id: string;
+  readonly title: string;
+  readonly genre: string;
+  /** Length in seconds. */
+  readonly seconds: number;
+  /** "Vol. 1" or "Vol. 2", as in NowPlaying. */
+  readonly album: string;
+  readonly side: 'A' | 'B';
+  /** Its place in the side's running order, from 1. */
+  readonly track: number;
+}
+
+/** The albums as something to listen to on the menus (the Paddock's Music tab). */
+export interface JukeboxInfo {
+  /** 'loading' until the list of songs has arrived; 'unavailable' where the albums cannot play at all. */
+  state: 'loading' | 'ready' | 'unavailable';
+  /** Every song, in album order. */
+  songs: readonly AlbumSong[];
+  /** The song chosen there (or the one the album has gone on to from it), from the moment it is chosen; null when none is. */
+  playing: string | null;
+}
+
 export type CameraMode = 'chase' | 'chase-far' | 'hood' | 'bumper' | 'cockpit' | 'tv' | 'orbit';
 
 /**
@@ -1256,6 +1280,12 @@ export type UIIntent =
    */
   | { type: 'split'; action: 'device'; seat: Seat; step: -1 | 1 }
   /** Skip to the next song of the race music (the pause menu's "Next track"). */
-  | { type: 'nextTrack' };
+  | { type: 'nextTrack' }
+  /**
+   * The Paddock's Music tab. 'open': it wants the list of songs; 'play': this song now, and the album on from it; 'stop': back to the
+   * menu theme. The game answers with `setJukebox()`.
+   */
+  | { type: 'jukebox'; action: 'open' | 'stop' }
+  | { type: 'jukebox'; action: 'play'; id: string };
 
 export type UiSound = 'move' | 'select' | 'back' | 'error' | 'countdown' | 'go' | 'lap' | 'bestLap' | 'finish';

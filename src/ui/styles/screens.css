@@ -48,13 +48,6 @@
 .scr-main .main-brand .wm-rule { display: none; }
 .scr-main .main-driver { position: absolute; right: 72px; top: 44px; }
 .scr-main .main-menu { position: absolute; left: 72px; top: 250px; width: 760px; }
-.scr-main .main-pb { position: absolute; right: 72px; bottom: 124px; width: 600px; padding: 4px 0 8px; }
-.scr-main .pb-head { padding: 20px 30px 12px; font: 700 21px / 1 var(--f-display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--teal); }
-.scr-main .pb-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 30px; border-top: 1px solid var(--line); }
-.scr-main .pb-what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.scr-main .pb-what b { font: 800 italic 30px / 1 var(--f-display); text-transform: uppercase; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scr-main .pb-what em { font: 600 20px / 1 var(--f-display); font-style: normal; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
-.scr-main .pb-row .t-num { font-size: 30px; color: var(--teal); }
 .scr-main .main-hintwrap { position: absolute; left: 72px; bottom: 132px; width: 820px; }
 .scr-main .main-hint { padding-left: 24px; border-left: 5px solid var(--teal); font: 500 29px / 1.35 var(--f-body); color: var(--text); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); min-height: 78px; }
 
@@ -72,6 +65,13 @@
 /* ── loading ───────────────────────────────────────────────────────────────── */
 
 .scr-loading .load-bg { position: absolute; inset: 0; background: linear-gradient(135deg, #07080c 0%, #0b0d14 55%, #06070a 100%); }
+/* the circuit's picture: dark on the left, where the name and the facts are, and along the bottom, where the tip and the bar are */
+.scr-loading .load-pic { position: absolute; inset: 0; display: none; }
+.scr-loading.has-pic .load-pic { display: block; }
+.scr-loading .load-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 6, 10, 0.88) 0%, rgba(5, 6, 10, 0.66) 24%, rgba(5, 6, 10, 0) 48%), linear-gradient(90deg, rgba(5, 6, 10, 0.92) 0%, rgba(5, 6, 10, 0.78) 32%, rgba(5, 6, 10, 0.45) 66%, rgba(5, 6, 10, 0.35) 100%); }
+/* (its own scrim does the darkening, and the accent only tints it: at full strength a teal glow turns a golden sky green) */
+.scr-loading.has-pic .load-glow { opacity: 0.35; }
+.scr-loading.has-pic .scrim-vignette { opacity: 0.4; }
 .scr-loading .load-glow { --accent: #16e0bd; position: absolute; inset: 0; background: radial-gradient(60% 70% at 82% 28%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%), radial-gradient(40% 50% at 8% 100%, rgba(255, 46, 99, 0.16), transparent 70%); }
 .scr-loading .load-stripes { position: absolute; left: -20%; right: -20%; top: -20%; bottom: -20%; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 46px); animation: xr-stripes 14s linear infinite; }
 @keyframes xr-stripes { to { transform: translateX(-92px); } }
@@ -90,19 +90,6 @@
 .scr-loading .load-pct { font-family: var(--f-num); letter-spacing: 0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
 .scr-loading .load-track { position: relative; height: 12px; background: rgba(255, 255, 255, 0.12); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); overflow: hidden; }
 .scr-loading .load-track i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--teal-d), var(--teal) 70%, #b8fff0); transform-origin: 0 50%; transform: scaleX(0); transition: transform 0.25s var(--ease); box-shadow: 0 0 18px rgba(22, 224, 189, 0.8); }
-
-/* ── credits ───────────────────────────────────────────────────────────────── */
-
-.scr-credits .credits-brand { position: absolute; left: 72px; top: 40px; }
-.scr-credits .credits-brand .wm { --fs: 64px; }
-.scr-credits .credits-brand .wm-rule { display: none; }
-.scr-credits .credits-window { position: absolute; left: 50%; top: 150px; bottom: 120px; width: 1000px; margin-left: -500px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
-.scr-credits .credits-roll { animation: xr-roll var(--roll, 60s) linear infinite; padding: 0 0 60px; }
-/* starts with the first block already entering the window, scrolls off the top, then loops */
-@keyframes xr-roll { from { transform: translateY(420px); } to { transform: translateY(-100%); } }
-.scr-credits .credits-block { text-align: center; margin: 0 0 84px; }
-.scr-credits h2 { margin: 0 0 22px; font: 700 italic 30px / 1 var(--f-display); letter-spacing: 0.34em; text-transform: uppercase; color: var(--teal); }
-.scr-credits p { margin: 0 0 12px; font: 500 38px / 1.25 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); }
 
 /* ── setup ─────────────────────────────────────────────────────────────────── */
 
@@ -159,6 +146,15 @@
 
 .track-detail { min-width: 0; padding: 30px 34px 34px; }
 .map-wrap { position: relative; width: 576px; height: 330px; margin: 0 auto 22px; background: radial-gradient(70% 80% at 50% 45%, rgba(22, 224, 189, 0.07), transparent 75%), rgba(0, 0, 0, 0.28); border: 1px solid var(--line); }
+/* with the circuit's picture the box is its frame, and the map a plate in the corner of it (less tall than the 16:9 of the picture, so
+   that the panel of the longest description still ends on the stage: the same for every circuit, so the text below does not jump) */
+.map-wrap.pic { width: 632px; height: 304px; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
+.map-plate { position: absolute; inset: 0; }
+.map-wrap.pic .map-plate { inset: auto 14px 14px auto; box-sizing: border-box; width: 236px; height: 136px; background: rgba(6, 8, 12, 0.76); border: 1px solid var(--line); }
+.map-wrap.pic .map-na { font-size: 18px; letter-spacing: 0.14em; }
+.track-pic { position: absolute; inset: 0; }
+.track-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: xr-pic 0.18s linear both; }
+@keyframes xr-pic { from { opacity: 0; } to { opacity: 1; } }
 .map-wrap.small { width: 440px; height: 250px; margin: 0 auto 26px; }
 .map-canvas { display: block; }
 .map-na { position: absolute; inset: 0; display: grid; place-items: center; font: 600 24px / 1 var(--f-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
@@ -579,8 +575,9 @@
 /* ── championship: setup ───────────────────────────────────────────────────── */
 
 .sd-grid.champ .v { font-size: 28px; }
-.sd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.sd-head .sd-tag { flex: none; margin-top: 6px; padding: 6px 14px 6px 16px; font: 800 italic 22px / 1 var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: #03211b; background: var(--teal); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+/* (the tag stands beside the name, out of the flow: the line of the place below them has the whole width, so that a long one stays one line) */
+.sd-head { position: relative; }
+.sd-head .sd-tag { position: absolute; right: 0; top: 6px; padding: 6px 14px 6px 16px; font: 800 italic 22px / 1 var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: #03211b; background: var(--teal); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .champ-summary { gap: 18px; }
 .cs-k { font: 700 21px / 1 var(--f-display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--teal); }
 .cs-rounds { display: flex; flex-direction: column; }
@@ -658,8 +655,6 @@
 .xr-stage[data-narrow] .lap-row { grid-template-columns: 100px 1fr 90px; padding: 0 24px; }
 .xr-stage[data-narrow] .res-sum { padding: 6px 24px 16px; }
 .xr-stage[data-narrow] .scr-main .main-hintwrap { width: 700px; }
-.xr-stage[data-narrow] .scr-main .main-pb { width: 500px; }
-.xr-stage[data-narrow] .scr-main .pb-what b { font-size: 26px; }
 .xr-stage[data-narrow] .track-card .tc-name { font-size: 40px; }
 .xr-stage[data-narrow] .track-card .tc-side { display: none; }
 .xr-stage[data-narrow] .track-card { grid-template-columns: 10px 62px minmax(0, 1fr); }
