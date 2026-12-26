@@ -157,6 +157,42 @@ export function bestLapFor(best: Record<string, number>, trackId: string, carId?
   return out;
 }
 
+/** The circuit a lap is kept under: laps with water on the road are kept apart from the dry ones (game.ts recordTrack). */
+export const recordTrackId = (trackId: string, wet: boolean): string => (wet ? `${trackId}~wet` : trackId);
+
+/** A row of the Records table: a circuit and the best lap of each car there, in the order of the columns (null: none yet). */
+export interface RecordsRow {
+  track: TrackInfo;
+  /** What the wet is at this circuit when it is not rain ("Snow"), else ''. */
+  note: string;
+  times: (number | null)[];
+  /** The quickest of them, or null. */
+  quickest: number | null;
+}
+
+export interface RecordsTable {
+  rows: RecordsRow[];
+  /** Laps set, of how many there are to set, in these conditions. */
+  set: number;
+  total: number;
+}
+
+/** The best laps in the dry or in the wet: a row for each circuit, a column for each car. */
+export function recordsTable(best: Record<string, number>, tracks: readonly TrackInfo[], cars: readonly Pick<CarDefinition, 'id'>[], wet: boolean): RecordsTable {
+  let set = 0;
+  const rows = tracks.map((track): RecordsRow => {
+    const times = cars.map((c) => bestLapFor(best, recordTrackId(track.id, wet), c.id)?.time ?? null);
+    const laps = times.filter((t) => t !== null);
+    set += laps.length;
+    return { track, note: wet && track.winter ? 'Snow' : '', times, quickest: laps.length ? Math.min(...laps) : null };
+  });
+  return { rows, set, total: tracks.length * cars.length };
+}
+
+/** The line under the table; `other` is how many laps are set in the other conditions (none in either is a table nobody has written in). */
+export const recordsLine = (t: Pick<RecordsTable, 'set' | 'total'>, other: number): string =>
+  t.set + other === 0 ? 'No laps yet. Every best lap you set, in any mode, is kept here for its circuit and car.' : `${t.set} of ${t.total} laps set`;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Setup wizard
 // ─────────────────────────────────────────────────────────────────────────────
@@ -174,9 +210,10 @@ export const SPLIT_SETUP_STEPS: readonly WizardStep[] = ['track', 'race', 'playe
 /** The setup wizard serves the three race modes and the championship. */
 export type SetupMode = RaceMode | 'championship';
 
-/** How a screen opens the setup: with how many humans (the Split screen entry of the main menu opens it with two). */
+/** How a screen opens the setup: with how many humans (the Split screen entry of the main menu opens it with two), and at which circuit (the Records table does; else the last one). */
 export interface SetupOpts {
   players?: 1 | 2;
+  trackId?: string;
 }
 
 /** The championship's own options (kept apart from the Race ones so each remembers its last choice). */

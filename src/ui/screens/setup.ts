@@ -10,7 +10,7 @@ import { keyCap, onKeyCaps } from '../keycaps';
 import { KeyDiagram } from '../keydiagram';
 import {
   applyTrackDefaults, bestLapFor, BOTH_SEATS, buildChampionshipSetup, buildRaceConfig, carStatBars, CHAMP_OPPONENTS_MIN, defaultSetup, DIFFICULTIES, FORECAST_CHOICES, forecastNow, forecastOffered, GRID_RULES,
-  keyboardHolder, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, playersView, seatName, seatsOn, setupLaps, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
+  keyboardHolder, LAPS_MAX, LAPS_MIN, LENGTHS, LIVERY_PRESETS, liveryFor, MODE_INFO, modeLabel, NAME_MAX, OPPONENTS_MAX, opponentsMax, OPTION_LABELS, playersNow, playersView, recordTrackId, seatName, seatsOn, setupLaps, setupStepLabel, setupSteps, splitAllowed, STARTS, stepSeat, TIMES, WEATHERS,
   type PlayersView, type SeatsOn, type SetupMode, type SetupOpts, type SetupState, type SetupStep, type WizardStep,
 } from '../model';
 import { FocusList, type FocusRow } from '../nav';
@@ -215,12 +215,17 @@ export class SetupScreen extends BaseScreen {
   // ── public ─────────────────────────────────────────────────────────────────
 
   /**
-   * Reset the wizard for a mode (keeps the last track / car / livery). `opts.players` is how many humans it is for (one when absent): a
+   * Reset the wizard for a mode (keeps the last track / car / livery; `opts.trackId` picks the track instead). `opts.players` is how many humans it is for (one when absent): a
    * second player left over from an earlier split-screen setup goes home when this one is for one.
    */
   configure(mode: SetupMode, opts: SetupOpts = {}): void {
     const dealt = this.seatsDealt();
     this.state = defaultSetup(mode, this.ctx.deps.tracks, this.ctx.deps.cars, { ...this.state, players: opts.players ?? 1 });
+    const at = this.ctx.deps.tracks.findIndex((t) => t.id === opts.trackId);
+    if (at >= 0 && at !== this.state.trackIndex) {
+      this.state.trackIndex = at;
+      applyTrackDefaults(this.state, this.ctx.deps.tracks[at]);
+    }
     this.roundIndex = 0;
     this.step = 'track';
     this.seated = false;
@@ -963,7 +968,7 @@ export class SetupScreen extends BaseScreen {
   }
 
   private recordTrack(trackId: string): string {
-    return this.wet() ? `${trackId}~wet` : trackId;
+    return recordTrackId(trackId, this.wet());
   }
 
   private renderSummary(): void {

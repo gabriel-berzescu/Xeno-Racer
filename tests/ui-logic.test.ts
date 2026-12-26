@@ -12,6 +12,9 @@ import {
   matchQuality,
   MODE_INFO,
   powerToWeight,
+  recordsLine,
+  recordsTable,
+  recordTrackId,
   SETTINGS_TABS,
 } from '../src/ui/model';
 import {
@@ -821,5 +824,36 @@ describe('championship menu text', () => {
     expect(leadText(1, 0, 0)).toBe('level on points');
     expect(leadText(2, 0, 0)).toBe('level on points'); // level on points but behind on countback
     expect(leadText(5, 12, 0)).toBe('12 behind the lead');
+  });
+});
+
+describe('the Records table', () => {
+  const cars = [{ id: 'x' }, { id: 'y' }, { id: 'z' }];
+  const tracks: TrackInfo[] = [TRACKS[0], { ...TRACKS[1], winter: true }];
+  const best = { 'a/x': 90.5, 'a/z': 88.25, 'b/y': 70, 'b~wet/x': 81, 'gone/x': 1, 'a/gone': 1, 'b/x': NaN };
+
+  it('is a row for each circuit and a column for each car, in the order of the menus, with the quickest of each row', () => {
+    const t = recordsTable(best, tracks, cars, false);
+    expect(t.rows.map((r) => r.track.id)).toEqual(['a', 'b']);
+    expect(t.rows.map((r) => r.times)).toEqual([[90.5, null, 88.25], [null, 70, null]]);
+    expect(t.rows.map((r) => r.quickest)).toEqual([88.25, 70]);
+    // (laps of a circuit or a car the game no longer has, and a broken one, are not counted)
+    expect([t.set, t.total]).toEqual([3, 6]);
+  });
+
+  it('keeps the wet laps apart, and calls them snow at a winter circuit', () => {
+    const t = recordsTable(best, tracks, cars, true);
+    expect(t.rows.map((r) => r.times)).toEqual([[null, null, null], [81, null, null]]);
+    expect(t.rows.map((r) => r.quickest)).toEqual([null, 81]);
+    expect(t.rows.map((r) => r.note)).toEqual(['', 'Snow']);
+    expect(recordsTable(best, tracks, cars, false).rows.map((r) => r.note)).toEqual(['', '']);
+    expect(recordTrackId('b', true)).toBe('b~wet');
+    expect(recordTrackId('b', false)).toBe('b');
+  });
+
+  it('says how many laps are set, and what the table is for while there are none at all', () => {
+    expect(recordsLine({ set: 12, total: 80 }, 0)).toBe('12 of 80 laps set');
+    expect(recordsLine({ set: 0, total: 80 }, 3)).toBe('0 of 80 laps set');
+    expect(recordsLine({ set: 0, total: 80 }, 0)).toMatch(/^No laps yet\. /);
   });
 });

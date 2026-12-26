@@ -1,8 +1,33 @@
 /* ══════════════════════════════════════════════════════════════════════════════
-   The Paddock: the credits.
+   The Paddock: the best laps, the credits.
    ══════════════════════════════════════════════════════════════════════════════ */
 
 .pd-body { position: absolute; left: 72px; right: 72px; top: 256px; bottom: 100px; }
+
+/* ── records ───────────────────────────────────────────────────────────────── */
+
+.pd-records { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.rec-top { display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 36px; }
+.rec-title { font: 700 21px / 1 var(--f-display); letter-spacing: 0.3em; text-transform: uppercase; color: var(--teal); }
+.rec-sel { display: flex; align-items: center; gap: 14px; }
+.rec-sel .chev { opacity: 1; }
+.rec-row { position: relative; display: grid; grid-template-columns: minmax(0, 1.9fr) repeat(var(--cars, 8), minmax(0, 1fr)); align-items: center; height: 54px; padding: 0 36px; border-top: 1px solid var(--line); color: var(--muted); }
+.rec-head { height: 44px; border-top: 0; font: 700 20px / 1 var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.rec-car { text-align: right; white-space: nowrap; }
+.rec-name { display: flex; align-items: center; gap: 14px; min-width: 0; white-space: nowrap; }
+.rec-name b { font: 800 italic 30px / 1 var(--f-display); letter-spacing: 0.02em; text-transform: uppercase; }
+.rec-name em { padding: 4px 14px; font: 700 18px / 1 var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); background: rgba(255, 255, 255, 0.11); clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.rec-name em:empty { display: none; }
+/* (the figures sit a little high beside the display face) */
+.rec-t { padding-top: 4px; text-align: right; font-size: 25px; line-height: 1; color: var(--text); }
+.rec-t.none { color: var(--dim); }
+.rec-t.best { color: var(--teal); }
+.rec-line { flex: 1; display: flex; align-items: center; padding: 0 36px; border-top: 1px solid var(--line); font: 500 23px / 1.2 var(--f-body); color: var(--muted); }
+
+/* the row in focus: the bar and the tint of the settings rows */
+.rec-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--teal); transform: scaleY(0); transition: transform 0.28s var(--ease); }
+.rec-row.is-focus { background: linear-gradient(90deg, rgba(22, 224, 189, 0.2), rgba(22, 224, 189, 0.05) 72%, rgba(22, 224, 189, 0)); color: #fff; }
+.rec-row.is-focus::before { transform: scaleY(1); }
 
 /* ── credits ───────────────────────────────────────────────────────────────── */
 
@@ -13,3 +38,10 @@
 .credits-block { text-align: center; margin: 0 0 84px; }
 .credits-block h2 { margin: 0 0 22px; font: 700 italic 30px / 1 var(--f-display); letter-spacing: 0.34em; text-transform: uppercase; color: var(--teal); }
 .credits-block p { margin: 0 0 12px; font: 500 38px / 1.25 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); }
+
+/* ── narrow windows (about 16:10 and less) ─────────────────────────────────── */
+
+.xr-stage[data-narrow] :is(.rec-top, .rec-row, .rec-line) { padding: 0 24px; }
+.xr-stage[data-narrow] .rec-head { font-size: 18px; letter-spacing: 0.06em; }
+.xr-stage[data-narrow] .rec-name b { font-size: 26px; }
+.xr-stage[data-narrow] .rec-t { font-size: 21px; }

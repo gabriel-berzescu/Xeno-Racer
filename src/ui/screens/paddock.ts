@@ -3,10 +3,11 @@ import { CreditsPane } from '../credits-pane';
 import type { UiCtx } from '../ctx';
 import { h } from '../dom';
 import type { PaddockPane } from '../paddock-pane';
+import { RecordsPane } from '../records-pane';
 import { TabBar } from '../widgets';
 import { BaseScreen } from './base';
 
-/** What there is to see between races: the credits. A tab each (a pane, src/ui/*-pane.ts). */
+/** What there is to see between races: the best laps, the credits. A tab each (a pane, src/ui/*-pane.ts). */
 export class PaddockScreen extends BaseScreen {
   readonly id = 'paddock' as const;
   private readonly tabs: TabBar;
@@ -16,8 +17,8 @@ export class PaddockScreen extends BaseScreen {
 
   constructor(ctx: UiCtx) {
     super(ctx, 'paddock');
-    this.panes = [new CreditsPane(ctx)];
-    this.tabs = new TabBar(ctx, [{ id: 'credits', label: 'Credits' }], (i) => this.showTab(i));
+    this.panes = [new RecordsPane(ctx), new CreditsPane(ctx)];
+    this.tabs = new TabBar(ctx, [{ id: 'records', label: 'Records' }, { id: 'credits', label: 'Credits' }], (i) => this.showTab(i));
     this.el.append(
       h('div', 'scrim scrim-flat'),
       h('div', 'scrim scrim-vignette'),

@@ -25,6 +25,29 @@ export const MOCK_TRACKS: TrackInfo[] = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
+// The Paddock: a full calendar, a player's best laps
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** As many circuits as the game has, by the game's names (the Records table has to fit them). */
+export const MOCK_CALENDAR: TrackInfo[] = ['Aurelia Ring', 'Kuroyama Pass', 'Brennwald Ring', 'Porto Vela', 'Isvik Circuit', 'Xenon Ring', 'Hyperion Ring', 'Halcyon Ring', 'Solstice Ring', 'Alice Ring'].map((name) => ({
+  ...MOCK_TRACKS[0], id: name.split(' ')[0].toLowerCase(), name, winter: name.startsWith('Isvik'),
+}));
+
+/** Best laps on a mock calendar: `some` leaves gaps, as a real player's table has; 'all' fills every cell, dry and wet; 'none' is a new save. */
+export function mockBestLaps(tracks: readonly TrackInfo[], carIds: readonly string[], fill: 'some' | 'all' | 'none'): Record<string, number> {
+  const best: Record<string, number> = {};
+  if (fill === 'none') return best;
+  tracks.forEach((t, i) => {
+    carIds.forEach((id, k) => {
+      const lap = 84.137 + i * 9.713 - k * 2.291 + ((i * 7 + k * 5) % 6) * 0.417;
+      if (fill === 'all' || (i * 3 + k * 5) % 7 < 3) best[`${t.id}/${id}`] = lap;
+      if (fill === 'all' || (i * 5 + k * 3) % 11 < 2) best[`${t.id}~wet/${id}`] = lap * 1.13;
+    });
+  });
+  return best;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Procedural circuit
 // ─────────────────────────────────────────────────────────────────────────────
 
