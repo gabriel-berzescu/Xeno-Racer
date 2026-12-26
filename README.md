@@ -53,7 +53,7 @@ window (**Alt+F4** in full screen).
 
 The keyboard is two sets of driving keys, laid out as the pad is. One player drives with either set, or with both at once. Two players on one keyboard take a side each (see Split screen), and then nobody has the keys to look around with. The keys are places on the keyboard, not letters, so they are where they are on any layout, and the game shows what is printed on yours. No Ctrl, Alt or Shift is used: held by one player with a key of the other's they would be shortcuts of the browser (Ctrl+W closes the tab).
 
-Menus use the D-pad or left stick: A confirms, B goes back, and LB/RB step between setup pages and settings tabs (in split screen, either player's pad works in the menus). On the keyboard the arrows or W A S D move, Enter or Space confirms, Esc or Backspace goes back, and Q / E or [ / ] step. Settings, Assists has the driving line, the braking assist and a Pro / Standard / Beginner preset, and a tab of its own for player 2 while a second player is there.
+Menus use the D-pad or left stick: A confirms, B goes back, and LB/RB step between setup pages and settings tabs (in split screen, either player's pad works in the menus). On the keyboard the arrows or W A S D move, Enter or Space confirms, Esc or Backspace goes back, and Q / E or [ / ] step. Settings, Assists has the driving line, the braking assist and a Pro / Standard / Beginner preset, and a tab of its own for player 2 while a second player is there. The last entry of the main menu, **Paddock**, has three tabs: **Records** (your best lap in every car at every circuit, dry or wet, and from there a time trial at that circuit), **Music** (the two albums, to listen to) and **Credits**.
 During a replay, LB/RB switch cars, Y changes the camera and B exits. On a pad with rumble
 motors, kerbs, wheelspin and impacts rumble. The race pauses itself when the
 window loses focus.
@@ -114,7 +114,8 @@ There are two albums, forty songs in four styles (cyberpunk, Goa trance, melodic
 
 - **Next track:** D-pad right (either player's, in split screen) or **N** skips to the next song, with a short fade. The pause menu has a **Next track** item too and says what is playing, and the music drops by 10 dB while the game is paused.
 - **Now playing:** when a song starts, a small card in the corner above the minimap shows its title, its genre and the album ("♪ Neon Overdrive, Cyberpunk · Xeno-Racer Vol. 1": Vol. 2 for a song of the second album) for about five seconds. In split screen it is shown once, in player 1's view.
-- **Volume:** Settings, Audio: **Race music** (0 turns it off, and nothing is rendered then) and **Menu music**, the theme of the menus, which keeps its own slider.
+- **On the menus:** the Music tab of the Paddock lists the forty songs by album and side. Choose one and it plays in place of the menu theme, and the album goes on from there in its own order, across the menus, until you stop it (Y, or C on the keyboard, in the Paddock) or a session starts loading. It leaves the shuffle of the races where it was.
+- **Volume:** Settings, Audio: **Race music** (in the Paddock too; 0 turns it off, and nothing is rendered then) and **Menu music**, the theme of the menus, which keeps its own slider.
 
 ## Cars
 
