@@ -381,7 +381,7 @@ describe('settings schema', () => {
   const rowIds = (tab: string): string[] => SETTINGS_TABS.find((t) => t.id === tab)!.rows.map((r) => r.id);
 
   it('has the tabs in order (the Assists tab of player 2 is shown only while a second player matters)', () => {
-    expect(SETTINGS_TABS.map((t) => t.id)).toEqual(['graphics', 'audio', 'controls', 'assists', 'assists2', 'gameplay']);
+    expect(SETTINGS_TABS.map((t) => t.id)).toEqual(['graphics', 'audio', 'controls', 'assists', 'assists2', 'gameplay', 'view']);
     expect(SETTINGS_TABS.filter((t) => t.split).map((t) => t.id)).toEqual(['assists2']);
   });
 
@@ -393,8 +393,10 @@ describe('settings schema', () => {
     // (each human's aids: every field of them, and the preset row that sets them all at once)
     expect(rowIds('assists').sort()).toEqual(['preset', ...Object.keys(s.assists)].sort());
     expect(rowIds('assists2').sort()).toEqual(['preset', ...Object.keys(s.assists2)].sort());
-    // (the split-screen settings: the second driver's name and how the screen divides)
-    expect(rowIds('gameplay').sort()).toEqual(['units', ...Object.keys(s.hud), 'fov', 'shake', 'defaultMode', 'damage', 'nitro', 'playerName', 'player2Name', 'splitLayout'].sort());
+    // (the rules of the race and who drives; the split-screen settings are one in each: the second driver's name here, how the screen divides in the next)
+    expect(rowIds('gameplay').sort()).toEqual(['units', 'damage', 'nitro', 'playerName', 'player2Name'].sort());
+    // (what is on the screen while driving, and from where it is seen)
+    expect(rowIds('view').sort()).toEqual([...Object.keys(s.hud), 'fov', 'shake', 'defaultMode', 'splitLayout'].sort());
   });
 
   it('shows the damage indicator for five seconds after what is drawn changes, and never on a sound car', () => {

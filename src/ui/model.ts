@@ -677,7 +677,7 @@ export interface TextDef extends RowBase {
 }
 export type RowDef = SliderDef | ToggleDef | SelectDef | TextDef;
 
-export type SettingsTabId = 'graphics' | 'audio' | 'controls' | 'assists' | 'assists2' | 'gameplay';
+export type SettingsTabId = 'graphics' | 'audio' | 'controls' | 'assists' | 'assists2' | 'gameplay' | 'view';
 export interface TabDef {
   id: SettingsTabId;
   label: string;
@@ -890,13 +890,10 @@ export const SETTINGS_TABS: TabDef[] = [
     showDesc: false,
     reset: (s) => {
       s.units = DEFAULT_SETTINGS.units;
-      s.hud = structuredClone(DEFAULT_SETTINGS.hud);
-      s.camera = structuredClone(DEFAULT_SETTINGS.camera);
       s.damage = DEFAULT_SETTINGS.damage;
       s.nitro = DEFAULT_SETTINGS.nitro;
       s.playerName = DEFAULT_SETTINGS.playerName;
       s.player2Name = DEFAULT_SETTINGS.player2Name;
-      s.split = structuredClone(DEFAULT_SETTINGS.split);
     },
     rows: [
       { kind: 'text', id: 'playerName', label: 'Player 1 name', maxLength: NAME_MAX, desc: 'Your name: on your car, the tower, the standings and the results. You can also change it when you choose your car.', get: (s) => s.playerName, set: (s, v) => { s.playerName = v; } },
@@ -906,6 +903,29 @@ export const SETTINGS_TABS: TabDef[] = [
         options: opts([['kmh', 'km/h'], ['mph', 'mph']]),
         get: (s) => s.units, set: (s, v) => { s.units = v as Settings['units']; },
       },
+      {
+        kind: 'select', id: 'damage', label: 'Damage', desc: 'What crashes do to the cars. Off keeps every car pristine. Visual crumples panels, scrapes paint and breaks lamps on every car on track, and does not change how a car drives. Full: hard hits also hurt how the car drives: bent suspension, lost downforce on the cars that have any, and a tired engine from a smashed nose on the front-engined ones. Taps and light scrapes never do.',
+        options: opts([['off', 'Off'], ['visual', 'Visual'], ['full', 'Full']]),
+        get: (s) => s.damage, set: (s, v) => { s.damage = v as Settings['damage']; },
+      },
+      {
+        kind: 'toggle', id: 'nitro', label: 'Nitro',
+        desc: 'Two shots of nitro a lap for every car on track, the AI drivers too: B on a controller or the nitro key of your side of the keyboard fires one, for four seconds of extra power. Off: no car has nitro, and they do nothing.',
+        get: (s) => s.nitro, set: (s, v) => { s.nitro = v; },
+      },
+    ],
+  },
+  // (what is on the screen while driving, and from where it is seen: it was the longer half of Gameplay)
+  {
+    id: 'view',
+    label: 'HUD & Camera',
+    showDesc: false,
+    reset: (s) => {
+      s.hud = structuredClone(DEFAULT_SETTINGS.hud);
+      s.camera = structuredClone(DEFAULT_SETTINGS.camera);
+      s.split = structuredClone(DEFAULT_SETTINGS.split);
+    },
+    rows: [
       { kind: 'toggle', id: 'minimap', label: 'Minimap', desc: 'The track map with every car on it.', get: (s) => s.hud.minimap, set: (s, v) => { s.hud.minimap = v; } },
       { kind: 'toggle', id: 'standings', label: 'Standings tower', desc: 'The live order and gaps in the top-left corner.', get: (s) => s.hud.standings, set: (s, v) => { s.hud.standings = v; } },
       { kind: 'toggle', id: 'telemetry', label: 'Telemetry overlay', desc: 'Tire temperatures, load, g-meter and live pedal traces. Toggle in-race with D-pad down or T.', get: (s) => s.hud.telemetry, set: (s, v) => { s.hud.telemetry = v; } },
@@ -917,16 +937,6 @@ export const SETTINGS_TABS: TabDef[] = [
         get: (s) => s.hud.mirror, set: (s, v) => { s.hud.mirror = v as Settings['hud']['mirror']; },
       },
       { kind: 'toggle', id: 'spotter', label: 'Car alongside indicator', desc: 'Lights the left or right edge of the screen when a car is alongside you or closing within a car length, brighter the closer it is.', get: (s) => s.hud.spotter, set: (s, v) => { s.hud.spotter = v; } },
-      {
-        kind: 'select', id: 'damage', label: 'Damage', desc: 'What crashes do to the cars. Off keeps every car pristine. Visual crumples panels, scrapes paint and breaks lamps on every car on track, and does not change how a car drives. Full: hard hits also hurt how the car drives: bent suspension, lost downforce on the cars that have any, and a tired engine from a smashed nose on the front-engined ones. Taps and light scrapes never do.',
-        options: opts([['off', 'Off'], ['visual', 'Visual'], ['full', 'Full']]),
-        get: (s) => s.damage, set: (s, v) => { s.damage = v as Settings['damage']; },
-      },
-      {
-        kind: 'toggle', id: 'nitro', label: 'Nitro',
-        desc: 'Two shots of nitro a lap for every car on track, the AI drivers too: B on a controller or the nitro key of your side of the keyboard fires one, for four seconds of extra power. Off: no car has nitro, and they do nothing.',
-        get: (s) => s.nitro, set: (s, v) => { s.nitro = v; },
-      },
       {
         kind: 'slider', id: 'fov', label: 'Field of view', min: 45, max: 100, step: 1,
         desc: 'The camera lens. Wider shows more of the road and feels faster.',

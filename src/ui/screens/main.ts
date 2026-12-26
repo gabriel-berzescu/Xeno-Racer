@@ -51,7 +51,7 @@ export class MainScreen extends BaseScreen {
     this.items.push(
       modeItem('Time Trial', 'timeTrial'),
       modeItem('Free Roam', 'freeRoam'),
-      { label: 'Settings', hint: () => 'Graphics, audio, controls, driving assists and gameplay.', run: () => ctx.go('settings') },
+      { label: 'Settings', hint: () => 'Graphics, audio, controls, driving assists, the rules of the race, the HUD and the camera.', run: () => ctx.go('settings') },
       { label: 'Credits', hint: () => 'The people and projects behind Xeno-Racer.', run: () => ctx.go('credits') },
     );
     const menu = h('nav', 'menu');
