@@ -1,7 +1,7 @@
 /**
  * The race music's messages: who says what to whom. Types only (no code), shared by the three threads that make the album play.
  *
- *   main thread  (album-player.ts)   decides what plays: the shuffle bag, the skips, the fades and ducking of the gain stages
+ *   main thread  (album-player.ts)   decides what plays: the shuffle bag, a chosen song, the skips, the fades and ducking of the gain stages
  *   worker       (album.worker.ts)   renders the tracks ahead of the playhead and mixes them into one stream (src/audio/album/)
  *   worklet      (album.worklet.ts)  a ring buffer of that stream, read by the audio thread, and the clock everything is measured on
  *
@@ -38,6 +38,8 @@ export interface Mark {
 // ── main -> worker ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type WorkerIn =
+  /** What songs are there? Answered with 'album'; no session begins and nothing is rendered (the list of the Paddock's Music tab). */
+  | { type: 'list' }
   /** First message: the sample rate of the audio context, and the end of the link to the worklet. */
   | { type: 'init'; sampleRate: number; port: MessagePort }
   /** A new session: stream position 0 is the start of track `id` (ordinal `n`, always 0). */
@@ -57,6 +59,8 @@ export type WorkerIn =
 export type WorkerOut =
   /** The worker is up and has read the album. */
   | { type: 'ready'; album: AlbumTrack[] }
+  /** The answer to 'list': the songs, in album order. */
+  | { type: 'album'; album: AlbumTrack[] }
   | { type: 'error'; message: string }
   /** About once a second while rendering: how much audio was rendered, and how long it took (for the debug stats). */
   | { type: 'load'; frames: number; ms: number };

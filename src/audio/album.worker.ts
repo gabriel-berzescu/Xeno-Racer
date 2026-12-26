@@ -10,7 +10,7 @@
  *
  * Protocol: see album-protocol.ts.
  */
-import { ALBUM, createTrackRenderer } from './album';
+import { ALBUM, type AlbumTrack, createTrackRenderer } from './album';
 import type { LinkDown, LinkUp, WorkerIn, WorkerOut } from './album-protocol';
 import { AlbumStreamer } from './album-stream';
 
@@ -58,6 +58,9 @@ function fallbackAfter(afterId: string | null): string[] {
   return [...ids.slice(i + 1), ...ids.slice(0, i + 1)];
 }
 
+/** The songs, in album order (plain copies: the album's own objects are not ours to send). */
+const songs = (): AlbumTrack[] => ALBUM.map((t) => ({ id: t.id, title: t.title, genre: t.genre, bpm: t.bpm, seconds: t.seconds, album: t.album, side: t.side, track: t.track }));
+
 function fail(what: string, e: unknown): void {
   const message = `${what}: ${e instanceof Error ? e.message : String(e)}`;
   if (message === lastError) return; // (one report of the same trouble, not one every retry)
@@ -80,8 +83,7 @@ function init(m: Extract<WorkerIn, { type: 'init' }>): void {
     fallback: fallbackAfter,
     onError: (id, e) => fail(`track ${id}`, e),
   });
-  // (plain copies: the album's own objects are not ours to send)
-  post({ type: 'ready', album: ALBUM.map((t) => ({ id: t.id, title: t.title, genre: t.genre, bpm: t.bpm, seconds: t.seconds, album: t.album, side: t.side, track: t.track })) });
+  post({ type: 'ready', album: songs() });
 }
 
 function schedule(ms: number): void {
@@ -143,6 +145,9 @@ scope.onmessage = (e: MessageEvent<WorkerIn>): void => {
   const m = e.data;
   try {
     switch (m.type) {
+      case 'list':
+        post({ type: 'album', album: songs() });
+        break;
       case 'init':
         init(m);
         break;
